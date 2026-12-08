@@ -30,12 +30,12 @@
 
 ### Requirement: Text in PNG
 
-`png` output SHALL draw text with the glyph outlines of the Liberation 2.1.5 fonts, without hinting, kerned, in the face that the `svg` font attributes name: Liberation Sans for Helvetica and Liberation Sans, Liberation Mono for Courier and Liberation Mono, Liberation Serif for any other font, in bold, italic or both.
+`png` output SHALL draw text with the glyph outlines of the Liberation 2.1.5 fonts, without hinting, kerned, in the face that the `svg` font attributes name: Liberation Sans for Liberation Sans and the lower-case generic sans-serif, Liberation Mono for Courier and Liberation Mono, Liberation Serif for the emitted Helvetica,sans-Serif and any other unmatched font, in bold, italic or both.
 
 #### Scenario: Bold face
 
 - **WHEN** `digraph { a [fontname="Helvetica-Bold"] }` is rendered as `png`
-- **THEN** the label is drawn with the outlines of Liberation Sans Bold
+- **THEN** the label is drawn with the outlines of Liberation Serif Bold, matching the fallback of the pinned SVG rasterizer
 
 #### Scenario: Font without a face of its own
 

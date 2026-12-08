@@ -19,15 +19,24 @@ import (
 	"strings"
 )
 
-// Formats are the output formats that the conformance run can compare, in
-// the order of the layers of the contract. A case is compared in the formats
-// that its reference records.
-var Formats = []string{"canon", "plain", "plain-ext", "svg", "svg_inline", "dot", "gv", "xdot", "xdot1.2", "xdot1.4", "json", "json0", "dot_json", "xdot_json"}
+// ReferenceFormats are the formats the pinned dot can record.
+var ReferenceFormats = []string{"canon", "plain", "plain-ext", "svg", "svg_inline", "dot", "gv", "xdot", "xdot1.2", "xdot1.4", "json", "json0", "dot_json", "xdot_json"}
+
+// Formats lists the compared outputs in report order. PNG shares the SVG reference.
+var Formats = append(slices.Clone(ReferenceFormats), "png")
+
+func comparedFormats(ref Reference) []string {
+	fs := formatsOf(ref)
+	if _, ok := ref["svg"]; ok {
+		fs = append(fs, "png")
+	}
+	return fs
+}
 
 // formatsOf returns the formats of ref, in the order of Formats.
 func formatsOf(ref Reference) []string {
 	var fs []string
-	for _, f := range Formats {
+	for _, f := range ReferenceFormats {
 		if _, ok := ref[f]; ok {
 			fs = append(fs, f)
 		}
@@ -136,7 +145,7 @@ func ReadReference(dir, id string) (Reference, error) {
 		return nil, fmt.Errorf("%s.meta.json: %w", base, err)
 	}
 	ref := Reference{}
-	for _, f := range Formats {
+	for _, f := range ReferenceFormats {
 		if _, ok := m[f]; !ok {
 			continue
 		}
@@ -257,14 +266,18 @@ type CaseResult struct {
 func Judge(c Case, ref Reference, got map[string]Result, known map[string]KnownDifference, r Rasterizer) CaseResult {
 	res := CaseResult{Case: c, Formats: map[string]Outcome{}, Problems: map[string]string{}}
 	notSupported := false
-	for _, f := range formatsOf(ref) {
+	for _, f := range comparedFormats(ref) {
 		g := got[f]
 		if bytes.Contains(g.Stderr, []byte(NotSupportedYet)) {
 			notSupported = true
 			res.Formats[f] = NotSupported
 			continue
 		}
-		if err := judgeFormat(f, ref[f], g, r, &res); err != nil {
+		reference := ref[f]
+		if f == "png" {
+			reference = ref["svg"]
+		}
+		if err := judgeFormat(f, reference, g, r, &res); err != nil {
 			res.Formats[f] = Failed
 			res.Problems[f] = err.Error()
 		} else {
@@ -319,6 +332,8 @@ func judgeFormat(format string, ref, got Result, r Rasterizer, res *CaseResult) 
 			res.SSIM = score
 			return err
 		})
+	case "png":
+		return comparePNGs(r, ref.Stdout, got.Stdout)
 	case "svg_inline":
 		return eachDocument(ref.Stdout, got.Stdout, "</svg>\n", func(ref, got []byte) error {
 			return CompareInlineSVG(r, ref, got)
@@ -534,7 +549,7 @@ func Run(cases []Case, refDir string, known map[string]KnownDifference, render R
 			return report, fmt.Errorf("%s: no reference: %w", c.ID, err)
 		}
 		got := map[string]Result{}
-		for _, f := range formatsOf(ref) {
+		for _, f := range comparedFormats(ref) {
 			got[f] = render(c.Source, f)
 		}
 		res := Judge(c, ref, got, known, r)

@@ -79,6 +79,7 @@ jobs:
       - run: tools/reference/fetch-tools.sh
       - name: Liberation fonts
         run: go generate ./internal/textmetrics
+      - run: go test ./internal/output -run "^TestPNGQuality$"
       - run: make conformance
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()

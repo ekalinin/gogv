@@ -50,6 +50,7 @@
 | json0 | 24 | 24 | 0 | 0 | 0 |
 | dot_json | 24 | 24 | 0 | 0 | 0 |
 | xdot_json | 24 | 24 | 0 | 0 | 0 |
+| png | 593 | 517 | 39 | 37 | 0 |
 
 ## gopuml contract proxy
 
@@ -80,7 +81,7 @@
 | Case | Outcome | Problems |
 |---|---|---|
 | dot-language/canon-canon-02 | not supported yet |  |
-| dot-language/canon-canon-03 | known difference | plain: plain height 1.2889 is not within 5% of the reference 1.5467; svg: svg height 101 is not within 5% of the reference 119 SSIM 0.5358 is below 0.90; dot: bb height 92.8 is not within 5% of the reference 111.36; xdot: bb height 92.8 is not within 5% of the reference 111.36; json: bb height 92.8 is not within 5% of the reference 111.36 |
+| dot-language/canon-canon-03 | known difference | plain: plain height 1.2889 is not within 5% of the reference 1.5467; svg: svg height 101 is not within 5% of the reference 119 SSIM 0.5358 is below 0.90; dot: bb height 92.8 is not within 5% of the reference 111.36; xdot: bb height 92.8 is not within 5% of the reference 111.36; json: bb height 92.8 is not within 5% of the reference 111.36; png: png height 135 is not within 5% of the reference 159 SSIM 0.6066 is below 0.90 |
 | dot-language/canon-canon-04 | not supported yet |  |
 | dot-language/canon-canon-05 | not supported yet |  |
 | dot-language/canon-canon-06 | not supported yet |  |
@@ -111,49 +112,49 @@
 | dot-language/grammar-all | not supported yet |  |
 | dot-language/grammar-several-graphs | not supported yet |  |
 | dot-language/head-label-angle | not supported yet |  |
-| dot-language/node-lists | known difference | svg: SSIM 0.7568 is below 0.90 |
+| dot-language/node-lists | known difference | svg: SSIM 0.7568 is below 0.90; png: SSIM 0.7937 is below 0.90 |
 | dot-language/port-loop | not supported yet |  |
-| dot-language/pprof-attributes | known difference | plain: plain width 1.1838 is not within 5% of the reference 1.0323; svg: svg width 93 is not within 5% of the reference 82 SSIM 0.5281 is below 0.90; dot: bb width 85.236 is not within 5% of the reference 74.324; xdot: bb width 85.236 is not within 5% of the reference 74.324; json: bb width 85.236 is not within 5% of the reference 74.324 |
+| dot-language/pprof-attributes | known difference | plain: plain width 1.1838 is not within 5% of the reference 1.0323; svg: svg width 93 is not within 5% of the reference 82 SSIM 0.5281 is below 0.90; dot: bb width 85.236 is not within 5% of the reference 74.324; xdot: bb width 85.236 is not within 5% of the reference 74.324; json: bb width 85.236 is not within 5% of the reference 74.324; png: png width 124 is not within 5% of the reference 110 SSIM 0.5856 is below 0.90 |
 | dot-language/style-list-unsupported | not supported yet |  |
 | dot-language/table-bad-values | not supported yet |  |
 | dot-language/table-label-forms | not supported yet |  |
 | dot-language/table-row-span | not supported yet |  |
-| dot-layout/cluster-edges-between | known difference | svg: SSIM 0.4339 is below 0.90 |
-| dot-layout/cluster-two-chains | known difference | svg: SSIM 0.8553 is below 0.90 |
-| dot-layout/edge-label-cycle | known difference | plain: plain width 0.8358 is not within 5% of the reference 0.75; svg: svg width 68 is not within 5% of the reference 62 SSIM 0.5052 is below 0.90; dot: bb width 60.178 is not within 5% of the reference 54; xdot: bb width 60.178 is not within 5% of the reference 54; json: bb width 60.178 is not within 5% of the reference 54 |
-| dot-layout/edge-label-long | known difference | svg: SSIM 0.8838 is below 0.90 |
-| dot-layout/edge-label-minlen | known difference | svg: SSIM 0.8283 is below 0.90 |
-| dot-layout/edge-label-parallel | known difference | svg: SSIM 0.8169 is below 0.90 |
+| dot-layout/cluster-edges-between | known difference | svg: SSIM 0.4339 is below 0.90; png: SSIM 0.5049 is below 0.90 |
+| dot-layout/cluster-two-chains | known difference | svg: SSIM 0.8553 is below 0.90; png: SSIM 0.8566 is below 0.90 |
+| dot-layout/edge-label-cycle | known difference | plain: plain width 0.8358 is not within 5% of the reference 0.75; svg: svg width 68 is not within 5% of the reference 62 SSIM 0.5052 is below 0.90; dot: bb width 60.178 is not within 5% of the reference 54; xdot: bb width 60.178 is not within 5% of the reference 54; json: bb width 60.178 is not within 5% of the reference 54; png: png width 91 is not within 5% of the reference 83 SSIM 0.5576 is below 0.90 |
+| dot-layout/edge-label-long | known difference | svg: SSIM 0.8838 is below 0.90; png: SSIM 0.8940 is below 0.90 |
+| dot-layout/edge-label-minlen | known difference | svg: SSIM 0.8283 is below 0.90; png: SSIM 0.8460 is below 0.90 |
+| dot-layout/edge-label-parallel | known difference | svg: SSIM 0.8169 is below 0.90; png: SSIM 0.8324 is below 0.90 |
 | dot-layout/fontname-verdana | not supported yet |  |
-| dot-layout/long-edges | known difference | svg: SSIM 0.4496 is below 0.90 |
-| dot-layout/reduced-ChenMovieAlias_Test-1 | known difference | svg: SSIM 0.8223 is below 0.90 |
-| dot-layout/reduced-ChenMovieAlias_Test-1-worst | known difference | svg: SSIM 0.6148 is below 0.90 |
-| dot-layout/reduced-ChenMovie_Test-1 | known difference | svg: SSIM 0.8738 is below 0.90 |
-| dot-layout/reduced-entities-relationship-and-attributes-1 | known difference | svg: SSIM 0.8195 is below 0.90 |
-| dot-layout/reduced-entities-relationship-and-attributes-1-worst | known difference | svg: SSIM 0.8213 is below 0.90 |
-| dot-layout/reduced-interactive-SVG0006_Svek-1 | known difference | svg: SSIM 0.8984 is below 0.90 |
-| dot-layout/reduced-simple-A0004-1-worst | known difference | plain: plain width 2.4592 is not within 5% of the reference 2.6176; svg: svg width 185 is not within 5% of the reference 196 SSIM 0.7076 is below 0.90; dot: bb width 177.06 is not within 5% of the reference 188.47; xdot: bb width 177.06 is not within 5% of the reference 188.47; json: bb width 177.06 is not within 5% of the reference 188.47 |
-| dot-layout/reduced-simple-ComponentExtraArrows_0001-1 | known difference | plain: plain width 2.0739 is not within 5% of the reference 1.9353; svg: svg width 157 is not within 5% of the reference 147 SSIM 0.6155 is below 0.90; dot: bb width 149.32 is not within 5% of the reference 139.34; xdot: bb width 149.32 is not within 5% of the reference 139.34; json: bb width 149.32 is not within 5% of the reference 139.34 |
-| dot-layout/reduced-simple-ComponentExtraArrows_0001-1-worst | known difference | svg: SSIM 0.7624 is below 0.90 |
-| dot-layout/reduced-state2-1 | known difference | svg: SSIM 0.6324 is below 0.90 |
-| dot-layout/reduced-state2-1-worst | known difference | svg: SSIM 0.7171 is below 0.90 |
-| dot-layout/reduced-state3-1-worst | known difference | plain: plain width 2.4149 is not within 5% of the reference 2.2344; svg: svg width 182 is not within 5% of the reference 169 SSIM 0.6828 is below 0.90; dot: bb width 173.87 is not within 5% of the reference 160.87; xdot: bb width 173.87 is not within 5% of the reference 160.87; json: bb width 173.87 is not within 5% of the reference 160.87 |
-| pprof/cpu | known difference | plain: plain width 28.245 is not within 5% of the reference 24.544; svg: svg width 2042 is not within 5% of the reference 1775 SSIM 0.8153 is below 0.90; dot: bb width 2033.6 is not within 5% of the reference 1767.1; xdot: bb width 2033.6 is not within 5% of the reference 1767.1; json: bb width 2033.6 is not within 5% of the reference 1767.1 |
-| pprof/cpu-diff | known difference | plain: plain width 24.319 is not within 5% of the reference 19.167; svg: svg width 1759 is not within 5% of the reference 1388 SSIM 0.7685 is below 0.90; dot: bb width 1751 is not within 5% of the reference 1380; xdot: bb width 1751 is not within 5% of the reference 1380; json: bb width 1751 is not within 5% of the reference 1380 |
-| pprof/cpu-focus | known difference | plain: plain width 11.397 is not within 5% of the reference 12.022; svg: svg width 829 is not within 5% of the reference 874 SSIM 0.8835 is below 0.90; dot: bb width 820.6 is not within 5% of the reference 865.6; xdot: bb width 820.6 is not within 5% of the reference 865.6; json: bb width 820.6 is not within 5% of the reference 865.6 |
-| pprof/heap-nodecount | known difference | svg: SSIM 0.8464 is below 0.90 |
-| chen-eer-diagram/entities-relationship-and-attributes-1 | known difference | plain: plain width 4.6543 is not within 5% of the reference 3.3385; svg: svg width 343 is not within 5% of the reference 248 SSIM 0.7404 is below 0.90 |
-| state-diagram/choice-fork-join-1 | known difference | svg: SSIM 0.8509 is below 0.90 |
-| vega-migration/ChenMovieAlias_Test-1 | known difference | plain: plain width 22.5 is not within 5% of the reference 20.408; svg: svg width 1628 is not within 5% of the reference 1477 SSIM 0.8694 is below 0.90 |
-| vega-migration/ChenMovieExtended_Test-1 | known difference | plain: plain width 22.918 is not within 5% of the reference 20.951; svg: svg width 1658 is not within 5% of the reference 1517 SSIM 0.8704 is below 0.90 |
-| vega-migration/ChenMovie_Test-1 | known difference | svg: SSIM 0.8046 is below 0.90 |
-| vega-nonreg/group2917-smetana_hide_state_plain_edges-1 | known difference | svg: SSIM 0.8785 is below 0.90 |
-| vega-nonreg/simple-A0004-1 | known difference | svg: SSIM 0.8743 is below 0.90 |
-| vega-nonreg/simple-ComponentExtraArrows_0001-1 | known difference | svg: SSIM 0.8178 is below 0.90 |
-| vega-scxml/state2-1 | known difference | svg: SSIM 0.8699 is below 0.90 |
-| vega-scxml/state3-1 | known difference | plain: plain height 5.7346 is not within 5% of the reference 6.0401; svg: SSIM 0.5920 is below 0.90 |
-| vega-svg/id-component_01-1 | known difference | plain: plain height 0.42083 is not within 5% of the reference 0.46307; svg: svg height 38 is not within 5% of the reference 41 SSIM 0.5905 is below 0.90 |
-| vega-svg/interactive-SVG0006_Svek-1 | known difference | plain: plain height 2.7083 is not within 5% of the reference 3.0929; svg: svg height 203 is not within 5% of the reference 231 SSIM 0.8362 is below 0.90 |
-| gopuml-clusters/vega-scxml-state3-1 | known difference | plain: plain height 4.947 is not within 5% of the reference 4.1137; svg: svg height 364 is not within 5% of the reference 304 SSIM 0.4358 is below 0.90 |
+| dot-layout/long-edges | known difference | svg: SSIM 0.4496 is below 0.90; png: SSIM 0.5348 is below 0.90 |
+| dot-layout/reduced-ChenMovieAlias_Test-1 | known difference | svg: SSIM 0.8223 is below 0.90; png: SSIM 0.8433 is below 0.90 |
+| dot-layout/reduced-ChenMovieAlias_Test-1-worst | known difference | svg: SSIM 0.6148 is below 0.90; png: SSIM 0.6833 is below 0.90 |
+| dot-layout/reduced-ChenMovie_Test-1 | known difference | svg: SSIM 0.8738 is below 0.90; png: SSIM 0.8896 is below 0.90 |
+| dot-layout/reduced-entities-relationship-and-attributes-1 | known difference | svg: SSIM 0.8195 is below 0.90; png: SSIM 0.8415 is below 0.90 |
+| dot-layout/reduced-entities-relationship-and-attributes-1-worst | known difference | svg: SSIM 0.8213 is below 0.90; png: SSIM 0.8425 is below 0.90 |
+| dot-layout/reduced-interactive-SVG0006_Svek-1 | known difference | svg: SSIM 0.8984 is below 0.90; png: SSIM 0.8995 is below 0.90 |
+| dot-layout/reduced-simple-A0004-1-worst | known difference | plain: plain width 2.4592 is not within 5% of the reference 2.6176; svg: svg width 185 is not within 5% of the reference 196 SSIM 0.7076 is below 0.90; dot: bb width 177.06 is not within 5% of the reference 188.47; xdot: bb width 177.06 is not within 5% of the reference 188.47; json: bb width 177.06 is not within 5% of the reference 188.47; png: png width 247 is not within 5% of the reference 262 SSIM 0.7472 is below 0.90 |
+| dot-layout/reduced-simple-ComponentExtraArrows_0001-1 | known difference | plain: plain width 2.0739 is not within 5% of the reference 1.9353; svg: svg width 157 is not within 5% of the reference 147 SSIM 0.6155 is below 0.90; dot: bb width 149.32 is not within 5% of the reference 139.34; xdot: bb width 149.32 is not within 5% of the reference 139.34; json: bb width 149.32 is not within 5% of the reference 139.34; png: png width 210 is not within 5% of the reference 196 SSIM 0.6685 is below 0.90 |
+| dot-layout/reduced-simple-ComponentExtraArrows_0001-1-worst | known difference | svg: SSIM 0.7624 is below 0.90; png: SSIM 0.7895 is below 0.90 |
+| dot-layout/reduced-state2-1 | known difference | svg: SSIM 0.6324 is below 0.90; png: SSIM 0.6729 is below 0.90 |
+| dot-layout/reduced-state2-1-worst | known difference | svg: SSIM 0.7171 is below 0.90; png: SSIM 0.7435 is below 0.90 |
+| dot-layout/reduced-state3-1-worst | known difference | plain: plain width 2.4149 is not within 5% of the reference 2.2344; svg: svg width 182 is not within 5% of the reference 169 SSIM 0.6828 is below 0.90; dot: bb width 173.87 is not within 5% of the reference 160.87; xdot: bb width 173.87 is not within 5% of the reference 160.87; json: bb width 173.87 is not within 5% of the reference 160.87; png: png width 243 is not within 5% of the reference 226 SSIM 0.7081 is below 0.90 |
+| pprof/cpu | known difference | plain: plain width 28.245 is not within 5% of the reference 24.544; svg: svg width 2042 is not within 5% of the reference 1775 SSIM 0.8153 is below 0.90; dot: bb width 2033.6 is not within 5% of the reference 1767.1; xdot: bb width 2033.6 is not within 5% of the reference 1767.1; json: bb width 2033.6 is not within 5% of the reference 1767.1; png: png width 2723 is not within 5% of the reference 2367 SSIM 0.8381 is below 0.90 |
+| pprof/cpu-diff | known difference | plain: plain width 24.319 is not within 5% of the reference 19.167; svg: svg width 1759 is not within 5% of the reference 1388 SSIM 0.7685 is below 0.90; dot: bb width 1751 is not within 5% of the reference 1380; xdot: bb width 1751 is not within 5% of the reference 1380; json: bb width 1751 is not within 5% of the reference 1380; png: png width 2346 is not within 5% of the reference 1851 SSIM 0.7953 is below 0.90 |
+| pprof/cpu-focus | known difference | plain: plain width 11.397 is not within 5% of the reference 12.022; svg: svg width 829 is not within 5% of the reference 874 SSIM 0.8835 is below 0.90; dot: bb width 820.6 is not within 5% of the reference 865.6; xdot: bb width 820.6 is not within 5% of the reference 865.6; json: bb width 820.6 is not within 5% of the reference 865.6; png: png width 1106 is not within 5% of the reference 1166 SSIM 0.8954 is below 0.90 |
+| pprof/heap-nodecount | known difference | svg: SSIM 0.8464 is below 0.90; png: SSIM 0.8638 is below 0.90 |
+| chen-eer-diagram/entities-relationship-and-attributes-1 | known difference | plain: plain width 4.6543 is not within 5% of the reference 3.3385; svg: svg width 343 is not within 5% of the reference 248 SSIM 0.7404 is below 0.90; png: png width 458 is not within 5% of the reference 331 SSIM 0.7860 is below 0.90 |
+| state-diagram/choice-fork-join-1 | known difference | svg: SSIM 0.8509 is below 0.90; png: SSIM 0.8642 is below 0.90 |
+| vega-migration/ChenMovieAlias_Test-1 | known difference | plain: plain width 22.5 is not within 5% of the reference 20.408; svg: svg width 1628 is not within 5% of the reference 1477 SSIM 0.8694 is below 0.90; png: png width 2171 is not within 5% of the reference 1970 SSIM 0.8932 is below 0.90 |
+| vega-migration/ChenMovieExtended_Test-1 | known difference | plain: plain width 22.918 is not within 5% of the reference 20.951; svg: svg width 1658 is not within 5% of the reference 1517 SSIM 0.8704 is below 0.90; png: png width 2211 is not within 5% of the reference 2023 SSIM 0.8931 is below 0.90 |
+| vega-migration/ChenMovie_Test-1 | known difference | svg: SSIM 0.8046 is below 0.90; png: SSIM 0.8394 is below 0.90 |
+| vega-nonreg/group2917-smetana_hide_state_plain_edges-1 | known difference | svg: SSIM 0.8785 is below 0.90; png: SSIM 0.8915 is below 0.90 |
+| vega-nonreg/simple-A0004-1 | known difference | svg: SSIM 0.8743 is below 0.90; png: SSIM 0.8911 is below 0.90 |
+| vega-nonreg/simple-ComponentExtraArrows_0001-1 | known difference | svg: SSIM 0.8178 is below 0.90; png: SSIM 0.8382 is below 0.90 |
+| vega-scxml/state2-1 | known difference | svg: SSIM 0.8699 is below 0.90; png: SSIM 0.8921 is below 0.90 |
+| vega-scxml/state3-1 | known difference | plain: plain height 5.7346 is not within 5% of the reference 6.0401; svg: SSIM 0.5920 is below 0.90; png: SSIM 0.6157 is below 0.90 |
+| vega-svg/id-component_01-1 | known difference | plain: plain height 0.42083 is not within 5% of the reference 0.46307; svg: svg height 38 is not within 5% of the reference 41 SSIM 0.5905 is below 0.90; png: png height 51 is not within 5% of the reference 55 SSIM 0.6181 is below 0.90 |
+| vega-svg/interactive-SVG0006_Svek-1 | known difference | plain: plain height 2.7083 is not within 5% of the reference 3.0929; svg: svg height 203 is not within 5% of the reference 231 SSIM 0.8362 is below 0.90; png: png height 271 is not within 5% of the reference 308 SSIM 0.8604 is below 0.90 |
+| gopuml-clusters/vega-scxml-state3-1 | known difference | plain: plain height 4.947 is not within 5% of the reference 4.1137; svg: svg height 364 is not within 5% of the reference 304 SSIM 0.4358 is below 0.90; png: png height 486 is not within 5% of the reference 406 SSIM 0.5025 is below 0.90 |
 | cli/other-engine | not supported yet |  |
 | cli/default-attribute-flag | not supported yet |  |

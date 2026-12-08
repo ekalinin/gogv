@@ -92,7 +92,7 @@ func recordCLI(image, path string) error {
 }
 
 // run records the references of the cases under casesDir: in formats, or in
-// every format of conformance.Formats for the capabilities of all.
+// every format of conformance.ReferenceFormats for the capabilities of all.
 func run(image, casesDir, out string, formats, all []string) error {
 	cases, err := conformance.LoadCases(casesDir)
 	if err != nil {
@@ -100,7 +100,7 @@ func run(image, casesDir, out string, formats, all []string) error {
 	}
 	formatsOf := func(c conformance.Case) []string {
 		if slices.Contains(all, c.Capability) {
-			return conformance.Formats
+			return conformance.ReferenceFormats
 		}
 		return formats
 	}

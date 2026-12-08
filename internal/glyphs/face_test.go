@@ -20,7 +20,7 @@ func TestFaces(t *testing.T) {
 		family, weight, style string
 		index                 int
 	}{
-		{"Helvetica,sans-Serif", "bold", "", 5}, {"Arial", "", "", 0}, {"Courier,monospace", "", "oblique", 10},
+		{"Helvetica,sans-Serif", "bold", "", 1}, {"Helvetica,sans-serif", "bold", "", 5}, {"Liberation Sans", "bold", "", 5}, {"Arial", "", "", 0}, {"Courier,monospace", "", "oblique", 10},
 	} {
 		if Lookup(tt.family, tt.weight, tt.style) != &faces()[tt.index] {
 			t.Errorf("incorrect face for %+v", tt)

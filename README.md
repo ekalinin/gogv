@@ -1,7 +1,7 @@
 # gogv
 
 A Go implementation of the Graphviz `dot` program: it lays out graphs written
-in the DOT language and writes them as SVG and in the other output formats of
+in the DOT language and writes them as SVG, PNG and in the other output formats of
 `dot`. It needs no cgo, no embedded WebAssembly and no installed Graphviz, and
 it works as:
 
@@ -32,10 +32,10 @@ in `Provenance:` lines (`make provenance` checks them):
 - outputs of Graphviz 16.1.0 for chosen inputs
 
 Text is measured with tables generated from the Liberation 2.1.5 fonts, which
-are metrically compatible with Times New Roman, Arial and Courier New. PNG draws the outlines of a
-subset of those fonts, distributed under the SIL Open Font License 1.1
-(see `internal/glyphs/OFL.txt`). Elementary functions come from a port of fdlibm, so
-that the output is the same, byte for byte, on every platform.
+are metrically compatible with Times New Roman, Arial and Courier New. PNG draws
+the outlines of a subset of those fonts, distributed under the SIL Open Font
+License 1.1 (see `internal/glyphs/OFL.txt`). Elementary functions come from a
+port of fdlibm, so that the output is the same, byte for byte, on every platform.
 
 ## Status
 
@@ -69,8 +69,8 @@ gogv supports:
   `headport`, attach to the cell of a table label with that `PORT`, in the
   positioning, the order and the routes
 - the output formats: `svg`, `svg_inline`, `plain`, `plain-ext`, `canon`,
-  `dot`, `gv`, `xdot`, `xdot1.2`, `xdot1.4`, `json`, `json0`, `dot_json` and
-  `xdot_json`
+  `dot`, `gv`, `xdot`, `xdot1.2`, `xdot1.4`, `json`, `json0`, `dot_json`,
+  `xdot_json` and `png` (at 96 dpi)
 
 Not supported yet, among others:
 
@@ -91,7 +91,7 @@ Not supported yet, among others:
 - `URL`, `href`, `target`, `tooltip` on graphs and clusters, `id` on
   edges, graphs and clusters, and images
 - the other layout engines (`-Kneato`, `-Kfdp`, ...) and the other output
-  formats, such as `png`, `pdf` and `cmapx`
+  formats, such as `jpg`, `pdf` and `cmapx`
 
 A Graphviz feature that is not supported yet gives a warning that says so and
 names the default used instead; attributes that Graphviz does not document
@@ -173,7 +173,8 @@ The outputs are compared with those of Graphviz 16.1.0 built without Pango, in
 a pinned container (`tools/reference/Dockerfile`), layer by layer: `canon`
 byte for byte, `plain` by nodes, edges and size (within 5%), and `svg` by size
 (within 5%) and the structural similarity of the rasterized documents (SSIM
-of at least 0.90). `dot`, xdot and JSON output are parsed and must have the
+of at least 0.90). PNG uses the same thresholds against the reference SVG at
+96 dpi. `dot`, xdot and JSON output are parsed and must have the
 reference's objects, attributes and drawing operations, with values equal but
 for the numbers of the layout, and a size within 5%; `dot_json` and
 `xdot_json` are compared byte for byte. The corpus is the curated cases of

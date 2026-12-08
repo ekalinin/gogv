@@ -18,7 +18,7 @@ import (
 )
 
 // formats are the output formats Render writes.
-var formats = []string{"canon", "plain", "plain-ext", "svg", "svg_inline", "dot", "gv", "xdot", "xdot1.2", "xdot1.4", "json", "json0", "dot_json", "xdot_json"}
+var formats = []string{"canon", "plain", "plain-ext", "svg", "svg_inline", "dot", "gv", "xdot", "xdot1.2", "xdot1.4", "json", "json0", "dot_json", "xdot_json", "png"}
 
 // Formats returns the output formats Render writes, always in the same
 // order. Each call returns a new slice, which the caller may change.
@@ -115,6 +115,12 @@ func Render(ctx context.Context, src string, format string) ([]byte, []Warning, 
 			out.Write(output.PlainExt(res))
 		case "svg":
 			out.Write(output.SVG(res))
+		case "png":
+			data, err := output.PNG(ctx, res)
+			if err != nil {
+				return out.Bytes(), warnings, err
+			}
+			out.Write(data)
 		case "svg_inline":
 			out.Write(output.SVGInline(res))
 		case "dot", "gv":

@@ -54,19 +54,32 @@ func (p *Path) CubicTo(x1, y1, x2, y2, x3, y3 float64) {
 
 func (p *Path) Close() { p.cmds = append(p.cmds, cmdClose) }
 
-// kappa is the length of the control vectors of the cubic curve that
-// approximates a quarter of a unit circle, 4/3 * (sqrt(2) - 1).
-const kappa = 0.5522847498307933
-
-// Ellipse returns four cubic curves centered at (cx, cy).
-func Ellipse(cx, cy, rx, ry float64) *Path {
+// Ellipse uses eight cubic arcs, as observed by comparing the pinned
+// rasterizer's ellipse to explicit paths. For a stroke wider than one pixel
+// it draws the nearly horizontal octants of a very wide ellipse as chords;
+// the corresponding vertical octants behave the same way on tall ellipses.
+// Fills keep the curves. See the measurements in the PNG change design.
+func Ellipse(cx, cy, rx, ry float64, stroke bool) *Path {
+	const diagonal = 0.7071067811865475244 // sqrt(1/2)
+	const tangent = 0.265216489839544      // (4/3) tan(pi/16)
+	octants := [...]struct{ x, y float64 }{
+		{1, 0}, {diagonal, diagonal}, {0, 1}, {-diagonal, diagonal}, {-1, 0},
+		{-diagonal, -diagonal}, {0, -1}, {diagonal, -diagonal}, {1, 0},
+	}
 	p := new(Path)
-	dx, dy := float64(kappa*rx), float64(kappa*ry)
 	p.MoveTo(cx+rx, cy)
-	p.CubicTo(cx+rx, cy+dy, cx+dx, cy+ry, cx, cy+ry)
-	p.CubicTo(cx-dx, cy+ry, cx-rx, cy+dy, cx-rx, cy)
-	p.CubicTo(cx-rx, cy-dy, cx-dx, cy-ry, cx, cy-ry)
-	p.CubicTo(cx+dx, cy-ry, cx+rx, cy-dy, cx+rx, cy)
+	for i, a := range octants[:8] {
+		b := octants[i+1]
+		ex, ey := cx+float64(rx*b.x), cy+float64(ry*b.y)
+		nearHorizontal := a.x == 0 || b.x == 0
+		if stroke && ((nearHorizontal && rx >= 50*ry) || (!nearHorizontal && ry >= 50*rx)) {
+			p.LineTo(ex, ey)
+			continue
+		}
+		ax, ay := a.x-float64(tangent*a.y), a.y+float64(tangent*a.x)
+		bx, by := b.x+float64(tangent*b.y), b.y-float64(tangent*b.x)
+		p.CubicTo(cx+float64(rx*ax), cy+float64(ry*ay), cx+float64(rx*bx), cy+float64(ry*by), ex, ey)
+	}
 	p.Close()
 	return p
 }

@@ -44,13 +44,14 @@ func (f *Face) Kern(left, right Glyph) int16 { return f.pairs[[2]uint16{left.id,
 // Liberation as the only available font collection.
 func Lookup(family, weight, style string) *Face {
 	i := 0
-	for name := range strings.SplitSeq(strings.ToLower(family), ",") {
-		switch strings.TrimSpace(name) {
-		case "liberation sans", "sans-serif", "helvetica":
+	for entry := range strings.SplitSeq(family, ",") {
+		name := strings.TrimSpace(entry)
+		switch {
+		case name == "sans-serif", strings.EqualFold(name, "Liberation Sans"):
 			i = 4
-		case "liberation mono", "monospace", "courier":
+		case name == "monospace", strings.EqualFold(name, "Liberation Mono"):
 			i = 8
-		case "liberation serif", "serif":
+		case name == "serif", strings.EqualFold(name, "Liberation Serif"):
 			i = 0
 		default:
 			continue
@@ -82,7 +83,11 @@ func decode() *[12]Face {
 	if err := z.Close(); err != nil {
 		panic(err)
 	}
-	word := func() uint16 { v := binary.LittleEndian.Uint16(data); data = data[2:]; return v }
+	word := func() uint16 {
+		v := binary.LittleEndian.Uint16(data)
+		data = data[2:]
+		return v
+	}
 	var out [12]Face
 	for i := range out {
 		f := &out[i]
