@@ -2,17 +2,17 @@
 
 ## 1. Glyph outlines
 
-- [ ] 1.1 Extend `tools/fontmetrics` to write the outline tables of design D4 into `internal/glyphs`, deflated into one embedded file, with a `go:generate` directive there. Verify:
+- [x] 1.1 Extend `tools/fontmetrics` to write the outline tables of design D4 into `internal/glyphs`, deflated into one embedded file, with a `go:generate` directive there. Verify:
   - the tables hold the 12 faces, the code points of the five blocks that each face maps, their advances, their outlines with composite glyphs flattened, the kerning pairs of the `kern` table and the advance of the missing glyph;
   - a second run gives the same decoded tables;
   - the file is under 500 KB.
-- [ ] 1.2 Add `internal/glyphs`: the decoder, run once on first use, and the choice of a face from the SVG font attributes (design D4). Verify with tests:
+- [x] 1.2 Add `internal/glyphs`: the decoder, run once on first use, and the choice of a face from the SVG font attributes (design D4). Verify with tests:
   - every face decodes, and `A`, `é`, `Б` and `Ω` have outlines, `é` without composite references;
   - the pair `A`, `V` of Liberation Serif has a negative kerning;
   - `中` has no outline and takes the missing glyph's advance;
   - `Helvetica,sans-Serif` with `font-weight="bold"` gives Liberation Sans Bold, `Arial` gives Liberation Serif, `Courier,monospace` with `font-style="oblique"` gives Liberation Mono Italic.
-- [ ] 1.3 Ship the license of the outlines (design D7): the OFL 1.1 text from the fetched fonts next to the tables, `NOTICE` saying that outlines of a subset of the Liberation 2.1.5 fonts are included, the README's paragraph on fonts and the package doc of `internal/textmetrics` no longer saying that no font data is part of the module. Verify that `make provenance` passes and that the texts name the subset and the license.
-- [ ] 1.4 Extend the CI check of the generated font tables to `internal/glyphs`, comparing the decoded tables rather than the bytes of the deflated file. Verify by running the check locally on the generated tables, and once more after changing one byte of an outline, which it reports.
+- [x] 1.3 Ship the license of the outlines (design D7): the OFL 1.1 text from the fetched fonts next to the tables, `NOTICE` saying that outlines of a subset of the Liberation 2.1.5 fonts are included, the README's paragraph on fonts and the package doc of `internal/textmetrics` no longer saying that no font data is part of the module. Verify that `make provenance` passes and that the texts name the subset and the license.
+- [x] 1.4 Extend the CI check of the generated font tables to `internal/glyphs`, comparing the decoded tables rather than the bytes of the deflated file. Verify by running the check locally on the generated tables, and once more after changing one byte of an outline, which it reports.
 
 ## 2. Rasterizer
 

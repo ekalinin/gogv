@@ -28,7 +28,10 @@ jobs:
       - name: Generated font tables
         run: |
           go generate ./internal/textmetrics
-          git diff --exit-code
+          git diff --exit-code -- internal/textmetrics
+          gzip -dc internal/glyphs/outlines.gz > "$RUNNER_TEMP/expected-outlines"
+          go generate ./internal/glyphs
+          gzip -dc internal/glyphs/outlines.gz | cmp "$RUNNER_TEMP/expected-outlines" -
 
   test:
     strategy:

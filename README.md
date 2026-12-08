@@ -32,8 +32,9 @@ in `Provenance:` lines (`make provenance` checks them):
 - outputs of Graphviz 16.1.0 for chosen inputs
 
 Text is measured with tables generated from the Liberation 2.1.5 fonts, which
-are metrically compatible with Times New Roman, Arial and Courier New; no font
-is part of the module. Elementary functions come from a port of fdlibm, so
+are metrically compatible with Times New Roman, Arial and Courier New. PNG draws the outlines of a
+subset of those fonts, distributed under the SIL Open Font License 1.1
+(see `internal/glyphs/OFL.txt`). Elementary functions come from a port of fdlibm, so
 that the output is the same, byte for byte, on every platform.
 
 ## Status

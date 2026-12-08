@@ -27,9 +27,9 @@ sources in "Provenance:" header lines:
     Developed at SunSoft, a Sun Microsystems, Inc. business.
     Permission to use, copy, modify, and distribute this software is freely
     granted, provided that this notice is preserved.
-    Provenance: liberation-fonts 2.1.5    advance-width tables generated from
-                                          the Liberation 2.1.5 fonts; the
-                                          fonts themselves are not included:
+    Provenance: liberation-fonts 2.1.5    advance widths and glyph outlines of
+                                          a subset of the Liberation 2.1.5
+                                          fonts (see internal/glyphs/OFL.txt):
 
     Digitized data copyright (c) 2010 Google Corporation
         with Reserved Font Arimo, Tinos and Cousine.
