@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Provenance: original
+// Provenance: observed dot 16.1.0
 
 package layout
 
@@ -302,6 +302,35 @@ func TestRoutingScenarios(t *testing.T) {
 				t.Errorf("polyline edge %s->%s has a curved segment %v", e.Edge.Tail.Name, e.Edge.Head.Name, s)
 			}
 		}
+	}
+}
+
+// A return edge can clear the outside of the ranks in two cubics. In the
+// fork and join, the left edge of a previously routed label is its curve.
+func TestReturnEdgeOutsideRanks(t *testing.T) {
+	for _, tc := range []struct {
+		name, dot string
+		edge      int
+		bend      Point
+		width     float64
+	}{
+		{"right", `digraph { a -> b -> c; c -> a; a -> d [label="x"] }`, 2, Point{135, 73}, 138.47},
+		{"left", `digraph {
+			c; f; j; r; a; b; d
+			r -> f; f -> a; f -> b; a -> j; b -> j; j -> c
+			c -> d [label="yes"]; c -> a [label="retry"]
+		}`, 5, Point{6.74, 73}, 213.74},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			res, es := edgesOf(t, tc.dot)
+			pts := es[tc.edge].Points
+			if len(pts) != 7 {
+				t.Fatalf("return edge has %d control points, want 7", len(pts))
+			}
+			if dist(pts[3], tc.bend) > 1 || math.Abs(res.Width-tc.width) > 1 {
+				t.Errorf("bend %v, width %.2f; want %v and %.2f within one point", pts[3], res.Width, tc.bend, tc.width)
+			}
+		})
 	}
 }
 

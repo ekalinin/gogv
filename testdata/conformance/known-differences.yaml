@@ -45,9 +45,6 @@
 - id: vega-migration/ChenMovieExtended_Test-1
   reason: "the same order difference as vega-migration/ChenMovie_Test-1; reduced to the same graphs, dot-layout/reduced-ChenMovieAlias_Test-1 and dot-layout/reduced-ChenMovieAlias_Test-1-worst"
   change: refine-layout-heuristics
-- id: state-diagram/choice-fork-join-1
-  reason: "the nodes are where the reference puts them, and the labels of the labeled edges are not: the reference bends their curves at the corners of the labels; reduced to dot-layout/reduced-choice-fork-join-1"
-  change: refine-layout-heuristics
 - id: vega-nonreg/group2917-smetana_hide_state_plain_edges-1
   reason: "nodes and labels are where the reference puts them, within 2 points, but the routes of the labeled edges differ"
   change: refine-layout-heuristics
