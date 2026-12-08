@@ -4,6 +4,8 @@
 package conformance
 
 import (
+	"bytes"
+	"image/png"
 	"math"
 	"os"
 	"path/filepath"
@@ -21,11 +23,12 @@ func okReference() Reference {
 	}
 }
 
-func clone(ref Reference) map[string]Result {
+func clone(t *testing.T, ref Reference) map[string]Result {
 	got := map[string]Result{}
 	for f, r := range ref {
 		got[f] = r
 	}
+	got["png"] = fakePNG(t, 134, 67)
 	return got
 }
 
@@ -35,17 +38,17 @@ func TestJudgeOutcomes(t *testing.T) {
 	}
 	ref := okReference()
 
-	shifted := clone(ref)
+	shifted := clone(t, ref)
 	shifted["svg"] = Result{Stdout: []byte(okSVG + " shifted")}
 
-	compassWarning := clone(ref)
+	compassWarning := clone(t, ref)
 	for _, f := range Formats {
 		r := compassWarning[f]
 		r.Stderr = []byte("Warning: edge a->b: tailport=n is not supported yet, using center\n")
 		compassWarning[f] = r
 	}
 
-	otherNodes := clone(ref)
+	otherNodes := clone(t, ref)
 	otherNodes["plain"] = Result{Stdout: []byte(strings.Replace(refPlain, `"my node"`, "b", -1))}
 
 	tests := []struct {
@@ -55,7 +58,7 @@ func TestJudgeOutcomes(t *testing.T) {
 		want    Outcome
 		formats map[string]Outcome
 	}{
-		{"same outputs", "dot-layout/same", clone(ref), Passed,
+		{"same outputs", "dot-layout/same", clone(t, ref), Passed,
 			map[string]Outcome{"canon": Passed, "plain": Passed, "svg": Passed}},
 		{"listed failure", "dot-layout/listed", shifted, KnownDiff,
 			map[string]Outcome{"canon": Passed, "plain": Passed, "svg": KnownDiff}},
@@ -104,14 +107,14 @@ func TestJudgeErrors(t *testing.T) {
 
 func TestReportFailsOnUnlistedFailuresOnly(t *testing.T) {
 	ref := okReference()
-	shifted := clone(ref)
+	shifted := clone(t, ref)
 	shifted["svg"] = Result{Stdout: []byte(okSVG + " shifted")}
 	known := map[string]KnownDifference{"dot-layout/listed": {ID: "dot-layout/listed", Reason: "r", Change: "c"}}
 	var report Report
 	for _, id := range []string{"dot-layout/listed", "dot-layout/shifted", "dot-layout/same"} {
 		got := shifted
 		if id == "dot-layout/same" {
-			got = clone(ref)
+			got = clone(t, ref)
 		}
 		report.Results = append(report.Results, Judge(Case{ID: id, Capability: "dot-layout"}, ref, got, known, fakeRasterizer{}))
 	}
@@ -232,8 +235,9 @@ func TestRun(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	outputs := clone(t, ref)
 	render := func(src []byte, format string) Result {
-		r := ref[format]
+		r := outputs[format]
 		if strings.Contains(string(src), ":n") {
 			r.Stderr = []byte("Warning: edge a->b: tailport=n is not supported yet, using center\n")
 		}
@@ -248,7 +252,7 @@ func TestRun(t *testing.T) {
 	}
 
 	failing := func(src []byte, format string) Result {
-		r := ref[format]
+		r := outputs[format]
 		if format == "svg" {
 			r.Stdout = []byte(okSVG + " shifted")
 		}
@@ -303,8 +307,9 @@ func TestRunMeasuresProxy(t *testing.T) {
 	if err := WriteReference(refDir, c.ID, ref); err != nil {
 		t.Fatal(err)
 	}
+	outputs := clone(t, ref)
 	render := func(src []byte, format string) Result {
-		r := ref[format]
+		r := outputs[format]
 		if format == "plain" {
 			r.Stdout = []byte("graph 1 2 2\nnode a 1.06 1.8 0.75 0.5 a solid ellipse black lightgrey\nstop\n")
 		}
@@ -317,5 +322,36 @@ func TestRunMeasuresProxy(t *testing.T) {
 	res := report.Results[0]
 	if res.Outcome != Passed || math.Abs(res.ProxyDeviation-0.03) > 1e-9 || res.ProxyObject != "node a" {
 		t.Errorf("outcome %q, deviation %g of %q; want passed, and 3%% of node a", res.Outcome, res.ProxyDeviation, res.ProxyObject)
+	}
+}
+
+func fakePNG(t *testing.T, width, height int) Result {
+	t.Helper()
+	im, err := (fakeRasterizer{}).Rasterize([]byte(okSVG), width, height)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, im); err != nil {
+		t.Fatal(err)
+	}
+	return Result{Stdout: buf.Bytes()}
+}
+
+func TestPNGContract(t *testing.T) {
+	ref := okReference()
+	for _, tc := range []struct {
+		width int
+		want  Outcome
+	}{{137, Passed}, {143, Failed}} {
+		got := clone(t, ref)
+		got["png"] = fakePNG(t, tc.width, 67)
+		res := Judge(Case{ID: "png"}, ref, got, nil, fakeRasterizer{})
+		if res.Outcome != tc.want || res.Formats["png"] != tc.want {
+			t.Errorf("width %d: %s, %v", tc.width, res.Outcome, res.Problems)
+		}
+	}
+	if err := judgeImage("png", 100, 100, 102, 102, 0.93); err != nil {
+		t.Fatal(err)
 	}
 }

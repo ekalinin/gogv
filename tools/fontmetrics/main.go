@@ -1,16 +1,12 @@
 // SPDX-License-Identifier: MIT
 // Provenance: original
 
-// Command fontmetrics generates the advance-width tables of internal/textmetrics
-// from the Liberation 2.1.5 fonts (SIL Open Font License 1.1).
+// Command fontmetrics generates the advance widths used for layout and the
+// subset of glyph outlines drawn by the PNG writer from Liberation 2.1.5
+// (SIL Open Font License 1.1). It checks the font archive by checksum and
+// extracts it into .cache/fonts/liberation, also used by conformance tests.
 //
-// It downloads the font archive by checksum into .cache/fonts, unpacks the
-// twelve TrueType files into .cache/fonts/liberation (where the conformance
-// harness also finds them for rasterizing), reads the advance width of every
-// character of a fixed set of ranges, and writes them as Go tables. Only the
-// tables are committed, never the fonts.
-//
-// Run it with go generate in internal/textmetrics.
+// Run go generate in internal/textmetrics and internal/glyphs.
 package main
 
 import (
@@ -53,6 +49,7 @@ var ranges = [][2]rune{
 }
 
 func main() {
+	outlines := flag.String("outlines", "", "write deflated outline tables to this file")
 	out := flag.String("out", "tables.go", "generated Go file")
 	flag.Parse()
 
@@ -63,6 +60,12 @@ func main() {
 	dir := filepath.Join(root, ".cache", "fonts", "liberation")
 	if err := fetch(filepath.Join(root, ".cache", "fonts"), dir); err != nil {
 		fail(err)
+	}
+	if *outlines != "" {
+		if err := writeOutlines(dir, *outlines); err != nil {
+			fail(err)
+		}
+		return
 	}
 	var b bytes.Buffer
 	b.WriteString(`// SPDX-License-Identifier: MIT
@@ -190,6 +193,7 @@ func fetch(cache, dir string) error {
 
 // font is what the generator reads from a TrueType file.
 type font struct {
+	tables     map[string][]byte
 	unitsPerEm uint16
 	advances   []uint16       // by glyph, from hmtx
 	glyphs     map[rune]int32 // from cmap
@@ -230,7 +234,7 @@ func parseFont(data []byte) (font, error) {
 	if len(head) < 54 || len(hhea) < 36 || hmtx == nil || cmap == nil {
 		return font{}, errors.New("missing head, hhea, hmtx or cmap")
 	}
-	f := font{unitsPerEm: be.Uint16(head[18:]), glyphs: map[rune]int32{}}
+	f := font{tables: tables, unitsPerEm: be.Uint16(head[18:]), glyphs: map[rune]int32{}}
 	numH := int(be.Uint16(hhea[34:]))
 	if len(hmtx) < 4*numH {
 		return font{}, errors.New("short hmtx")

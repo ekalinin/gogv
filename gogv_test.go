@@ -41,8 +41,8 @@ func TestRenderFormats(t *testing.T) {
 			t.Errorf("%s: %d bytes, warnings %v, error %v", f, len(out), warnings, err)
 		}
 	}
-	if len(Formats()) != 14 {
-		t.Errorf("%d formats, v1 has 14", len(Formats()))
+	if len(Formats()) != 15 {
+		t.Errorf("%d formats, want 15", len(Formats()))
 	}
 	dot, _, _ := Render(context.Background(), src, "dot")
 	gv, _, _ := Render(context.Background(), src, "gv")
@@ -51,7 +51,7 @@ func TestRenderFormats(t *testing.T) {
 	}
 	var fe *FormatError
 	if _, _, err := Render(context.Background(), "digraph {}", "foo"); !errors.As(err, &fe) ||
-		err.Error() != `Format: "foo" not recognized. Use one of: canon plain plain-ext svg svg_inline dot gv xdot xdot1.2 xdot1.4 json json0 dot_json xdot_json` {
+		err.Error() != `Format: "foo" not recognized. Use one of: canon plain plain-ext svg svg_inline dot gv xdot xdot1.2 xdot1.4 json json0 dot_json xdot_json png` {
 		t.Errorf("foo: %v", err)
 	}
 }
@@ -59,8 +59,8 @@ func TestRenderFormats(t *testing.T) {
 func TestFormatsScenarios(t *testing.T) {
 	ctx := context.Background()
 	first := Formats()
-	if len(first) != 14 {
-		t.Fatalf("%d formats, v1 has 14", len(first))
+	if len(first) != 15 || first[14] != "png" {
+		t.Fatalf("%d formats, want 15", len(first))
 	}
 	for _, f := range first {
 		if _, _, err := Render(ctx, "digraph { a }", f); err != nil {
@@ -71,15 +71,15 @@ func TestFormatsScenarios(t *testing.T) {
 	// A caller changes the list it got: Render and later lists do not see it.
 	changed := Formats()
 	changed[slices.Index(changed, "svg")] = "pdf"
-	_ = append(changed, "png")
+	_ = append(changed, "jpg")
 	var fe *FormatError
-	_, _, err := Render(ctx, "digraph { a }", "png")
+	_, _, err := Render(ctx, "digraph { a }", "jpg")
 	if !errors.As(err, &fe) {
-		t.Fatalf("png: %v, want a *FormatError", err)
+		t.Fatalf("jpg: %v, want a *FormatError", err)
 	}
 	_, list, _ := strings.Cut(err.Error(), "Use one of: ")
-	if listed := strings.Fields(list); !slices.Contains(listed, "svg") || slices.Contains(listed, "pdf") || slices.Contains(listed, "png") {
-		t.Errorf("png: %q", err)
+	if listed := strings.Fields(list); !slices.Contains(listed, "svg") || slices.Contains(listed, "pdf") || !slices.Contains(listed, "png") || slices.Contains(listed, "jpg") {
+		t.Errorf("jpg: %q", err)
 	}
 	if out, _, err := Render(ctx, "digraph { a }", "svg"); err != nil || !bytes.Contains(out, []byte("<svg")) {
 		t.Errorf("svg: %d bytes, %v", len(out), err)
@@ -226,5 +226,56 @@ func TestWebAssembly(t *testing.T) {
 	}
 	if !bytes.Equal(got, want) {
 		t.Fatalf("WebAssembly output differs:\n%s\nnative:\n%s", got, want)
+	}
+}
+
+func TestSeveralPNGs(t *testing.T) {
+	a, b := "digraph A {a}", "digraph B {b}"
+	render := func(src string) []byte {
+		data, _, err := Render(t.Context(), src, "png")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	if !bytes.Equal(render(a+"\n"+b), append(render(a), render(b)...)) {
+		t.Fatal("PNG stream differs from the two images in input order")
+	}
+}
+
+// cancelAfterChecks cancels a real context at a deterministic checkpoint.
+type cancelAfterChecks struct {
+	context.Context
+	cancel        context.CancelFunc
+	checks, limit int
+}
+
+func (c *cancelAfterChecks) Err() error {
+	c.checks++
+	if c.checks == c.limit {
+		c.cancel()
+	}
+	return c.Context.Err()
+}
+
+func TestCancelDuringPNG(t *testing.T) {
+	var graph strings.Builder
+	graph.WriteString("digraph {")
+	for i := range 120 {
+		fmt.Fprintf(&graph, "n%d -> n%d; ", i, i+1)
+	}
+	graph.WriteString("}")
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	c := &cancelAfterChecks{Context: ctx, cancel: cancel}
+	if _, _, err := Render(c, graph.String(), "svg"); err != nil {
+		t.Fatal(err)
+	}
+	// SVG and PNG share all layout checkpoints. The next 100 checks occur
+	// while reading the SVG elements to paint the PNG.
+	c.limit, c.checks = c.checks+100, 0
+	data, _, err := Render(c, graph.String(), "png")
+	if !errors.Is(err, context.Canceled) || len(data) != 0 {
+		t.Fatalf("got %d bytes, error %v", len(data), err)
 	}
 }

@@ -1,0 +1,176 @@
+// SPDX-License-Identifier: MIT
+// Provenance: original
+
+package output
+
+import (
+	"bytes"
+	"fmt"
+	"image"
+	"image/color"
+	"image/png"
+	"math"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/ekalinin/gogv/internal/conformance"
+	"github.com/ekalinin/gogv/internal/dotlang"
+	"github.com/ekalinin/gogv/internal/glyphs"
+	"github.com/ekalinin/gogv/internal/layout"
+)
+
+func pngGraph(t *testing.T, src string) *layout.Result {
+	t.Helper()
+	f, _, err := dotlang.Parse(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, err := layout.Layout(t.Context(), dotlang.Build(f.Graphs[0]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return res
+}
+
+func renderPNG(t *testing.T, src string) image.Image {
+	t.Helper()
+	data, err := PNG(t.Context(), pngGraph(t, src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	im, err := png.Decode(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return im
+}
+
+func TestPNGDrawing(t *testing.T) {
+	im := renderPNG(t, `digraph { a [shape=box style=filled fillcolor="#ff0000" label=""] }`)
+	if b := im.Bounds(); b != image.Rect(0, 0, 83, 59) {
+		t.Fatalf("bounds %v", b)
+	}
+	for _, tc := range []struct {
+		x, y int
+		want color.NRGBA
+	}{
+		{41, 29, color.NRGBA{255, 0, 0, 255}}, {0, 0, color.NRGBA{255, 255, 255, 255}},
+	} {
+		if got := color.NRGBAModel.Convert(im.At(tc.x, tc.y)); got != tc.want {
+			t.Errorf("(%d,%d) = %v", tc.x, tc.y, got)
+		}
+	}
+	if _, _, _, a := im.At(82, 58).RGBA(); a == 0 || a == 65535 {
+		t.Errorf("partial background alpha %d", a)
+	}
+	im = renderPNG(t, `digraph { a -> b [style=dotted] }`)
+	// The vertical shaft lies at x=41; the solid tip is below its last gap.
+	dark := func(x, y int) bool { r, _, _, _ := im.At(x, y).RGBA(); return r < 0x9000 }
+	transitions := 0
+	for y := 56; y < 90; y++ {
+		if dark(41, y) != dark(41, y-1) {
+			transitions++
+		}
+	}
+	if transitions < 4 {
+		t.Errorf("only %d dash transitions", transitions)
+	}
+	for y := range 6 {
+		if !dark(41, 94+y) {
+			t.Errorf("gap in arrowhead at y=%d", 94+y)
+		}
+	}
+}
+
+func TestPNGCuratedSVG(t *testing.T) {
+	cases, err := conformance.LoadCases("../../testdata/conformance/cases")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range cases {
+		t.Run(c.ID, func(t *testing.T) {
+			f, _, _ := dotlang.Parse(string(c.Source))
+			for _, d := range f.Graphs {
+				g := dotlang.Build(d)
+				g.ResolveClusters()
+				res, err := layout.Layout(t.Context(), g)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if _, err = rasterSVG(t.Context(), SVG(res)); err != nil {
+					t.Fatal(err)
+				}
+			}
+		})
+	}
+	for _, svg := range []string{`<svg width="1pt" height="1pt"><circle/></svg>`, `<svg width="1pt" height="1pt" opacity="0.5"/>`} {
+		if _, err := rasterSVG(t.Context(), []byte(svg)); err == nil {
+			t.Errorf("accepted unknown SVG: %s", svg)
+		}
+	}
+}
+
+func TestPNGQuality(t *testing.T) {
+	r := conformance.Resvg{Path: "../../.cache/tools/resvg", FontsDir: "../../.cache/fonts/liberation"}
+	if _, err := os.Stat(r.Path); os.IsNotExist(err) {
+		t.Skip("fetch resvg with tools/reference/fetch-tools.sh")
+	}
+	if _, err := os.Stat(r.FontsDir + "/LiberationSerif-Regular.ttf"); err != nil {
+		t.Fatal("fetch Liberation fonts with go generate ./internal/textmetrics")
+	}
+	var graph strings.Builder
+	graph.WriteString(`digraph { subgraph cluster_all { node [style=filled fillcolor="#dfccaa"]; `)
+	for i, s := range strings.Fields("box rect rectangle box3d plaintext point ellipse oval circle diamond hexagon octagon") {
+		fmt.Fprintf(&graph, "n%d [shape=%s]; ", i, s)
+	}
+	graph.WriteString(`tbl [label=<<TABLE><TR><TD WIDTH="12"></TD></TR></TABLE>>]; n0 -> n1 [style=dotted label="dotted"]; n1 -> tbl [penwidth=3 label="wide"] } }`)
+	for _, tc := range []struct{ name, src string }{
+		{"drawing", graph.String()}, {"Cyrillic", `digraph { a [label="Привет"] }`},
+		{"wide ellipse", `digraph { a [label="` + strings.Repeat("x", 300) + `"] }`},
+		{"bold", `digraph { a [label="AVOW" fontname="Helvetica-Bold"] }`},
+		{"Arial", `digraph { a [label="AVOW" fontname="Arial"] }`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			im := renderPNG(t, tc.src)
+			ref, err := conformance.Rasterize96(r, SVG(pngGraph(t, tc.src)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			score := conformance.ImageSSIM(ref, im)
+			t.Logf("SSIM %.6f", score)
+			if score < 0.95 {
+				t.Errorf("SSIM %.6f < 0.95", score)
+			}
+		})
+	}
+}
+
+func TestPNGMissingGlyph(t *testing.T) {
+	// The same face draws I at either end of the label. A missing character
+	// must move the second I by its missing advance without leaving any ink.
+	im := renderPNG(t, `digraph { a [shape=plaintext label="I中I" fontsize=32] }`)
+	var spans [][2]int
+	for x := range im.Bounds().Dx() {
+		ink := false
+		for y := range im.Bounds().Dy() {
+			r, _, _, _ := im.At(x, y).RGBA()
+			if r < 0x9000 {
+				ink = true
+				break
+			}
+		}
+		if ink {
+			if len(spans) == 0 || x > spans[len(spans)-1][1]+1 {
+				spans = append(spans, [2]int{x, x})
+			} else {
+				spans[len(spans)-1][1] = x
+			}
+		}
+	}
+	f := glyphs.Lookup("Times,serif", "", "")
+	advance := float64(f.Glyph('I').Advance+f.Glyph('中').Advance) * 32 * pixelsPerPoint / float64(f.Units)
+	if len(spans) != 2 || math.Abs(float64(spans[1][0]-spans[0][0])-advance) > 1 {
+		t.Errorf("ink spans %v, want two glyphs %.2f pixels apart", spans, advance)
+	}
+}

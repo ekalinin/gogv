@@ -45,7 +45,7 @@ func TestFormats(t *testing.T) {
 		t.Errorf("-Txdot: %d %q %q", status, errs, out)
 	}
 	if _, errs, status := run(t, "digraph {}", "-Tfoo"); status != 1 ||
-		errs != "Format: \"foo\" not recognized. Use one of: canon plain plain-ext svg svg_inline dot gv xdot xdot1.2 xdot1.4 json json0 dot_json xdot_json\n" {
+		errs != "Format: \"foo\" not recognized. Use one of: canon plain plain-ext svg svg_inline dot gv xdot xdot1.2 xdot1.4 json json0 dot_json xdot_json png\n" {
 		t.Errorf("-Tfoo: %d %q", status, errs)
 	}
 	if out, errs, status := run(t, "digraph G { a }"); status != 0 || errs != "" || !strings.HasPrefix(out, "digraph G {\n\tgraph [bb=\"0,0,54,36\"];\n") {
@@ -126,5 +126,23 @@ func TestMessagesAndStatus(t *testing.T) {
 	_, errs, status = run(t, "digraph { a -> }", "-Tsvg")
 	if status != 1 || errs != "Error: <stdin>: syntax error in line 1 near '}'\n" {
 		t.Errorf("syntax error: %d %q", status, errs)
+	}
+}
+
+func TestPNG(t *testing.T) {
+	const src = "digraph { a }"
+	want, _, err := gogv.Render(t.Context(), src, "png")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, errs, status := run(t, src, "-Tpng")
+	if status != 0 || errs != "" || !bytes.Equal([]byte(out), want) {
+		t.Fatalf("stdout: %d bytes, status %d, stderr %q", len(out), status, errs)
+	}
+	path := filepath.Join(t.TempDir(), "out.png")
+	out, errs, status = run(t, src, "-Tpng", "-o"+path)
+	got, err := os.ReadFile(path)
+	if err != nil || out != "" || errs != "" || status != 0 || !bytes.Equal(want, got) {
+		t.Fatalf("file: %v, stdout %d bytes, status %d, stderr %q", err, len(out), status, errs)
 	}
 }

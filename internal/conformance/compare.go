@@ -302,9 +302,13 @@ func SVGSize(svg []byte) (width, height int, ok bool) {
 // width and height each within SizeTolerance of the reference's, and an SSIM
 // of at least MinSSIM.
 func JudgeSVG(refW, refH, gotW, gotH int, ssim float64) error {
+	return judgeImage("svg", refW, refH, gotW, gotH, ssim)
+}
+
+func judgeImage(format string, refW, refH, gotW, gotH int, ssim float64) error {
 	errs := []error{
-		within("svg width", float64(refW), float64(gotW), SizeTolerance),
-		within("svg height", float64(refH), float64(gotH), SizeTolerance),
+		within(format+" width", float64(refW), float64(gotW), SizeTolerance),
+		within(format+" height", float64(refH), float64(gotH), SizeTolerance),
 	}
 	if ssim < MinSSIM {
 		errs = append(errs, fmt.Errorf("SSIM %.4f is below %.2f", ssim, MinSSIM))
