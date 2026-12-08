@@ -22,7 +22,7 @@ The command SHALL read the files named as arguments, in order, or standard input
 
 ### Requirement: Output format
 
-`-T<format>` SHALL select the output format among `svg`, `svg_inline`, `plain`, `plain-ext`, `canon`, `dot`, `gv`, `xdot`, `xdot1.2`, `xdot1.4`, `json`, `json0`, `dot_json` and `xdot_json`, the formats of v1. Without `-T`, the format SHALL be `dot`, as in Graphviz. For any other format, the command SHALL report it in the reference's wording (`Format: "NAME" not recognized. Use one of: ...`, listing the supported formats) and SHALL exit with status 1.
+`-T<format>` SHALL select the output format among `svg`, `svg_inline`, `plain`, `plain-ext`, `canon`, `dot`, `gv`, `xdot`, `xdot1.2`, `xdot1.4`, `json`, `json0`, `dot_json` and `xdot_json`, the formats of v1, and `png`. Without `-T`, the format SHALL be `dot`, as in Graphviz. For any other format, the command SHALL report it in the reference's wording (`Format: "NAME" not recognized. Use one of: ...`, listing the supported formats) and SHALL exit with status 1.
 
 #### Scenario: Supported format
 
@@ -43,6 +43,11 @@ The command SHALL read the files named as arguments, in order, or standard input
 
 - **WHEN** `dot -Tfoo` runs
 - **THEN** the command reports `Format: "foo" not recognized. Use one of: ...` and the exit status is 1
+
+#### Scenario: PNG to a file
+
+- **WHEN** `dot -Tpng -oout.png` runs on `digraph { a }`
+- **THEN** `out.png` holds the bytes that the package renders for `png`, nothing is written to standard output, and the exit status is 0
 
 ### Requirement: Output file
 
