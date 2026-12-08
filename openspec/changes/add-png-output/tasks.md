@@ -16,10 +16,10 @@
 
 ## 2. Rasterizer
 
-- [ ] 2.1 Port from gopuml's `internal/klimt/g2d` into `internal/raster` the paths of lines and cubic curves, their flattening, the sampled coverage with the nonzero rule, the exact coverage of glyphs and the 8-bit SrcOver compositing on an `image.NRGBA`, without the emulation of Java2D (design D3), each file with its gopuml provenance line. Verify with tests: a filled square has full coverage inside and none outside, a half-covered pixel on its edge is near half, and two overlapping subpaths of the same direction fill as one under the nonzero rule.
-- [ ] 2.2 Port the stroker with the defaults of SVG: butt caps, miter joins with a limit of 4, and dashes that run on across the segments of a subpath. Verify with tests: a horizontal stroke of width 3 covers 3 pixels across, `1,5` dashes leave 5 empty pixels for 1 drawn, and a join sharper than the limit is beveled.
-- [ ] 2.3 Draw text from glyph outlines: placed from the baseline, kerned, shifted for `text-anchor` `middle` and `end`, at the font size times 4/3 pixels per point. Verify with tests: the drawn width of `AV` is less than the sum of the advances of `A` and `V`, and a `middle` text is centered on its `x`.
-- [ ] 2.4 Add `fma_test.go` to `internal/raster` and `internal/glyphs`. Verify that they pass, and that they fail when a fused multiply-add is introduced on purpose.
+- [x] 2.1 Port from gopuml's `internal/klimt/g2d` into `internal/raster` the paths of lines and cubic curves, their flattening, the sampled coverage with the nonzero rule, the exact coverage of glyphs and the 8-bit SrcOver compositing on an `image.NRGBA`, without the emulation of Java2D (design D3), each file with its gopuml provenance line. Verify with tests: a filled square has full coverage inside and none outside, a half-covered pixel on its edge is near half, and two overlapping subpaths of the same direction fill as one under the nonzero rule.
+- [x] 2.2 Port the stroker with the defaults of SVG: butt caps, miter joins with a limit of 4, and dashes that run on across the segments of a subpath. Verify with tests: a horizontal stroke of width 3 covers 3 pixels across, `1,5` dashes leave 5 empty pixels for 1 drawn, and a join sharper than the limit is beveled.
+- [x] 2.3 Draw text from glyph outlines: placed from the baseline, kerned, shifted for `text-anchor` `middle` and `end`, at the font size times 4/3 pixels per point. Verify with tests: the drawn width of `AV` is less than the sum of the advances of `A` and `V`, and a `middle` text is centered on its `x`.
+- [x] 2.4 Add `fma_test.go` to `internal/raster` and `internal/glyphs`. Verify that they pass, and that they fail when a fused multiply-add is introduced on purpose.
 
 ## 3. PNG output
 
