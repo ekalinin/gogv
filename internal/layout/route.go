@@ -238,7 +238,7 @@ func (r *router) inside(real int, center, p Point) bool {
 // margin away, and so does the box of the innermost cluster of the node.
 // The vertical range [down, up] of the bound widens to the boxes that bound
 // it, unless the edge enters them: ends are the ends of the edge.
-func (r *router) bounds(v int, ends [2]int) (lo, hi, down, up float64) {
+func (r *router) bounds(v int, ends [2]int, fitting bool) (lo, hi, down, up float64) {
 	rn := r.g.nodes[v]
 	rank := r.g.ranks[rn.rank]
 	lo, hi = math.Inf(-1), math.Inf(1)
@@ -264,7 +264,8 @@ func (r *router) bounds(v int, ends [2]int) (lo, hi, down, up float64) {
 			a := r.tree.childToward(r.tree.common(cv, cu), cu)
 			lo = max(lo, box(a)[1].X+half(clusterMargin))
 		} else {
-			lo = max(lo, r.reach(u, ends, true)+r.right[u]+half(r.nodesep))
+			x, _ := r.reach(u, ends, true)
+			lo = max(lo, x+r.right[u]+half(r.nodesep))
 		}
 	}
 	if rn.order+1 < len(rank) {
@@ -277,13 +278,21 @@ func (r *router) bounds(v int, ends [2]int) (lo, hi, down, up float64) {
 			// keeps a quarter of nodesep from the edge of a virtual node
 			// that comes next, and half nodesep from the side of a real
 			// one.
-			next := r.reach(u, ends, false) - math.Floor(r.nodesep/4)
+			x, _ := r.reach(u, ends, false)
+			next := x - math.Floor(r.nodesep/4)
 			if r.g.nodes[u].real >= 0 {
 				next = r.pos[u].X - r.left[u] - half(r.nodesep)
 			}
 			hi = min(hi, next-along)
 		} else {
-			hi = min(hi, r.reach(u, ends, false)-r.left[u]-half(r.nodesep))
+			x, routed := r.reach(u, ends, false)
+			left := r.left[u]
+			if _, labeled := r.labelAlong[u]; fitting && routed && labeled {
+				// A routed label lies to the right of its curve. The curve
+				// itself bounds the free space to its left.
+				left = 0
+			}
+			hi = min(hi, x-left-half(r.nodesep))
 		}
 	}
 	if _, ok := r.labelAlong[v]; ok && labelMode == 1 {
@@ -306,15 +315,15 @@ type routedBox struct {
 // side of its curve that faces the chain, the right side when u lies left.
 // Observed on the reference: the curves of edges between the same nodes
 // do not narrow each other's gates.
-func (r *router) reach(u int, ends [2]int, fromLeft bool) float64 {
+func (r *router) reach(u int, ends [2]int, fromLeft bool) (x float64, routed bool) {
 	b, ok := r.routed[u]
 	if !ok || b.ends == ends || b.ends == [2]int{ends[1], ends[0]} {
-		return r.pos[u].X
+		return r.pos[u].X, false
 	}
 	if fromLeft {
-		return b.hi
+		return b.hi, true
 	}
-	return b.lo
+	return b.lo, true
 }
 
 // markRouted records, for each virtual node of a routed chain, how far its
@@ -368,14 +377,12 @@ type gate struct {
 	y, lo, hi float64
 }
 
-// chainPath returns the shortest path from src, on a chain's upper node, to
-// dst, on its lower node, that stays within the free space around its
-// virtual nodes: the corridor of section 5, with the funnel algorithm for
-// the path.
-func (r *router) chainPath(chain []int, src, dst Point) []Point {
+// chainGates gives the openings at the top and bottom of each intermediate
+// rank, the corridor of section 5.
+func (r *router) chainGates(chain []int) []gate {
 	var gates []gate
 	for _, v := range chain[1 : len(chain)-1] {
-		lo, hi, down, up := r.bounds(v, [2]int{chain[0], chain[len(chain)-1]})
+		lo, hi, down, up := r.bounds(v, [2]int{chain[0], chain[len(chain)-1]}, false)
 		rank := r.g.nodes[v].rank
 		// A box widens the gates up to the bands of the neighboring ranks.
 		up = min(up, r.ys[rank-1]-r.bandDn[rank-1])
@@ -384,7 +391,7 @@ func (r *router) chainPath(chain []int, src, dst Point) []Point {
 			gate{y: max(r.ys[rank]+r.bandUp[rank], up), lo: lo, hi: hi},
 			gate{y: min(r.ys[rank]-r.bandDn[rank], down), lo: lo, hi: hi})
 	}
-	return funnel(src, dst, gates)
+	return gates
 }
 
 // funnel finds the shortest path from src down to dst through horizontal
@@ -844,7 +851,8 @@ func (r *router) chain(chain []int, top, bottom Point, off float64, polyline boo
 		}
 		return []Point{top, add(top, Point{off, 0}), add(bottom, Point{off, 0}), bottom}
 	}
-	path := r.chainPath(chain, top, bottom)
+	gates := r.chainGates(chain)
+	path := funnel(top, bottom, gates)
 	if len(path) == 2 && !polyline {
 		// Nothing in the way: one curve, as between neighboring ranks.
 		return []Point{top, add(top, Point{off, 0}), add(bottom, Point{off, 0}), bottom}
@@ -862,7 +870,78 @@ func (r *router) chain(chain []int, top, bottom Point, off float64, polyline boo
 		}
 		return pts
 	}
+	if _, labeled := r.labelAlong[chain[len(chain)/2]]; !labeled && off == 0 && len(path) > 2 {
+		if pts := r.oneBendSpline(path, chain, gates); pts != nil {
+			return pts
+		}
+	}
 	return splineThrough(path)
+}
+
+// oneBendSpline fits a pair of cubics on the open side of the ranks around
+// the corner farthest from the chord. The tangent bisects the original
+// path at that corner even when the curve can skip the next one.
+func (r *router) oneBendSpline(path []Point, chain []int, gates []gate) []Point {
+	a, b := path[0], path[len(path)-1]
+	k := 1
+	for i := 2; i < len(path)-1; i++ {
+		if math.Abs(cross(a, b, path[i])) > math.Abs(cross(a, b, path[k])) {
+			k = i
+		}
+	}
+	p := path[k]
+	// The turn must be around a node, on the same open side of every rank.
+	// A corner formed only by virtual nodes still guides the fitted path.
+	toLeft := cross(a, b, p) < 0
+	aroundNode := false
+	for i, v := range chain[1 : len(chain)-1] {
+		g, bottom := gates[2*i], gates[2*i+1]
+		rank := r.g.ranks[r.g.nodes[v].rank]
+		open, wall, neighbor := math.IsInf(g.hi, 1), g.lo, len(rank)-2
+		if toLeft {
+			open, wall, neighbor = math.IsInf(g.lo, -1), g.hi, 1
+		}
+		if !open {
+			return nil
+		}
+		if len(rank) > 1 && p.X == wall && (p.Y == g.y || p.Y == bottom.y) && r.g.nodes[rank[neighbor]].real >= 0 {
+			aroundNode = true
+		}
+	}
+	if !aroundNode {
+		return nil
+	}
+	tangent := pathBisector(path, k)
+	left := [4]Point{a, a, sub(p, scale(tangent, float64(dist(a, p)*4)/9)), p}
+	right := [4]Point{p, add(p, scale(tangent, float64(dist(p, b)*4)/9)), b, b}
+	ends := [2]int{chain[0], chain[len(chain)-1]}
+	for i, v := range chain[1 : len(chain)-1] {
+		top, bottom := gates[2*i].y, gates[2*i+1].y
+		lo, hi, _, _ := r.bounds(v, ends, true)
+		if !withinBand(left, bottom, top, lo, hi) || !withinBand(right, bottom, top, lo, hi) {
+			return nil
+		}
+	}
+	return []Point{a, a, left[2], p, right[1], b, b}
+}
+
+// withinBand checks the part of a descending cubic inside a rank's band.
+func withinBand(c [4]Point, bottom, top, lo, hi float64) bool {
+	if c[0].Y < c[1].Y || c[1].Y < c[2].Y || c[2].Y < c[3].Y {
+		return false
+	}
+	if c[3].Y >= top || c[0].Y <= bottom {
+		return true
+	}
+	if c[0].Y > top {
+		_, c = splitCubic(c, boundary(c, func(p Point) bool { return p.Y > top }, 0, 1))
+	}
+	if c[3].Y < bottom {
+		c, _ = splitCubic(c, boundary(c, func(p Point) bool { return p.Y < bottom }, 0, 1))
+	}
+	minP, maxP := cubicExtent(c)
+	const epsilon = 1e-8 // rounding at a corner on the wall
+	return minP.X >= lo-epsilon && maxP.X <= hi+epsilon
 }
 
 // flat returns the curve of an edge between two neighbors of the same rank:
@@ -931,6 +1010,11 @@ func (r *router) flatArc(t, h int, start, end Point, k, n int) []Point {
 	return bisectorSpline([]Point{start, left, right, end})
 }
 
+// pathBisector is the unit tangent halfway between two path segments.
+func pathBisector(path []Point, i int) Point {
+	return normalize(add(normalize(sub(path[i], path[i-1])), normalize(sub(path[i+1], path[i]))))
+}
+
 // bisectorSpline returns a piecewise cubic Bezier curve through the points
 // of a path, as the reference fits the path of a flat edge: the tangent at
 // an inner point bisects the angle that the path turns there (Dobkin et
@@ -940,7 +1024,7 @@ func bisectorSpline(path []Point) []Point {
 	n := len(path)
 	tangent := make([]Point, n)
 	for i := 1; i+1 < n; i++ {
-		tangent[i] = normalize(add(normalize(sub(path[i], path[i-1])), normalize(sub(path[i+1], path[i]))))
+		tangent[i] = pathBisector(path, i)
 	}
 	out := []Point{path[0]}
 	for i := 0; i+1 < n; i++ {
