@@ -6,6 +6,7 @@ package layout
 
 import (
 	"context"
+	"math"
 	"slices"
 )
 
@@ -192,8 +193,7 @@ func (g *ranked) order(ctx context.Context, maxIter int, mirror bool) error {
 	comps := g.components()
 	g.nComps = len(comps)
 	for _, comp := range comps {
-		ranks := g.initialOrder(comp)
-		best, err := g.mincross(ctx, ranks, maxIter)
+		best, err := g.componentOrder(ctx, comp, maxIter)
 		if err != nil {
 			return err
 		}
@@ -260,14 +260,20 @@ func (g *ranked) neighbors(v int) []int {
 	return ns
 }
 
-// initialOrder places the nodes of a component in their ranks in the order
-// a breadth-first search visits them, starting from the component's nodes
-// without an upper neighbor. As observed on the reference, it takes them in
-// the order of a depth-first search of the component from its first node.
-// A tree gets an order without crossings.
-func (g *ranked) initialOrder(comp []int) [][]int {
+type orderStart int
+
+const (
+	fromSources orderStart = iota
+	fromSinks
+	fromClusters // visit neighbors in both directions
+)
+
+// initialOrder visits a component's sources in depth-first search order,
+// then places the nodes reached from each source by breadth-first search.
+// A search from sinks follows the edges in the opposite direction.
+func (g *ranked) initialOrder(comp, search []int, startAt orderStart) [][]int {
 	ranks := make([][]int, len(g.ranks))
-	seen := map[int]bool{}
+	seen := make(map[int]bool, len(comp))
 	var queue []int
 	visit := func(start int) {
 		if seen[start] {
@@ -280,6 +286,9 @@ func (g *ranked) initialOrder(comp []int) [][]int {
 			queue = queue[1:]
 			ranks[g.nodes[v].rank] = append(ranks[g.nodes[v].rank], v)
 			for _, w := range g.neighbors(v) {
+				if startAt == fromSources && g.nodes[w].rank < g.nodes[v].rank || startAt == fromSinks && g.nodes[w].rank > g.nodes[v].rank {
+					continue
+				}
 				if !seen[w] && !g.nodes[w].fixed {
 					seen[w] = true
 					queue = append(queue, w)
@@ -287,8 +296,9 @@ func (g *ranked) initialOrder(comp []int) [][]int {
 			}
 		}
 	}
-	for _, v := range g.searchOrder(comp) {
-		if len(g.nodes[v].up) == 0 || g.startSkeletons && g.nodes[v].skeleton {
+	for _, v := range search {
+		n := &g.nodes[v]
+		if startAt != fromSinks && len(n.up) == 0 || startAt == fromSinks && len(n.down) == 0 || g.startSkeletons && n.skeleton {
 			visit(v)
 		}
 	}
@@ -339,6 +349,58 @@ func (g *ranked) searchOrder(comp []int) []int {
 	return seq
 }
 
+// componentOrder compares orders reached from the sources and sinks,
+// then refines the best one. A crossing-free order needs no further pass.
+func (g *ranked) componentOrder(ctx context.Context, comp []int, maxIter int) ([][]int, error) {
+	search := g.searchOrder(comp)
+	if g.startSkeletons {
+		return g.mincross(ctx, g.initialOrder(comp, search, fromClusters), maxIter)
+	}
+	var best [][]int
+	bestCross := math.MaxInt
+	sweep := func(cur [][]int, limit int) error {
+		g.enforceFlat(cur)
+		g.setOrder(cur)
+		g.transpose(cur, false)
+		cross := g.crossings(cur)
+		if cross <= bestCross {
+			best, bestCross = cloneRanks(cur), cross
+		}
+		stale := 0
+		for i := 0; i < limit && bestCross > 0 && stale < 8; i++ {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			reverse := i%4 < 2
+			g.wmedian(cur, i, reverse, true)
+			g.transpose(cur, !reverse)
+			cross = g.crossings(cur)
+			stale++
+			if cross < bestCross {
+				stale = 0
+			}
+			if cross <= bestCross {
+				best, bestCross = cloneRanks(cur), cross
+			}
+		}
+		return nil
+	}
+	if err := sweep(g.initialOrder(comp, search, fromSources), min(maxIter, 4)); err != nil {
+		return nil, err
+	}
+	if bestCross > 0 {
+		if err := sweep(g.initialOrder(comp, search, fromSinks), min(maxIter, 4)); err != nil {
+			return nil, err
+		}
+	}
+	if bestCross > 0 {
+		if err := sweep(cloneRanks(best), maxIter); err != nil {
+			return nil, err
+		}
+	}
+	return best, nil
+}
+
 // mincrossOptions are the details of the heuristics that the paper leaves
 // open; they are chosen to follow the reference.
 type mincrossOptions struct {
@@ -380,7 +442,7 @@ func (g *ranked) mincross(ctx context.Context, ranks [][]int, maxIter int) ([][]
 			break
 		}
 		trying++
-		g.wmedian(cur, iter, o.tieReverse > 0 && iter%2 == o.tieReverse-1)
+		g.wmedian(cur, iter, o.tieReverse > 0 && iter%2 == o.tieReverse-1, false)
 		g.transpose(cur, o.equalSwap == 3 || o.equalSwap > 0 && iter%2 == o.equalSwap-1)
 		c := g.crossings(cur)
 		if c < bestCross {
@@ -413,7 +475,7 @@ func (g *ranked) setOrder(ranks [][]int) {
 // neighbors in the previous rank: going down on even iterations, up on odd
 // ones. Nodes without neighbors there keep their positions; with
 // reverseTies, nodes with equal medians swap their relative order.
-func (g *ranked) wmedian(ranks [][]int, iter int, reverseTies bool) {
+func (g *ranked) wmedian(ranks [][]int, iter int, reverseTies, adjacent bool) {
 	down := iter%2 == 0
 	n := len(ranks)
 	for k := 1; k < n; k++ {
@@ -439,18 +501,34 @@ func (g *ranked) wmedian(ranks [][]int, iter int, reverseTies bool) {
 				slots = append(slots, i)
 			}
 		}
-		if reverseTies {
-			slices.Reverse(movable)
-		}
-		slices.SortStableFunc(movable, func(a, b int) int {
-			switch {
-			case med[a] < med[b]:
-				return -1
-			case med[a] > med[b]:
-				return 1
+		if reverseTies && adjacent {
+			for range len(nodes) {
+				swapped := false
+				for i := 0; i+1 < len(movable); i++ {
+					a, b := movable[i], movable[i+1]
+					if med[a] >= med[b] {
+						movable[i], movable[i+1] = b, a
+						swapped = true
+					}
+				}
+				if !swapped {
+					break
+				}
 			}
-			return 0
-		})
+		} else {
+			if reverseTies {
+				slices.Reverse(movable)
+			}
+			slices.SortStableFunc(movable, func(a, b int) int {
+				switch {
+				case med[a] < med[b]:
+					return -1
+				case med[a] > med[b]:
+					return 1
+				}
+				return 0
+			})
+		}
 		for i, v := range movable {
 			nodes[slots[i]] = v
 		}

@@ -149,6 +149,12 @@ func TestRankDirectionAndOrder(t *testing.T) {
 	if !(n["b"].X < n["f"].X) {
 		t.Errorf("sources in search order: b %v f %v", n["b"].X, n["f"].X)
 	}
+	// Two parents share Cat and Dog. The crossing count alone leaves
+	// several orders for their children.
+	n = layoutOf(t, "digraph { Animal -> Dog; Animal -> Cat; Animal -> Bird; Dog -> Puppy; Cat -> Kitten; Owner -> Dog; Owner -> Cat }")
+	if !(n["Owner"].X < n["Animal"].X && n["Cat"].X < n["Dog"].X && n["Dog"].X < n["Bird"].X) {
+		t.Errorf("parents at %v, %v; children at %v, %v, %v", n["Owner"].X, n["Animal"].X, n["Cat"].X, n["Dog"].X, n["Bird"].X)
+	}
 }
 
 func TestSeparationAndPositioning(t *testing.T) {
