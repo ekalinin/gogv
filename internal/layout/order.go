@@ -357,60 +357,36 @@ func (g *ranked) componentOrder(ctx context.Context, comp []int, maxIter int) ([
 	if g.startSkeletons {
 		return g.mincross(ctx, g.initialOrder(comp, search, fromClusters), maxIter)
 	}
-	var best [][]int
-	bestCross := math.MaxInt
-	sweep := func(cur [][]int, limit int) error {
-		g.enforceFlat(cur)
-		g.setOrder(cur)
-		g.transpose(cur, false)
-		cross := g.crossings(cur)
-		if cross <= bestCross {
-			best, bestCross = cloneRanks(cur), cross
+	best := rankOrder{crossings: math.MaxInt}
+	for _, start := range []orderStart{fromSources, fromSinks} {
+		ranks := g.initialOrder(comp, search, start)
+		if err := g.sweep(ctx, ranks, min(maxIter, 4), mincrossOpts, &best); err != nil {
+			return nil, err
 		}
-		stale := 0
-		for i := 0; i < limit && bestCross > 0 && stale < 8; i++ {
-			if err := ctx.Err(); err != nil {
-				return err
-			}
-			reverse := i%4 < 2
-			g.wmedian(cur, i, reverse, true)
-			g.transpose(cur, !reverse)
-			cross = g.crossings(cur)
-			stale++
-			if cross < bestCross {
-				stale = 0
-			}
-			if cross <= bestCross {
-				best, bestCross = cloneRanks(cur), cross
-			}
+		if best.crossings == 0 {
+			return best.ranks, nil
 		}
-		return nil
 	}
-	if err := sweep(g.initialOrder(comp, search, fromSources), min(maxIter, 4)); err != nil {
+	if err := g.sweep(ctx, cloneRanks(best.ranks), maxIter, mincrossOpts, &best); err != nil {
 		return nil, err
 	}
-	if bestCross > 0 {
-		if err := sweep(g.initialOrder(comp, search, fromSinks), min(maxIter, 4)); err != nil {
-			return nil, err
-		}
-	}
-	if bestCross > 0 {
-		if err := sweep(cloneRanks(best), maxIter); err != nil {
-			return nil, err
-		}
-	}
-	return best, nil
+	return best.ranks, nil
+}
+
+type rankOrder struct {
+	ranks     [][]int
+	crossings int
 }
 
 // mincrossOptions are the details of the heuristics that the paper leaves
 // open; they are chosen to follow the reference.
 type mincrossOptions struct {
-	// tieReverse reverses the order of nodes with equal medians on the
-	// iterations where iter%2 == tieReverse-1 (0 never).
-	tieReverse int
-	// equalSwap lets transpose swap nodes with equal crossings on the
-	// iterations where iter%2 == equalSwap-1 (0 never, 3 always).
-	equalSwap int
+	// Each mask covers a cycle of four sweeps, starting downwards.
+	// tieReverse exchanges equal medians and equalSwap transposes pairs
+	// with equal crossing counts.
+	tieReverse, equalSwap int
+	// adjacentTies exchanges equal medians on successive scans of the rank.
+	adjacentTies bool
 	// keepEqual replaces the best order by a later one with as many
 	// crossings.
 	keepEqual bool
@@ -420,40 +396,45 @@ type mincrossOptions struct {
 	minQuit int
 }
 
-var mincrossOpts = mincrossOptions{tieReverse: 1, equalSwap: 3, keepEqual: true, initialTranspose: true, minQuit: 1 << 30}
+var mincrossOpts = mincrossOptions{tieReverse: 0b0011, equalSwap: 0b1100, adjacentTies: true, keepEqual: true, initialTranspose: true, minQuit: 8}
 
-// mincross improves an order by the weighted median and transposition
-// heuristics and returns the order with the fewest crossings found.
+// A cluster has fixed neighbors. Refine its existing order in a single
+// pass, alternating the direction of ties around those fixed slots.
 func (g *ranked) mincross(ctx context.Context, ranks [][]int, maxIter int) ([][]int, error) {
-	o := mincrossOpts
-	cur := cloneRanks(ranks)
+	o := mincrossOptions{tieReverse: 0b0101, equalSwap: 0b1111, keepEqual: true, initialTranspose: true, minQuit: math.MaxInt}
+	best := rankOrder{crossings: math.MaxInt}
+	err := g.sweep(ctx, cloneRanks(ranks), maxIter, o, &best)
+	return best.ranks, err
+}
+
+// sweep refines a starting order, keeping the best across starts.
+func (g *ranked) sweep(ctx context.Context, cur [][]int, maxIter int, o mincrossOptions, best *rankOrder) error {
 	g.enforceFlat(cur)
 	g.setOrder(cur)
 	if o.initialTranspose {
 		g.transpose(cur, false)
 	}
-	best := cloneRanks(cur)
-	bestCross := g.crossings(cur)
-	trying := 0
-	for iter := 0; iter < maxIter && bestCross > 0; iter++ {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		if trying >= o.minQuit {
-			break
-		}
-		trying++
-		g.wmedian(cur, iter, o.tieReverse > 0 && iter%2 == o.tieReverse-1, false)
-		g.transpose(cur, o.equalSwap == 3 || o.equalSwap > 0 && iter%2 == o.equalSwap-1)
-		c := g.crossings(cur)
-		if c < bestCross {
-			trying = 0
-		}
-		if c < bestCross || o.keepEqual && c == bestCross {
-			best, bestCross = cloneRanks(cur), c
+	save := func(c int) {
+		if c < best.crossings || o.keepEqual && c == best.crossings {
+			best.ranks, best.crossings = cloneRanks(cur), c
 		}
 	}
-	return best, nil
+	save(g.crossings(cur))
+	for i, stale := 0, 0; i < maxIter && best.crossings > 0 && stale < o.minQuit; i++ {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		phase := 1 << (i % 4)
+		g.wmedian(cur, i, o.tieReverse&phase != 0, o.adjacentTies)
+		g.transpose(cur, o.equalSwap&phase != 0)
+		c := g.crossings(cur)
+		stale++
+		if c < best.crossings {
+			stale = 0
+		}
+		save(c)
+	}
+	return nil
 }
 
 func cloneRanks(ranks [][]int) [][]int {

@@ -243,12 +243,12 @@ func TestTuneMincross(t *testing.T) {
 		curated, rand int
 	}
 	var scores []score
-	for _, tie := range []int{0, 1, 2} {
-		for _, eq := range []int{0, 1, 2, 3} {
+	for _, tie := range []int{0, 0b0101, 0b1010, 0b0011} {
+		for _, eq := range []int{0, 0b0101, 0b1010, 0b1100, 0b1111} {
 			for _, keep := range []bool{false, true} {
 				for _, it := range []bool{false, true} {
 					for _, mq := range []int{8, 1 << 30} {
-						mincrossOpts = mincrossOptions{tieReverse: tie, equalSwap: eq, keepEqual: keep, initialTranspose: it, minQuit: mq}
+						mincrossOpts = mincrossOptions{tieReverse: tie, equalSwap: eq, adjacentTies: true, keepEqual: keep, initialTranspose: it, minQuit: mq}
 						c := countOrders(t, false)
 						r := countOrders(t, true)
 						scores = append(scores, score{mincrossOpts, c, r})
