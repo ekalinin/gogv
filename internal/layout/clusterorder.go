@@ -236,7 +236,7 @@ func (g *ranked) orderClusters(ctx context.Context, t *clusterTree, maxIter int,
 				movable = append(movable, local[u])
 			}
 		}
-		start := lg.initialOrder(movable)
+		start := lg.initialOrder(movable, lg.searchOrder(movable), fromClusters)
 		ranks := make([][]int, len(g.ranks))
 		for r := range cur {
 			if mirror {

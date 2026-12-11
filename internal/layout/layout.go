@@ -303,6 +303,7 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 		}
 		return t.Width, t.Height
 	}
+	virtualHalfSep := math.Floor(half(math.Round(p.nodesep)))
 	for v, rn := range rg.nodes {
 		i, isLabel := labelEdge[v]
 		switch {
@@ -323,13 +324,12 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 			}
 			height[v] = across
 		case doubled && rn.rank%2 == 1:
-			// A virtual node on a rank of labels is 7 points wide.
 			left[v], right[v], height[v] = labelRankVirtual/2, labelRankVirtual/2, 1
 		default:
-			// A virtual node keeps nodesep free for each edge it carries,
-			// plus 2 points; an empty rank is 1 point high.
-			w := float64(float64(rn.count)*p.nodesep) + 2
-			left[v], right[v], height[v] = half(w), half(w), 1
+			// Each edge in the chain contributes a whole half-separation
+			// on either side of the virtual node.
+			extent := float64(float64(rn.count)*virtualHalfSep) + 1
+			left[v], right[v], height[v] = extent, extent, 1
 		}
 	}
 	// Loops take room right of their node, as the reference reserves it,

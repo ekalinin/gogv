@@ -231,6 +231,45 @@ func (r *router) inside(real int, center, p Point) bool {
 	return insideShape(&r.nodes[real], r.toFinal(sub(p, center)))
 }
 
+// crossesNear reports whether two chains exchange their left-to-right
+// order within two ranks. A routed crossing can use the space on both
+// sides of the other curve, while a label or a cluster remains an obstacle.
+func (r *router) crossesNear(v, u int) bool {
+	if _, ok := r.routed[u]; !ok {
+		return false
+	}
+	if _, ok := r.labelAlong[u]; ok || r.clusterOf(v) != r.clusterOf(u) {
+		return false
+	}
+	left := r.g.nodes[u].order < r.g.nodes[v].order
+	for _, down := range []bool{false, true} {
+		a, b := v, u
+		for range 2 {
+			a, b = r.chainNeighbor(a, down), r.chainNeighbor(b, down)
+			if a < 0 || b < 0 || a == b {
+				break
+			}
+			if (r.g.nodes[b].order < r.g.nodes[a].order) != left {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func (r *router) chainNeighbor(v int, down bool) int {
+	n := &r.g.nodes[v]
+	if n.real < 0 {
+		if down && len(n.down) == 1 {
+			return r.g.edges[n.down[0]].lower
+		}
+		if !down && len(n.up) == 1 {
+			return r.g.edges[n.up[0]].upper
+		}
+	}
+	return -1
+}
+
 // bounds returns the free horizontal range around a ranked node: from the
 // right side of its left neighbor plus half nodesep to the left side of its
 // right neighbor minus half nodesep. With clusters, the box of a cluster
@@ -258,8 +297,12 @@ func (r *router) bounds(v int, ends [2]int, fitting bool) (lo, hi, down, up floa
 			lo, hi = b[0].X+half(clusterMargin), b[1].X-half(clusterMargin)
 		}
 	}
-	if rn.order > 0 {
-		u := rank[rn.order-1]
+	l := rn.order - 1
+	for l >= 0 && r.crossesNear(v, rank[l]) {
+		l--
+	}
+	if l >= 0 {
+		u := rank[l]
 		if cu := r.clusterOf(u); cu >= 0 && r.tree.common(cv, cu) != cu {
 			a := r.tree.childToward(r.tree.common(cv, cu), cu)
 			lo = max(lo, box(a)[1].X+half(clusterMargin))
@@ -268,8 +311,12 @@ func (r *router) bounds(v int, ends [2]int, fitting bool) (lo, hi, down, up floa
 			lo = max(lo, x+r.right[u]+half(r.nodesep))
 		}
 	}
-	if rn.order+1 < len(rank) {
-		u := rank[rn.order+1]
+	h := rn.order + 1
+	for h < len(rank) && r.crossesNear(v, rank[h]) {
+		h++
+	}
+	if h < len(rank) {
+		u := rank[h]
 		if cu := r.clusterOf(u); cu >= 0 && r.tree.common(cv, cu) != cu {
 			a := r.tree.childToward(r.tree.common(cv, cu), cu)
 			hi = min(hi, box(a)[0].X-half(clusterMargin))

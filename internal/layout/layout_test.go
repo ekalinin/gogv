@@ -149,6 +149,12 @@ func TestRankDirectionAndOrder(t *testing.T) {
 	if !(n["b"].X < n["f"].X) {
 		t.Errorf("sources in search order: b %v f %v", n["b"].X, n["f"].X)
 	}
+	// Two parents share Cat and Dog. The crossing count alone leaves
+	// several orders for their children.
+	n = layoutOf(t, "digraph { Animal -> Dog; Animal -> Cat; Animal -> Bird; Dog -> Puppy; Cat -> Kitten; Owner -> Dog; Owner -> Cat }")
+	if !(n["Owner"].X < n["Animal"].X && n["Cat"].X < n["Dog"].X && n["Dog"].X < n["Bird"].X) {
+		t.Errorf("parents at %v, %v; children at %v, %v, %v", n["Owner"].X, n["Animal"].X, n["Cat"].X, n["Dog"].X, n["Bird"].X)
+	}
 }
 
 func TestSeparationAndPositioning(t *testing.T) {
@@ -254,6 +260,18 @@ func TestRoutingScenarios(t *testing.T) {
 		if insideShape(b, Point{q.X - b.X, q.Y - b.Y}) {
 			t.Fatalf("edge a->c passes through b at %v", q)
 		}
+	}
+
+	// The routes of x -> b and y -> p cross. The reference places the
+	// label of x -> b beyond the right side of p, left of the center of y.
+	res, es = edgesOf(t, `digraph {
+		a -> b; c -> a;
+		x -> p [minlen=2, label="I"]; x -> q [minlen=2, label="II"];
+		x -> b [minlen=2, label="L"]; y -> p [minlen=2]; y -> b [minlen=2];
+	}`)
+	p, y := nodeNamed(res, "p"), nodeNamed(res, "y")
+	if x := es[4].LabelPos.X; x <= p.X+p.W/2 || x >= y.X {
+		t.Errorf("label on x -> b at %v, want between %v and %v", x, p.X+p.W/2, y.X)
 	}
 
 	_, es = edgesOf(t, "digraph { a -> b; a -> b }")
