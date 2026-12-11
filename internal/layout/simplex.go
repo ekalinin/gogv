@@ -58,10 +58,11 @@ type simplex struct {
 	// occupancy is, for a node that stands for a block of nodes on several
 	// ranks, the number of its nodes on each of them; nil means one node.
 	occupancy [][]int
-	// list, when the initial tree is given, holds the tree edges in the
-	// order in which balanceLR takes them; an entering edge takes the place
-	// of the leaving one.
-	list []int
+	// With a supplied tree, pivots scans the tree edges for a negative
+	// cut. The entering edge takes the selected slot. balance lists the
+	// same edges in the order used to center zero-cut subtrees.
+	pivots, balance []int
+	leaving         int
 }
 
 func newSimplex(ctx context.Context, n int, edges []nsEdge, search int) *simplex {
@@ -86,15 +87,14 @@ func (s *simplex) solve(mode balanceMode) ([]int, error) {
 }
 
 // solveFrom runs the network simplex from a feasible ranking and a spanning
-// tree of edges that are tight in it, listed in the order in which
-// balanceLR takes them.
-func (s *simplex) solveFrom(rank, list []int, mode balanceMode) ([]int, error) {
-	s.rank = rank
+// tree of tight edges.
+func (s *simplex) solveFrom(tree *xTree, mode balanceMode) ([]int, error) {
+	s.rank = tree.rank
+	s.pivots, s.balance = tree.pivots, tree.balance
 	s.inTree = make([]bool, len(s.edges))
-	for _, e := range list {
+	for _, e := range s.pivots {
 		s.inTree[e] = true
 	}
-	s.list = list
 	s.buildTree()
 	return s.optimize(mode)
 }
@@ -363,24 +363,32 @@ func (s *simplex) localCut(v, f int) int {
 func (s *simplex) leaveEdge() int {
 	best, found := -1, 0
 	m := len(s.edges)
-	for k := 0; k < m; k++ {
-		ei := s.next + k
-		if ei >= m {
-			ei -= m
+	if s.pivots != nil {
+		m = len(s.pivots)
+	}
+	for k := range m {
+		slot := s.next + k
+		if slot >= m {
+			slot -= m
+		}
+		ei := slot
+		if s.pivots != nil {
+			ei = s.pivots[slot]
 		}
 		if !s.inTree[ei] || s.cut[ei] >= 0 {
 			continue
 		}
 		if best < 0 || s.cut[ei] < s.cut[best] {
-			best = ei
+			best, s.leaving = ei, slot
 		}
 		found++
 		if s.search > 0 && found >= s.search {
-			s.next = (ei + 1) % m
+			s.next = (slot + 1) % m
 			return best
 		}
 	}
-	if best >= 0 {
+	// A full scan of the supplied tree returns to its starting slot.
+	if best >= 0 && s.pivots == nil {
 		s.next = (best + 1) % m
 	}
 	return best
@@ -449,8 +457,11 @@ func (s *simplex) exchange(f, e int) {
 	}
 	s.inTree[f] = false
 	s.inTree[e] = true
-	if s.list != nil {
-		s.list[slices.Index(s.list, f)] = e
+	if s.pivots != nil {
+		s.pivots[s.leaving] = e
+		// Remove f from the dense tree list and append the new edge.
+		i, last := slices.Index(s.balance, f), len(s.balance)-1
+		s.balance[i], s.balance[last] = s.balance[last], e
 	}
 	s.treeOut[fe.tail] = slices.DeleteFunc(s.treeOut[fe.tail], func(ei int) bool { return ei == f })
 	s.treeIn[fe.head] = slices.DeleteFunc(s.treeIn[fe.head], func(ei int) bool { return ei == f })
@@ -537,10 +548,10 @@ func (s *simplex) balanceTB() {
 // balanceLR slides, for each tree edge whose cut value is 0, the part of the
 // tree below it to the middle of the range where all its edges stay
 // feasible: such moves do not change the objective, and they center nodes
-// between their neighbors. It takes the tree edges in the order of s.list
+// between their neighbors. It takes the tree edges in the order of s.balance
 // when the initial tree was given, and by index otherwise.
 func (s *simplex) balanceLR() {
-	order := s.list
+	order := s.balance
 	if order == nil {
 		order = make([]int, len(s.edges))
 		for f := range order {

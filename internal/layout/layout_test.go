@@ -262,6 +262,18 @@ func TestRoutingScenarios(t *testing.T) {
 		}
 	}
 
+	// The routes of x -> b and y -> p cross. The reference places the
+	// label of x -> b beyond the right side of p, left of the center of y.
+	res, es = edgesOf(t, `digraph {
+		a -> b; c -> a;
+		x -> p [minlen=2, label="I"]; x -> q [minlen=2, label="II"];
+		x -> b [minlen=2, label="L"]; y -> p [minlen=2]; y -> b [minlen=2];
+	}`)
+	p, y := nodeNamed(res, "p"), nodeNamed(res, "y")
+	if x := es[4].LabelPos.X; x <= p.X+p.W/2 || x >= y.X {
+		t.Errorf("label on x -> b at %v, want between %v and %v", x, p.X+p.W/2, y.X)
+	}
+
 	_, es = edgesOf(t, "digraph { a -> b; a -> b }")
 	if fmt.Sprint(es[0].Points) == fmt.Sprint(es[1].Points) {
 		t.Error("two edges between the same nodes share one curve")

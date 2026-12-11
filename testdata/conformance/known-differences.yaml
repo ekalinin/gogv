@@ -39,12 +39,6 @@
 - id: vega-migration/ChenMovie_Test-1
   reason: "order within ranks around the labeled edges of the relationships differs from the reference's; reduced to dot-layout/reduced-ChenMovie_Test-1 and dot-layout/reduced-ChenMovie_Test-1-worst"
   change: refine-layout-heuristics
-- id: vega-migration/ChenMovieAlias_Test-1
-  reason: "the same order difference as vega-migration/ChenMovie_Test-1; reduced to dot-layout/reduced-ChenMovieAlias_Test-1 and dot-layout/reduced-ChenMovieAlias_Test-1-worst"
-  change: refine-layout-heuristics
-- id: vega-migration/ChenMovieExtended_Test-1
-  reason: "the same order difference as vega-migration/ChenMovie_Test-1; reduced to the same graphs, dot-layout/reduced-ChenMovieAlias_Test-1 and dot-layout/reduced-ChenMovieAlias_Test-1-worst"
-  change: refine-layout-heuristics
 - id: vega-nonreg/group2917-smetana_hide_state_plain_edges-1
   reason: "nodes and labels are where the reference puts them, within 2 points, but the routes of the labeled edges differ"
   change: refine-layout-heuristics
@@ -89,9 +83,6 @@
   change: refine-layout-heuristics
 - id: dot-layout/reduced-entities-relationship-and-attributes-1-worst
   reason: "reduced from chen-eer-diagram/entities-relationship-and-attributes-1 on the label of sh0010 -> sh0006: the same graph as dot-layout/reduced-ChenMovieAlias_Test-1 but for the names; the tail of the labeled edge of minlen 2 is 20 points left of the reference's, and the label 16 points left"
-  change: refine-layout-heuristics
-- id: dot-layout/reduced-ChenMovie_Test-1
-  reason: "reduced from vega-migration/ChenMovie_Test-1: the tail of a labeled edge of minlen 2 that has a second out-edge is 18 points right of the reference's, which centers it between the label and its other head, and the label 5 points right"
   change: refine-layout-heuristics
 - id: dot-layout/reduced-ChenMovieAlias_Test-1
   reason: "reduced from vega-migration/ChenMovieAlias_Test-1 and vega-migration/ChenMovieExtended_Test-1: the tail of a labeled edge of minlen 2 that has a second out-edge is 20 points left of the reference's, and the label 16 points left; the other nodes are within 1 point"

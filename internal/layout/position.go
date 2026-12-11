@@ -91,15 +91,14 @@ func (g *ranked) placeX(ctx context.Context, left, right []float64, nodesep floa
 	if total == 0 {
 		return nil, nil
 	}
-	var rank, list []int
-	ok := false
+	var tree *xTree
 	if extra == nil {
-		rank, list, ok = g.initialXTree(edges, byUpper, total)
+		tree = g.initialXTree(edges, byUpper, total)
 	}
 	var sol []int
 	var err error
-	if ok {
-		sol, err = newSimplex(ctx, total, edges, search).solveFrom(rank, list, balanceLeftRight)
+	if tree != nil {
+		sol, err = newSimplex(ctx, total, edges, search).solveFrom(tree, balanceLeftRight)
 	} else {
 		sol, err = solveConnected(ctx, total, edges, search, balanceLeftRight)
 	}
@@ -111,6 +110,11 @@ func (g *ranked) placeX(ctx context.Context, left, right []float64, nodesep floa
 		x[v] = float64(sol[v])
 	}
 	return x, nil
+}
+
+type xTree struct {
+	rank            []int
+	pivots, balance []int
 }
 
 // initialXTree builds the initial feasible tree that section 4.3 of Gansner
@@ -128,13 +132,14 @@ func (g *ranked) placeX(ctx context.Context, left, right []float64, nodesep floa
 //   - every other edge has its edge to its leftmost end in the tree, to its
 //     lower or right end when both ends are at the same x.
 //
-// It returns the ranking, and the tree edges in the order in which, as
-// observed, the reference balances them: the edges of the fs, then the
-// separations, then the others. It reports false when two adjacent ranks
+// The balance order takes the connecting edges first, then the rank
+// separations and the remaining edges. To break ties between negative cuts,
+// the connecting edges come first and the rest are searched in reverse
+// construction order. It returns nil when two adjacent ranks
 // have no edge between them, so that the tree would not span the graph.
-func (g *ranked) initialXTree(edges []nsEdge, byUpper []int, total int) ([]int, []int, bool) {
+func (g *ranked) initialXTree(edges []nsEdge, byUpper []int, total int) *xTree {
 	if len(g.ranks) == 0 {
-		return nil, nil, false
+		return nil
 	}
 	pos := make([]int, len(g.edges))
 	for i, k := range byUpper {
@@ -171,7 +176,7 @@ func (g *ranked) initialXTree(edges []nsEdge, byUpper []int, total int) ([]int, 
 			}
 		}
 		if f < 0 {
-			return nil, nil, false
+			return nil
 		}
 		isF[f] = true
 		eu, el := edges[2*pos[f]], edges[2*pos[f]+1]
@@ -194,7 +199,10 @@ func (g *ranked) initialXTree(edges []nsEdge, byUpper []int, total int) ([]int, 
 			others = append(others, b)
 		}
 	}
-	return rank, slices.Concat(fs, seps, others), true
+	balance := slices.Concat(fs, seps, others)
+	pivots := slices.Clone(balance)
+	slices.Reverse(pivots[len(fs):])
+	return &xTree{rank: rank, pivots: pivots, balance: balance}
 }
 
 // solveConnected solves a network simplex problem whose graph may not be
