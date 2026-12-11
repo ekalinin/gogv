@@ -364,7 +364,10 @@ func (s *simplex) leaveEdge() int {
 	best, found := -1, 0
 	m := len(s.edges)
 	for k := 0; k < m; k++ {
-		ei := (s.next + k) % m
+		ei := s.next + k
+		if ei >= m {
+			ei -= m
+		}
 		if !s.inTree[ei] || s.cut[ei] >= 0 {
 			continue
 		}

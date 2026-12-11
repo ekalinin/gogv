@@ -5,6 +5,7 @@
 package layout
 
 import (
+	"cmp"
 	"context"
 	"math"
 	"slices"
@@ -484,21 +485,22 @@ func (g *ranked) wmedian(ranks [][]int, iter int, reverseTies, adjacent bool) {
 			r = n - 1 - k
 		}
 		nodes := ranks[r]
-		med := make(map[int]float64, len(nodes))
-		for _, v := range nodes {
-			med[v] = g.median(v, down)
-			if g.nodes[v].fixed {
-				med[v] = -1
-			}
+		if len(nodes) < 2 {
+			continue
 		}
-		// Sort the nodes with a median among the positions they occupy,
-		// leaving the others in place.
-		var movable []int
+		// Sort only nodes with a median, leaving the other slots in place.
+		type entry struct {
+			node   int
+			median float64
+		}
+		var movable []entry
 		var slots []int
 		for i, v := range nodes {
-			if med[v] >= 0 {
-				movable = append(movable, v)
-				slots = append(slots, i)
+			if !g.nodes[v].fixed {
+				if m := g.median(v, down); m >= 0 {
+					movable = append(movable, entry{v, m})
+					slots = append(slots, i)
+				}
 			}
 		}
 		if reverseTies && adjacent {
@@ -506,7 +508,7 @@ func (g *ranked) wmedian(ranks [][]int, iter int, reverseTies, adjacent bool) {
 				swapped := false
 				for i := 0; i+1 < len(movable); i++ {
 					a, b := movable[i], movable[i+1]
-					if med[a] >= med[b] {
+					if a.median >= b.median {
 						movable[i], movable[i+1] = b, a
 						swapped = true
 					}
@@ -519,18 +521,10 @@ func (g *ranked) wmedian(ranks [][]int, iter int, reverseTies, adjacent bool) {
 			if reverseTies {
 				slices.Reverse(movable)
 			}
-			slices.SortStableFunc(movable, func(a, b int) int {
-				switch {
-				case med[a] < med[b]:
-					return -1
-				case med[a] > med[b]:
-					return 1
-				}
-				return 0
-			})
+			slices.SortStableFunc(movable, func(a, b entry) int { return cmp.Compare(a.median, b.median) })
 		}
-		for i, v := range movable {
-			nodes[slots[i]] = v
+		for i, e := range movable {
+			nodes[slots[i]] = e.node
 		}
 		g.enforceFlatRank(nodes)
 		for i, v := range nodes {
@@ -544,10 +538,16 @@ func (g *ranked) wmedian(ranks [][]int, iter int, reverseTies, adjacent bool) {
 func (g *ranked) median(v int, down bool) float64 {
 	var pos []float64
 	if down {
+		if len(g.nodes[v].up) == 1 {
+			return g.upperPos(g.edges[g.nodes[v].up[0]])
+		}
 		for _, e := range g.nodes[v].up {
 			pos = append(pos, g.upperPos(g.edges[e]))
 		}
 	} else {
+		if len(g.nodes[v].down) == 1 {
+			return g.lowerPos(g.edges[g.nodes[v].down[0]])
+		}
 		for _, e := range g.nodes[v].down {
 			pos = append(pos, g.lowerPos(g.edges[e]))
 		}
@@ -637,11 +637,10 @@ func (g *ranked) crossings(ranks [][]int) int {
 				es = append(es, g.edges[e])
 			}
 		}
-		for i := range es {
-			for j := i + 1; j < len(es); j++ {
-				a, b := es[i], es[j]
-				ua, ub := g.upperPos(a), g.upperPos(b)
-				la, lb := g.lowerPos(a), g.lowerPos(b)
+		for i, a := range es {
+			ua, la := g.upperPos(a), g.lowerPos(a)
+			for _, b := range es[i+1:] {
+				ub, lb := g.upperPos(b), g.lowerPos(b)
 				if (ua < ub && la > lb) || (ua > ub && la < lb) {
 					total += a.count * b.count
 				}
