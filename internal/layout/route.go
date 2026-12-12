@@ -920,6 +920,11 @@ func (r *router) chain(chain []int, top, bottom Point, off float64, polyline boo
 		return []Point{top, add(top, Point{off, 0}), add(bottom, Point{off, 0}), bottom}
 	}
 	gates := r.chainGates(chain)
+	if !polyline && off == 0 && len(chain) >= 6 {
+		if pts := r.verticalRun(chain, top, bottom, gates); pts != nil {
+			return pts
+		}
+	}
 	path := funnel(top, bottom, gates)
 	if len(path) == 2 && !polyline {
 		// Nothing in the way: one curve, as between neighboring ranks.
@@ -944,6 +949,33 @@ func (r *router) chain(chain []int, top, bottom Point, off float64, polyline boo
 		}
 	}
 	return splineThrough(path)
+}
+
+// verticalRun keeps a long run of aligned virtual nodes straight, as in
+// section 5.1.1 of Gansner et al. With at least four such nodes the reference
+// joins the vertical segment a point beyond the centers of the second and
+// penultimate virtual nodes. Each end curve has a vertical tangent there.
+func (r *router) verticalRun(chain []int, top, bottom Point, gates []gate) []Point {
+	x := r.pos[chain[1]].X
+	for _, v := range chain[1 : len(chain)-1] {
+		if _, label := r.labelAlong[v]; label || r.pos[v].X != x {
+			return nil
+		}
+	}
+	a := Point{x, r.pos[chain[2]].Y + 1}
+	b := Point{x, r.pos[chain[len(chain)-3]].Y - 1}
+	first := [4]Point{top, top, {x, a.Y + float64(dist(top, a)*4)/9}, a}
+	last := [4]Point{b, {x, b.Y - float64(dist(b, bottom)*4)/9}, bottom, bottom}
+	if first[2].Y > top.Y || last[1].Y < bottom.Y {
+		return nil
+	}
+	for j := 0; j < len(gates); j += 2 {
+		g, low := gates[j], gates[j+1].y
+		if x < g.lo || x > g.hi || !withinBand(first, low, g.y, g.lo, g.hi) || !withinBand(last, low, g.y, g.lo, g.hi) {
+			return nil
+		}
+	}
+	return []Point{top, top, first[2], a, a, a, b, last[1], bottom, bottom}
 }
 
 // oneBendSpline fits a pair of cubics on the open side of the ranks around

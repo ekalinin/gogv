@@ -381,7 +381,7 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 		tree.readLabels()
 		extra = func(next int) ([]nsEdge, int) { return tree.xEdges(rg, left, right, next, p.lr) }
 	}
-	xs, err := rg.placeX(ctx, left, right, p.nodesep, p.search, extra)
+	xs, err := rg.placeX(ctx, left, right, p.nodesep, doubled, p.search, extra)
 	if err != nil {
 		return nil, err
 	}
@@ -474,6 +474,10 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 			// Beyond the far side of the loop.
 			x := rightmostAt(res.Edges[i].Points, math.Inf(-1), math.Inf(1), pos[t].X+right[t])
 			labelPos[i] = Point{x + half(along), pos[t].Y}
+		case len(chains[i]) == 2:
+			// No intermediate rank holds this label. It can be placed
+			// in the external-label pass once the edge has been routed.
+			outside[i] = true
 		default:
 			// A flat edge: centered between its ends, above the edge; the
 			// label of a second flat edge between them goes below it.
@@ -598,7 +602,7 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 	if p.lr {
 		res.Width, res.Height = layoutH, layoutW
 	}
-	placeExternalLabels(g, res)
+	placeExternalLabels(g, res, chains)
 	placeGraphLabel(g, res)
 	return res, nil
 }

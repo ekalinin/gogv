@@ -33,10 +33,10 @@ func (r rect) overlaps(o rect) bool {
 // left, upper right, lower left, lower right, where it overlaps no node,
 // edge label or label placed before; when every corner does, the first one.
 // The drawing grows to hold the labels.
-func placeExternalLabels(g *graph.Graph, res *Result) {
+func placeExternalLabels(g *graph.Graph, res *Result, chains [][]int) {
 	var taken []rect
-	for _, e := range res.Edges {
-		if e.Label.Present() {
+	for i, e := range res.Edges {
+		if e.Label.Present() && len(chains[i]) != 2 {
 			taken = append(taken, centered(e.LabelPos, e.Label))
 		}
 	}
@@ -95,6 +95,15 @@ func placeExternalLabels(g *graph.Graph, res *Result) {
 	// Grow the drawing to hold the labels.
 	if len(placed) == 0 {
 		return
+	}
+	// Observed with the same edge as label and xlabel: when the drawing
+	// has external labels, a main label with no intermediate rank is also
+	// placed at its curve's midpoint.
+	for i, chain := range chains {
+		e := &res.Edges[i]
+		if len(chain) == 2 && e.Label.Present() && len(e.Points) != 0 {
+			e.LabelPos = place(e.Label, e.middle)
+		}
 	}
 	lo := Point{0, 0}
 	hi := Point{res.Width, res.Height}
