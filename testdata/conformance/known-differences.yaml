@@ -21,12 +21,6 @@
 - id: dot-language/canon-canon-03
   reason: "the flat edge a -> c goes over b and the box of cluster_x lower than the reference draws it, so the drawing is 18 points lower"
   change: refine-layout-heuristics
-- id: dot-layout/edge-label-cycle
-  reason: "two labeled edges between the same nodes: the reference draws one straight and bends the other close to it, gogv keeps their labels further apart, so the drawing is 6 points wider"
-  change: refine-layout-heuristics
-- id: dot-layout/edge-label-parallel
-  reason: "two labeled edges between the same nodes: the labels are 5 to 7 points further right than the reference's"
-  change: refine-layout-heuristics
 - id: dot-layout/edge-label-long
   reason: "the edge with a long label bends 10 points further right than the reference's, so its label is 10 points further right"
   change: refine-layout-heuristics
@@ -45,9 +39,6 @@
 - id: vega-nonreg/simple-A0004-1
   reason: "a labeled flat edge and head and tail labels: the nodes are 4 points left of the reference's and the labels are placed differently; reduced to dot-layout/reduced-simple-A0004-1 and dot-layout/reduced-simple-A0004-1-worst"
   change: refine-layout-heuristics
-- id: vega-nonreg/simple-ComponentExtraArrows_0001-1
-  reason: "labeled flat edges: the reference keeps more room for their labels, so the nodes are about 20 points right of gogv's; reduced to dot-layout/reduced-simple-ComponentExtraArrows_0001-1 and dot-layout/reduced-simple-ComponentExtraArrows_0001-1-worst"
-  change: refine-layout-heuristics
 - id: vega-scxml/state2-1
   reason: "a labeled flat edge: the reference keeps room for its label on the rank above, which moves a rank 30 points right of gogv's; reduced to dot-layout/reduced-state2-1 and dot-layout/reduced-state2-1-worst"
   change: refine-layout-heuristics
@@ -62,9 +53,6 @@
   change: refine-layout-heuristics
 - id: vega-svg/interactive-SVG0006_Svek-1
   reason: "labeled flat edges between ports: the reference raises their labels above the rank and routes the edges through them, the second one below the rank, so the drawing is 30 points higher; gogv draws them straight with the label above, as labeled flat edges without ports; reduced to dot-layout/reduced-interactive-SVG0006_Svek-1 and dot-layout/reduced-interactive-SVG0006_Svek-1-worst"
-  change: refine-layout-heuristics
-- id: dot-language/pprof-attributes
-  reason: "a heavy labeled edge and a light edge back between the same nodes: the reference keeps the labeled edge straight and routes the other one within the width of the nodes, gogv bends both as parallel edges, so the drawing is 11 points wider; the nodes are where the reference puts them"
   change: refine-layout-heuristics
 - id: pprof/cpu
   reason: "order within ranks of a large profile: subtrees are ordered otherwise than the reference's, so the drawing is 12% wider; without weights the two differ as much"
@@ -95,12 +83,6 @@
   change: refine-layout-heuristics
 - id: dot-layout/reduced-simple-A0004-1-worst
   reason: "reduced from vega-nonreg/simple-A0004-1 on node sh0012: x coordinates: with a labeled edge into sh0014 and a wide node below it, the nodes of the chain sh0012 -> sh0016 and sh0013 are 12 points left of the reference's, and the drawing is 11 points narrower"
-  change: refine-layout-heuristics
-- id: dot-layout/reduced-simple-ComponentExtraArrows_0001-1
-  reason: "reduced from vega-nonreg/simple-ComponentExtraArrows_0001-1: two edges between the same nodes, one with a label 133 points wide: the drawing is 10 points wider than the reference's, with the nodes within 1 point"
-  change: refine-layout-heuristics
-- id: dot-layout/reduced-simple-ComponentExtraArrows_0001-1-worst
-  reason: "reduced from vega-nonreg/simple-ComponentExtraArrows_0001-1 on node sh0007: two labeled edges between the same nodes: the nodes are 9 points left of the reference's"
   change: refine-layout-heuristics
 - id: dot-layout/reduced-state2-1
   reason: "reduced from vega-scxml/state2-1: a cycle of three nodes with a label 149 points wide on one of its edges: the nodes are 10 points left of the reference's, and the drawing is 8 points narrower"

@@ -270,6 +270,12 @@ func (r *router) chainNeighbor(v int, down bool) int {
 	return -1
 }
 
+// between reports whether v is the only intermediate node of a chain
+// between these ends.
+func (r *router) between(v int, ends [2]int) bool {
+	return r.chainNeighbor(v, false) == ends[0] && r.chainNeighbor(v, true) == ends[1]
+}
+
 // bounds returns the free horizontal range around a ranked node: from the
 // right side of its left neighbor plus half nodesep to the left side of its
 // right neighbor minus half nodesep. With clusters, the box of a cluster
@@ -303,9 +309,14 @@ func (r *router) bounds(v int, ends [2]int, fitting bool) (lo, hi, down, up floa
 	}
 	if l >= 0 {
 		u := rank[l]
+		along, label := r.labelAlong[u]
 		if cu := r.clusterOf(u); cu >= 0 && r.tree.common(cv, cu) != cu {
 			a := r.tree.childToward(r.tree.common(cv, cu), cu)
 			lo = max(lo, box(a)[1].X+half(clusterMargin))
+		} else if label && r.between(u, ends) {
+			// A parallel chain passes one point beyond the preceding
+			// label, measured from its own virtual node.
+			lo = max(lo, r.pos[u].X+along+1)
 		} else {
 			x, _ := r.reach(u, ends, true)
 			lo = max(lo, x+r.right[u]+half(r.nodesep))
@@ -325,12 +336,17 @@ func (r *router) bounds(v int, ends [2]int, fitting bool) (lo, hi, down, up floa
 			// keeps a quarter of nodesep from the edge of a virtual node
 			// that comes next, and half nodesep from the side of a real
 			// one.
-			x, _ := r.reach(u, ends, false)
-			next := x - math.Floor(r.nodesep/4)
-			if r.g.nodes[u].real >= 0 {
-				next = r.pos[u].X - r.left[u] - half(r.nodesep)
+			switch {
+			case r.g.nodes[u].real >= 0:
+				hi = min(hi, r.pos[u].X-r.left[u]-half(r.nodesep)-along)
+			case r.between(u, ends):
+				// Parallel chains have separate label slots. Route on
+				// the left side of this slot, with its two label pads.
+				hi = min(hi, r.pos[v].X+2*labelPad-math.Floor(r.nodesep/4))
+			default:
+				x, _ := r.reach(u, ends, false)
+				hi = min(hi, x-math.Floor(r.nodesep/4)-along)
 			}
-			hi = min(hi, next-along)
 		} else {
 			x, routed := r.reach(u, ends, false)
 			left := r.left[u]
@@ -726,6 +742,11 @@ func (r *router) routeEdges(g *graph.Graph, ends [][2]int, chains [][]int, polyl
 	type pairKey struct{ a, b int }
 	groups := map[pairKey][]int{}
 	keyOf := func(i int) pairKey {
+		if chain := chains[i]; len(chain) > 2 {
+			// A labeled edge or an edge with ports has its own chain.
+			// Only curves sharing the same chain need a lateral offset.
+			return pairKey{chain[0], chain[1]}
+		}
 		t, h := ends[i][0], ends[i][1]
 		if t > h {
 			t, h = h, t
@@ -917,7 +938,7 @@ func (r *router) chain(chain []int, top, bottom Point, off float64, polyline boo
 		}
 		return pts
 	}
-	if _, labeled := r.labelAlong[chain[len(chain)/2]]; !labeled && off == 0 && len(path) > 2 {
+	if off == 0 && len(path) > 2 {
 		if pts := r.oneBendSpline(path, chain, gates); pts != nil {
 			return pts
 		}
@@ -937,10 +958,12 @@ func (r *router) oneBendSpline(path []Point, chain []int, gates []gate) []Point 
 		}
 	}
 	p := path[k]
-	// The turn must be around a node, on the same open side of every rank.
-	// A corner formed only by virtual nodes still guides the fitted path.
+	// The turn must be around a node or a label between parallel edges,
+	// on the same open side of every rank.
 	toLeft := cross(a, b, p) < 0
-	aroundNode := false
+	aroundObstacle := false
+	ends := [2]int{chain[0], chain[len(chain)-1]}
+	_, labeled := r.labelAlong[chain[len(chain)/2]]
 	for i, v := range chain[1 : len(chain)-1] {
 		g, bottom := gates[2*i], gates[2*i+1]
 		rank := r.g.ranks[r.g.nodes[v].rank]
@@ -951,17 +974,21 @@ func (r *router) oneBendSpline(path []Point, chain []int, gates []gate) []Point 
 		if !open {
 			return nil
 		}
-		if len(rank) > 1 && p.X == wall && (p.Y == g.y || p.Y == bottom.y) && r.g.nodes[rank[neighbor]].real >= 0 {
-			aroundNode = true
+		if len(rank) < 2 || p.X != wall || (p.Y != g.y && p.Y != bottom.y) {
+			continue
+		}
+		u := rank[neighbor]
+		_, neighborLabel := r.labelAlong[u]
+		if (!labeled && r.g.nodes[u].real >= 0) || ((labeled || neighborLabel) && r.between(u, ends)) {
+			aroundObstacle = true
 		}
 	}
-	if !aroundNode {
+	if !aroundObstacle {
 		return nil
 	}
 	tangent := pathBisector(path, k)
 	left := [4]Point{a, a, sub(p, scale(tangent, float64(dist(a, p)*4)/9)), p}
 	right := [4]Point{p, add(p, scale(tangent, float64(dist(p, b)*4)/9)), b, b}
-	ends := [2]int{chain[0], chain[len(chain)-1]}
 	for i, v := range chain[1 : len(chain)-1] {
 		top, bottom := gates[2*i].y, gates[2*i+1].y
 		lo, hi, _, _ := r.bounds(v, ends, true)
@@ -974,11 +1001,11 @@ func (r *router) oneBendSpline(path []Point, chain []int, gates []gate) []Point 
 
 // withinBand checks the part of a descending cubic inside a rank's band.
 func withinBand(c [4]Point, bottom, top, lo, hi float64) bool {
+	if min(c[0].Y, c[1].Y, c[2].Y, c[3].Y) >= top || max(c[0].Y, c[1].Y, c[2].Y, c[3].Y) <= bottom {
+		return true
+	}
 	if c[0].Y < c[1].Y || c[1].Y < c[2].Y || c[2].Y < c[3].Y {
 		return false
-	}
-	if c[3].Y >= top || c[0].Y <= bottom {
-		return true
 	}
 	if c[0].Y > top {
 		_, c = splitCubic(c, boundary(c, func(p Point) bool { return p.Y > top }, 0, 1))
