@@ -357,20 +357,27 @@ func (t *Table) layout() {
 // Size returns the size of the laid out table.
 func (t Table) Size() (w, h float64) { return t.w, t.h }
 
-// PortBox returns the box of the port called name: the whole table for the
-// table's own PORT, or the first cell with that PORT.
-func (t Table) PortBox(name string) (Box, bool) {
+// Port is a table or cell box. Interior cells have a row above and below
+// and a cell on each side, even when one of those cells is zero-width.
+type Port struct {
+	Box
+	Interior bool
+}
+
+// PortBox returns the port called name: the whole table for the table's
+// own PORT, or the first cell with that PORT.
+func (t Table) PortBox(name string) (Port, bool) {
 	if t.Port == name && name != "" {
-		return Box{W: t.w, H: t.h}, true
+		return Port{Box: Box{W: t.w, H: t.h}}, true
 	}
-	for _, row := range t.Rows {
-		for _, c := range row {
+	for i, row := range t.Rows {
+		for j, c := range row {
 			if c.Port == name && name != "" {
-				return c.Box, true
+				return Port{Box: c.Box, Interior: i > 0 && i+1 < len(t.Rows) && j > 0 && j+1 < len(row)}, true
 			}
 		}
 	}
-	return Box{}, false
+	return Port{}, false
 }
 
 // compassPoints are the compass points of the documentation's portPos.

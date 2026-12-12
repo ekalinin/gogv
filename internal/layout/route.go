@@ -158,10 +158,8 @@ type router struct {
 	// loopLabels is, by edge, the extent along the rank of the label of a
 	// loop.
 	loopLabels []float64
-	// flatLabels numbers the labeled flat edges between two neighbors, by
-	// edge, and flatAcross is the height of their labels.
-	flatLabels map[int]int
-	flatAcross map[int]float64
+	// flatLabels holds the labels between neighbors of the same rank.
+	flatLabels map[int]flatLabel
 	// sameTail lists, by edge, the edges of its sametail group.
 	sameTail map[int][]int
 	// ports holds, by edge, where its tail and its head attach when they
@@ -821,13 +819,22 @@ func (r *router) routeEdges(g *graph.Graph, ends [][2]int, chains [][]int, polyl
 		case chains[i] == nil:
 			ot, oh := r.g.nodes[t].order, r.g.nodes[h].order
 			neighbors := ot-oh == 1 || oh-ot == 1
-			k, labeled := r.flatLabels[i]
-			fromPorts := neighbors && len(group) == 1 && (r.ports[i][0].set || r.ports[i][1].set)
+			label, labeled := r.flatLabels[i]
+			ports := r.ports[i]
+			fromPorts := neighbors && len(group) == 1 && hasPort(ports)
+			// An interior cell can attach in any direction. A boundary
+			// cell keeps its attachment on an exposed side.
+			freeEnds := (!ports[0].set || ports[0].interior) && (!ports[1].set || ports[1].interior)
 			switch {
+			case fromPorts && labeled && freeEnds:
+				var pos Point
+				pts, pos = r.labeledFlatFromPorts(i, t, h, label, polyline)
+				label.portPos = &pos
+				r.flatLabels[i] = label
 			case fromPorts:
 				pts = r.flatFromPorts(i, t, h)
 			case labeled:
-				pts = r.labeledFlat(t, h, k, r.flatAcross[i])
+				pts = r.labeledFlat(t, h, label.index, label.across)
 			case neighbors:
 				pts = r.flat(t, h, off)
 			default:
@@ -1018,9 +1025,7 @@ func (r *router) oneBendSpline(path []Point, chain []int, gates []gate) []Point 
 	if !aroundObstacle {
 		return nil
 	}
-	tangent := pathBisector(path, k)
-	left := [4]Point{a, a, sub(p, scale(tangent, float64(dist(a, p)*4)/9)), p}
-	right := [4]Point{p, add(p, scale(tangent, float64(dist(p, b)*4)/9)), b, b}
+	left, right := bendAt(a, p, b, pathBisector(path, k))
 	for i, v := range chain[1 : len(chain)-1] {
 		top, bottom := gates[2*i].y, gates[2*i+1].y
 		lo, hi, _, _ := r.bounds(v, ends, true)
@@ -1029,6 +1034,12 @@ func (r *router) oneBendSpline(path []Point, chain []int, gates []gate) []Point 
 		}
 	}
 	return []Point{a, a, left[2], p, right[1], b, b}
+}
+
+// bendAt fits two cubics meeting at p with the given tangent.
+func bendAt(a, p, b, tangent Point) (left, right [4]Point) {
+	return [4]Point{a, a, sub(p, scale(tangent, float64(dist(a, p)*4)/9)), p},
+		[4]Point{p, add(p, scale(tangent, float64(dist(p, b)*4)/9)), b, b}
 }
 
 // withinBand checks the part of a descending cubic inside a rank's band.
@@ -1057,6 +1068,91 @@ func (r *router) flat(t, h int, off float64) []Point {
 	a, b := r.pos[t], r.pos[h]
 	d := Point{0, float64(off * r.nodesep)}
 	return []Point{a, add(a, d), add(b, d), b}
+}
+
+// flatLabel describes the space reserved between two neighbors. A port
+// route places its label on the fitted curve.
+type flatLabel struct {
+	index            int
+	x, along, across float64
+	portPos          *Point
+}
+
+// labeledFlatFromPorts routes between the port centers, leaving the
+// clipping to routeEdges. In the reference the curve clears a horizontal
+// span the width of the label. Its height depends on nodesep and on which
+// side of the rank the ports lie. In LR the same construction runs down
+// the page, and the label sits to the right of its curve.
+func (r *router) labeledFlatFromPorts(i, t, h int, label flatLabel, polyline bool) ([]Point, Point) {
+	a, b := r.end(i, 0, t), r.end(i, 1, h)
+	rank := r.pos[t].Y
+	axis := 1.0
+	if r.lr {
+		axis = -1
+	}
+	a.Y, b.Y = (a.Y-rank)*axis, (b.Y-rank)*axis
+	backward := a.X > b.X
+	if backward {
+		a, b = b, a
+	}
+	gap := math.Floor(half(math.Round(r.nodesep)))
+	y, side := gap+2, 1.0
+	if a.Y < 0 || b.Y < 0 || (r.lr && a.Y == 0 && b.Y == 0) {
+		// Below the rank the whole label lies inside the bend.
+		// The additional clearance grows with its height up to a
+		// quarter of nodesep plus one point.
+		y = -(gap + min(label.across-4, math.Floor(half(gap))+1) + label.across)
+		side = -1
+	}
+	lo, hi := label.x-half(label.along), label.x+half(label.along)
+	path := []Point{a}
+	for _, q := range []Point{{lo, y}, {hi, y}, b} {
+		// Keep just the corners that obstruct the straight route.
+		for len(path) >= 2 && side*cross(path[len(path)-2], path[len(path)-1], q) >= 0 {
+			path = path[:len(path)-1]
+		}
+		path = append(path, q)
+	}
+	pts := flatLabelSpline(path, side, polyline)
+	bottom := highestAt(pts, lo, hi, y)
+	pos := Point{label.x, rank + float64(axis*(bottom+half(label.across)))}
+	for j := range pts {
+		pts[j].Y = rank + float64(axis*pts[j].Y)
+	}
+	if backward {
+		slices.Reverse(pts)
+	}
+	return pts, pos
+}
+
+// flatLabelSpline tries a single bend at the corner farthest from the
+// chord. Its tangent still bisects the original path. Keep both bends
+// when the resulting cubic cuts across the other corner of the label.
+func flatLabelSpline(path []Point, side float64, polyline bool) []Point {
+	if polyline {
+		pts := []Point{path[0]}
+		for i := 1; i < len(path); i++ {
+			pts = append(pts, path[i-1], path[i], path[i])
+		}
+		return pts
+	}
+	if len(path) == 4 {
+		a, b := path[0], path[3]
+		k := 2
+		if side*cross(a, b, path[1]) > side*cross(a, b, path[2]) {
+			k = 1
+		}
+		left, right := bendAt(a, path[k], b, pathBisector(path, k))
+		other, seg := path[1], left
+		if k == 1 {
+			other, seg = path[2], right
+		}
+		t := boundary(seg, func(p Point) bool { return p.X < other.X }, 0, 1)
+		if side*(cubic(seg, t).Y-other.Y) >= 0 {
+			return []Point{a, a, left[2], path[k], right[1], b, b}
+		}
+	}
+	return bisectorSpline(path)
 }
 
 // flatFromPorts returns the curve of the only edge between two neighbors of

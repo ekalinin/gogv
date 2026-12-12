@@ -18,6 +18,7 @@ type portEnd struct {
 	off, half Point
 	set       bool
 	table     bool
+	interior  bool // a cell surrounded on all four sides by other cells
 }
 
 // edgePorts resolves the tailport and the headport of each edge, by
@@ -44,7 +45,10 @@ func edgePorts(g *graph.Graph, nodes []NodeResult, ends [][2]int, lr bool) [][2]
 			// The table is centered on its node, and y grows upward.
 			dx := box.X + half(box.W) - half(n.Label.Width)
 			dy := half(n.Label.Height) - box.Y - half(box.H)
-			pe := portEnd{off: Point{dx, dy}, half: Point{half(box.W), half(box.H)}, set: true, table: port == n.Label.Table.Port}
+			pe := portEnd{
+				off: Point{dx, dy}, half: Point{half(box.W), half(box.H)},
+				set: true, table: port == n.Label.Table.Port, interior: box.Interior,
+			}
 			if lr {
 				pe.off, pe.half = Point{dy, -dx}, Point{pe.half.Y, pe.half.X}
 			}

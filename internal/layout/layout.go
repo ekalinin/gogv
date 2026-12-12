@@ -419,7 +419,7 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 		}
 	}
 	// The labeled flat edges between neighbors, numbered by pair.
-	rt.flatLabels, rt.flatAcross = map[int]int{}, map[int]float64{}
+	rt.flatLabels = map[int]flatLabel{}
 	flatCount := map[[2]int]int{}
 	for i, e := range ends {
 		if !own[i] || chains[i] != nil || e[0] == e[1] {
@@ -430,9 +430,10 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 			l, r = r, l
 		}
 		if rg.nodes[r].order-rg.nodes[l].order == 1 {
-			rt.flatLabels[i] = flatCount[[2]int{l, r}]
+			along, across := labelSize(elabels[i])
+			x := half(pos[l].X + right[l] + pos[r].X - left[r])
+			rt.flatLabels[i] = flatLabel{index: flatCount[[2]int{l, r}], x: x, along: along, across: across}
 			flatCount[[2]int{l, r}]++
-			_, rt.flatAcross[i] = labelSize(elabels[i])
 		}
 	}
 	if tree.drawn() {
@@ -474,6 +475,8 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 			// Beyond the far side of the loop.
 			x := rightmostAt(res.Edges[i].Points, math.Inf(-1), math.Inf(1), pos[t].X+right[t])
 			labelPos[i] = Point{x + half(along), pos[t].Y}
+		case rt.flatLabels[i].portPos != nil:
+			labelPos[i] = *rt.flatLabels[i].portPos
 		case len(chains[i]) == 2:
 			// No intermediate rank holds this label. It can be placed
 			// in the external-label pass once the edge has been routed.
