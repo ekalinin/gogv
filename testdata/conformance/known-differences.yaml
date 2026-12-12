@@ -37,7 +37,7 @@
   reason: "nodes and labels are where the reference puts them, within 2 points, but the routes of the labeled edges differ"
   change: refine-layout-heuristics
 - id: vega-nonreg/simple-A0004-1
-  reason: "a labeled flat edge and head and tail labels: the nodes are 4 points left of the reference's and the labels are placed differently; reduced to dot-layout/reduced-simple-A0004-1 and dot-layout/reduced-simple-A0004-1-worst"
+  reason: "the rendered diagram passes gopuml's comparison, but the lower nodes still differ in x: sh0014 is 17 points and sh0017 is 25 points left of the reference"
   change: refine-layout-heuristics
 - id: vega-scxml/state2-1
   reason: "a labeled flat edge: the reference keeps room for its label on the rank above, which moves a rank 30 points right of gogv's; reduced to dot-layout/reduced-state2-1 and dot-layout/reduced-state2-1-worst"
@@ -89,7 +89,4 @@
   change: refine-layout-heuristics
 - id: dot-layout/reduced-state2-1-worst
   reason: "reduced from vega-scxml/state2-1 on node sh0007: dot-layout/reduced-state2-1 with an isolated node, which moves as the others: the nodes are 10 points left of the reference's, and the drawing is 10 points narrower"
-  change: refine-layout-heuristics
-- id: dot-layout/reduced-state3-1-worst
-  reason: "reduced from vega-scxml/state3-1 and gopuml-clusters/vega-scxml-state3-1 on the label of sh0025 -> sh0017: of two components, the second has a labeled edge: it is 13 points right of the reference's, so the drawing is 13 points wider"
   change: refine-layout-heuristics

@@ -26,7 +26,7 @@ var omegaTable = [3]int{1, 1, 8}
 // nodesep, rounded. extra, when not nil, adds nodes from next on and
 // their edges; the result holds their x coordinates after those of the
 // ranked nodes.
-func (g *ranked) placeX(ctx context.Context, left, right []float64, nodesep float64, search int, extra func(next int) ([]nsEdge, int)) ([]float64, error) {
+func (g *ranked) placeX(ctx context.Context, left, right []float64, nodesep float64, doubled bool, search int, extra func(next int) ([]nsEdge, int)) ([]float64, error) {
 	n := len(g.nodes)
 	var edges []nsEdge
 	next := n
@@ -75,10 +75,22 @@ func (g *ranked) placeX(ctx context.Context, left, right []float64, nodesep floa
 			nsEdge{tail: next, head: f.right, minlen: dr, weight: f.weight})
 		next++
 	}
-	for _, nodes := range g.ranks {
+	for rank, nodes := range g.ranks {
 		for i := 0; i+1 < len(nodes); i++ {
 			v, w := nodes[i], nodes[i+1]
-			sep := int(math.Round(right[v] + left[w] + nodesep + g.labelSep[[2]int{v, w}]))
+			gap := nodesep
+			if doubled && rank%2 == 1 {
+				// On an intermediate rank each real node contributes a
+				// label pad to the gap. Virtual widths already include
+				// the adjustment for this rank.
+				if g.nodes[v].real >= 0 {
+					gap += labelPad - half(nodesep)
+				}
+				if g.nodes[w].real >= 0 {
+					gap += labelPad - half(nodesep)
+				}
+			}
+			sep := int(math.Round(right[v] + left[w] + gap + g.labelSep[[2]int{v, w}]))
 			edges = append(edges, nsEdge{tail: v, head: w, minlen: sep, weight: 0})
 		}
 	}

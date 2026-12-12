@@ -323,6 +323,37 @@ func TestRoutingScenarios(t *testing.T) {
 	}
 }
 
+func TestLongEdgeWithAlignedVirtualNodes(t *testing.T) {
+	res, _ := edgesOf(t, `digraph { a -> b [arrowhead=none]; a -> c -> d -> e -> f -> b }`)
+	pts := edgeOf(t, res, "a", "b").Points
+	if len(pts) != 10 {
+		t.Fatalf("edge a -> b has %d points, want three cubics", len(pts))
+	}
+	for _, q := range pts[2:8] {
+		if q.X != pts[3].X {
+			t.Fatalf("expected a vertical middle segment and vertical end tangents, got %v", pts)
+		}
+	}
+	if !approx(pts[3].Y, nodeNamed(res, "d").Y+1) || !approx(pts[6].Y, nodeNamed(res, "e").Y-1) {
+		t.Errorf("vertical segment from %v to %v, want it to span d and e", pts[3], pts[6])
+	}
+}
+
+func TestEdgeLabelWithoutIntermediateRank(t *testing.T) {
+	res := layoutResolved(t, `digraph {
+		ranksep=1.5; edge [arrowhead=none];
+		a -> b [minlen=0, label="left"]; a -> c [label="other"];
+		c -> d [headlabel="x"]; b -> d;
+	}`)
+	// b lies on the rank that holds the label of a -> c. The reference
+	// places a 26 points right of b and the label of a -> b near (31,306).
+	dx := nodeNamed(res, "a").X - nodeNamed(res, "b").X
+	p := edgeOf(t, res, "a", "b").LabelPos
+	if math.Abs(dx-26) > 1.1 || math.Abs(p.X-30.66) > 1 || math.Abs(p.Y-306.37) > 1 {
+		t.Errorf("horizontal distance a-b = %g, label at %v", dx, p)
+	}
+}
+
 // A return edge can clear the outside of the ranks in two cubics. In the
 // fork and join, the left edge of a previously routed label is its curve.
 func TestReturnEdgeOutsideRanks(t *testing.T) {
