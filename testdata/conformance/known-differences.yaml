@@ -36,9 +36,6 @@
 - id: vega-nonreg/simple-A0004-1
   reason: "the rendered diagram passes gopuml's comparison, but the lower nodes still differ in x: sh0014 is 17 points and sh0017 is 25 points left of the reference"
   change: refine-layout-heuristics
-- id: vega-scxml/state2-1
-  reason: "a labeled flat edge: the reference keeps room for its label on the rank above, which moves a rank 30 points right of gogv's; reduced to dot-layout/reduced-state2-1 and dot-layout/reduced-state2-1-worst"
-  change: refine-layout-heuristics
 - id: vega-scxml/state3-1
   reason: "labeled flat edges between clusters: ranks and positions differ from the reference's; reduced to dot-layout/reduced-state3-1 and dot-layout/reduced-state3-1-worst"
   change: refine-layout-heuristics

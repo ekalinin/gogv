@@ -243,7 +243,7 @@ func (r *router) crossesNear(v, u int) bool {
 	for _, down := range []bool{false, true} {
 		a, b := v, u
 		for range 2 {
-			a, b = r.chainNeighbor(a, down), r.chainNeighbor(b, down)
+			a, b = r.g.chainNeighbor(a, down), r.g.chainNeighbor(b, down)
 			if a < 0 || b < 0 || a == b {
 				break
 			}
@@ -255,14 +255,14 @@ func (r *router) crossesNear(v, u int) bool {
 	return false
 }
 
-func (r *router) chainNeighbor(v int, down bool) int {
-	n := &r.g.nodes[v]
+func (g *ranked) chainNeighbor(v int, down bool) int {
+	n := &g.nodes[v]
 	if n.real < 0 {
 		if down && len(n.down) == 1 {
-			return r.g.edges[n.down[0]].lower
+			return g.edges[n.down[0]].lower
 		}
 		if !down && len(n.up) == 1 {
-			return r.g.edges[n.up[0]].upper
+			return g.edges[n.up[0]].upper
 		}
 	}
 	return -1
@@ -271,7 +271,7 @@ func (r *router) chainNeighbor(v int, down bool) int {
 // between reports whether v is the only intermediate node of a chain
 // between these ends.
 func (r *router) between(v int, ends [2]int) bool {
-	return r.chainNeighbor(v, false) == ends[0] && r.chainNeighbor(v, true) == ends[1]
+	return r.g.chainNeighbor(v, false) == ends[0] && r.g.chainNeighbor(v, true) == ends[1]
 }
 
 // bounds returns the free horizontal range around a ranked node: from the
