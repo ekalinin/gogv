@@ -90,7 +90,13 @@ func (g *ranked) placeX(ctx context.Context, left, right []float64, nodesep floa
 					gap += labelPad - half(nodesep)
 				}
 			}
-			sep := int(math.Round(right[v] + left[w] + gap + g.labelSep[[2]int{v, w}]))
+			sep := int(math.Round(right[v] + left[w] + gap))
+			if label := g.labelSep[[2]int{v, w}]; label > 0 {
+				// For a labeled flat edge the reference takes the whole
+				// points of the two extents together and rounds the
+				// separation and the label width separately.
+				sep = int(right[v]+left[w]) + int(math.Round(gap)) + int(math.Round(label))
+			}
 			edges = append(edges, nsEdge{tail: v, head: w, minlen: sep, weight: 0})
 		}
 	}
@@ -145,9 +151,11 @@ type xTree struct {
 //     lower or right end when both ends are at the same x.
 //
 // The balance order takes the connecting edges first, then the rank
-// separations and the remaining edges. To break ties between negative cuts,
-// the connecting edges come first and the rest are searched in reverse
-// construction order. It returns nil when two adjacent ranks
+// separations and the remaining edges. A connector at the common end of
+// two branches to a flat label can come last (see branchesToFlatLabel).
+// To break ties between negative cuts, all connecting edges come first
+// and the rest are searched in reverse construction order.
+// It returns nil when two adjacent ranks
 // have no edge between them, so that the tree would not span the graph.
 func (g *ranked) initialXTree(edges []nsEdge, byUpper []int, total int) *xTree {
 	if len(g.ranks) == 0 {
@@ -198,23 +206,52 @@ func (g *ranked) initialXTree(edges []nsEdge, byUpper []int, total int) *xTree {
 		}
 	}
 	// Each edge node lies at the leftmost of its ends, less their offsets.
+	pivots := make([]int, 0, total-1)
+	var last []int
 	for i := range len(g.edges) + len(g.flats) {
 		a, b := 2*i, 2*i+1
 		xa, xb := rank[edges[a].head]-edges[a].minlen, rank[edges[b].head]-edges[b].minlen
 		rank[edges[a].tail] = min(xa, xb)
 		switch {
 		case i < len(g.edges) && isF[byUpper[i]]:
-			fs = append(fs, a, b)
+			pivots = append(pivots, a, b)
+			if g.labelSep != nil && g.branchesToFlatLabel(g.edges[byUpper[i]]) {
+				last = append(last, a, b)
+			} else {
+				fs = append(fs, a, b)
+			}
 		case xa < xb:
 			others = append(others, a)
 		default:
 			others = append(others, b)
 		}
 	}
-	balance := slices.Concat(fs, seps, others)
-	pivots := slices.Clone(balance)
-	slices.Reverse(pivots[len(fs):])
+	pivots = append(pivots, seps...)
+	pivots = append(pivots, others...)
+	slices.Reverse(pivots[len(fs)+len(last):])
+	balance := slices.Concat(fs, seps, others, last)
 	return &xTree{rank: rank, pivots: pivots, balance: balance}
+}
+
+// branchesToFlatLabel reports whether e connects a node with a neighbor
+// on its left to one of two chains ending at a labeled flat edge. With
+// the common end first on its rank the reference centers it as usual.
+func (g *ranked) branchesToFlatLabel(e redge) bool {
+	upper, lower := &g.nodes[e.upper], &g.nodes[e.lower]
+	var ends [2]int
+	switch {
+	case upper.real >= 0 && upper.order > 0 && len(upper.down) == 2:
+		for i, k := range upper.down {
+			ends[i] = g.chainNeighbor(g.edges[k].lower, true)
+		}
+	case lower.real >= 0 && lower.order > 0 && len(lower.up) == 2:
+		for i, k := range lower.up {
+			ends[i] = g.chainNeighbor(g.edges[k].upper, false)
+		}
+	default:
+		return false
+	}
+	return g.labelSep[ends] > 0 || g.labelSep[[2]int{ends[1], ends[0]}] > 0
 }
 
 // solveConnected solves a network simplex problem whose graph may not be
