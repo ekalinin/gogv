@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Provenance: original
+// Provenance: observed dot 16.1.0
 
 package layout
 
@@ -85,6 +85,8 @@ func TestRankConstraintScenarios(t *testing.T) {
 		{"digraph { a -> b -> c; d; { rank=max; d } }", map[string]int{"a": 0, "c": 2, "d": 2}},
 		{"digraph { a -> b -> c; d; { rank=sink; d } }", map[string]int{"a": 0, "c": 2, "d": 3}},
 		{"digraph { x -> a; subgraph cluster_c { a -> b -> c; d; { rank=source; d } } }", map[string]int{"x": 0, "d": 0, "a": 1, "c": 3}},
+		{"digraph { subgraph cluster1 { {rank=source; s} {rank=sink; z} subgraph cluster2 { a -> b -> c } } }", map[string]int{"s": 0, "a": 1, "b": 2, "z": 2, "c": 3}},
+		{"digraph { subgraph cluster1 { {rank=source; s} {rank=sink; z} subgraph cluster2 { a -> b -> c } } s -> b }", map[string]int{"s": 0, "a": 0, "b": 1, "z": 1, "c": 2}},
 		{"digraph { subgraph cluster_x { rank=same; a -> b } }", map[string]int{"a": 0, "b": 1}},
 		{"digraph { rank=same; a -> b }", map[string]int{"a": 0, "b": 1}},
 		{"digraph { rank=same; subgraph s { a -> b } }", map[string]int{"a": 0, "b": 0}},
