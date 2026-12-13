@@ -524,6 +524,12 @@ func (t *clusterTree) yGaps(g *ranked, height []float64, lr bool) []float64 {
 				cl.below = max(cl.below, half(height[v]))
 			}
 		}
+		// When a flat label takes a place on the rank above, the
+		// reference reserves the title height again over the nodes.
+		// A child starting on this rank can already cover that space.
+		if len(g.raised) > 0 {
+			cl.above += cl.labelH
+		}
 		for _, d := range cl.children {
 			if t.clusters[d].minRank == cl.minRank {
 				cl.above = max(cl.above, t.clusters[d].above)

@@ -12,7 +12,7 @@ import (
 )
 
 // rnode is a node of the ranked graph: a real node or a virtual node that
-// carries an edge across a rank.
+// carries an edge across a rank or holds the label of a flat edge.
 type rnode struct {
 	real  int // index of the real node, -1 for a virtual node
 	count int // for a virtual node, the number of edges it carries
@@ -28,6 +28,10 @@ type rnode struct {
 	// skeleton nodes stand for a cluster on one rank while its parent is
 	// ordered.
 	skeleton bool
+}
+
+func (n *rnode) flatLabel() bool {
+	return n.real < 0 && len(n.flat) > 0
 }
 
 // redge joins nodes of adjacent ranks, from the upper to the lower one. One
@@ -80,6 +84,8 @@ type ranked struct {
 	// labelSep is the room that the label of a flat edge needs between two
 	// neighbors, by left and right node.
 	labelSep map[[2]int]float64
+	// raised maps a flat edge to its label node on the preceding rank.
+	raised map[int]int
 }
 
 func (g *ranked) addEdge(upper, lower, count int) {

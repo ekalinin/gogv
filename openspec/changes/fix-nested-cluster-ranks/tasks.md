@@ -3,7 +3,7 @@
 ## 1. Nested clusters
 
 - [x] 1.1 Rank child blocks with source and sink constraints and verify both nested cases in TestRankConstraintScenarios.
-- [ ] 1.2 Position the nodes and label of a flat edge spanning clusters and route it through the available space. Add a layout regression test and compare both state3 graphs with the pinned reference.
+- [x] 1.2 Position the nodes and label of a flat edge spanning clusters and route it through the available space. Add a layout regression test and compare both state3 graphs with the pinned reference.
 
 ## 2. Integration
 
