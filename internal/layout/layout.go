@@ -447,9 +447,10 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 	}
 	res.Edges = rt.routeEdges(g, ends, chains, p.polyline)
 
-	// Edge labels, in the layout orientation. As observed on the reference,
-	// a label lies on the rank of its node, its left side on the rightmost
-	// point of the edge across the label's height.
+	// Edge labels, in the layout orientation. A label lies on the rank
+	// of its node, to the right of the curve. On a rank of nodes the
+	// reference clears the curve across the whole band of the rank,
+	// including a bend above or below the label itself.
 	labelPos := make([]Point, len(res.Edges))
 	// The labels of flat edges stay out of the drawing's box, as in the
 	// reference.
@@ -469,7 +470,11 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 		switch {
 		case v >= 0:
 			y := pos[v].Y
-			x := rightmostAt(res.Edges[i].Points, y-half(across), y+half(across), pos[v].X)
+			lo, hi := y-half(across), y+half(across)
+			if rank := rg.nodes[v].rank; rank%2 == 0 {
+				lo, hi = y-rt.bandDn[rank], y+rt.bandUp[rank]
+			}
+			x := rightmostAt(res.Edges[i].Points, lo, hi, pos[v].X)
 			labelPos[i] = Point{x + half(along), y}
 		case t == h:
 			// Beyond the far side of the loop.

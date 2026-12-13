@@ -12,8 +12,8 @@ import (
 )
 
 // omegaTable weighs the edges of the auxiliary graph by how many of their
-// ends are virtual nodes. Observed on the reference: an edge between a real
-// and a virtual node pulls as much as one between real nodes.
+// ends are virtual nodes. An edge between a real and a virtual node usually
+// pulls as much as one between real nodes.
 var omegaTable = [3]int{1, 1, 8}
 
 // placeX assigns integer x coordinates by the network simplex on the
@@ -37,6 +37,21 @@ func (g *ranked) placeX(ctx context.Context, left, right []float64, nodesep floa
 		}
 		if g.nodes[e.lower].real < 0 {
 			virt++
+		}
+		if doubled && g.nComps == 1 && virt == 1 {
+			// The reference centers a junction between its leaves.
+			// On a branch with one intermediate node, use the factor
+			// of 2 from section 4.2 on the leaf half to keep that node
+			// in line with the leaf while balancing the junction.
+			leaf, mid := &g.nodes[e.upper], &g.nodes[e.lower]
+			if leaf.real < 0 {
+				leaf, mid = mid, leaf
+			}
+			if len(leaf.up)+len(leaf.down)+len(leaf.flat) == 1 &&
+				g.nodes[g.edges[mid.up[0]].upper].real >= 0 &&
+				g.nodes[g.edges[mid.down[0]].lower].real >= 0 {
+				return 2
+			}
 		}
 		return omegaTable[virt]
 	}
