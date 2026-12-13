@@ -184,6 +184,32 @@ func TestSeparationAndPositioning(t *testing.T) {
 	}
 }
 
+// The reference balances the two branches against the gap for the flat
+// label before centering their common end when it has a neighbor on the left.
+func TestFlatLabelPositioning(t *testing.T) {
+	const flat = `b -> c [minlen=0, label="test"]`
+	for _, branches := range []string{"a -> b; a -> c", "b -> a; c -> a"} {
+		n := layoutOf(t, "digraph { a; "+flat+"; "+branches+" }")
+		if !approx(n["a"].X-n["b"].X, 45) || !approx(n["c"].X-n["a"].X, 46) {
+			t.Errorf("%s alone: b %g, a %g, c %g", branches, n["b"].X, n["a"].X, n["c"].X)
+		}
+		n = layoutOf(t, "digraph { l -> a [minlen=0]; "+flat+"; "+branches+" }")
+		if !approx(n["a"].X-n["b"].X, 54) || !approx(n["c"].X-n["a"].X, 37) {
+			t.Errorf("%s with left neighbor: b %g, a %g, c %g", branches, n["b"].X, n["a"].X, n["c"].X)
+		}
+	}
+
+	// The two half-widths add up to 38.5 points. With a label the
+	// reference takes 38 points for the nodes and 19 for either label.
+	const nodes = `node [shape=rect, label=""]; a [width=0.555556]; b [width=0.513889]`
+	for _, label := range []string{`"flat"`, `<<TABLE FIXEDSIZE="TRUE" WIDTH="19" HEIGHT="17"><TR><TD></TD></TR></TABLE>>`} {
+		n := layoutOf(t, "digraph { "+nodes+"; a -> b [minlen=0, label="+label+"] }")
+		if gap := n["b"].X - n["a"].X; !approx(gap, 75) {
+			t.Errorf("label %s: centers %g points apart, want 75", label, gap)
+		}
+	}
+}
+
 // Every rank between the ends of a long edge holds one virtual node of it.
 func TestVirtualNodes(t *testing.T) {
 	ranks := []int{0, 1, 2, 3}
