@@ -51,9 +51,6 @@
 - id: vega-svg/id-component_01-1
   reason: "two labeled flat edges between the same nodes: the second bends 4 points less than the reference's, so the drawing is 3 points lower"
   change: refine-layout-heuristics
-- id: vega-svg/interactive-SVG0006_Svek-1
-  reason: "labeled flat edges between ports: the reference raises their labels above the rank and routes the edges through them, the second one below the rank, so the drawing is 30 points higher; gogv draws them straight with the label above, as labeled flat edges without ports; reduced to dot-layout/reduced-interactive-SVG0006_Svek-1 and dot-layout/reduced-interactive-SVG0006_Svek-1-worst"
-  change: refine-layout-heuristics
 - id: pprof/cpu
   reason: "order within ranks of a large profile: subtrees are ordered otherwise than the reference's, so the drawing is 12% wider; without weights the two differ as much"
   change: refine-layout-heuristics
@@ -77,9 +74,6 @@
   change: refine-layout-heuristics
 - id: dot-layout/reduced-ChenMovieAlias_Test-1-worst
   reason: "reduced from vega-migration/ChenMovieAlias_Test-1 and vega-migration/ChenMovieExtended_Test-1 on node sh0013: x coordinates: with the edges of minlen 2 from sh0035 to sh0014 and sh0006, and a labeled edge in another component, sh0013 is 33 points left of the reference's and sh0006 24 points right, in the same order"
-  change: refine-layout-heuristics
-- id: dot-layout/reduced-interactive-SVG0006_Svek-1
-  reason: "reduced from vega-svg/interactive-SVG0006_Svek-1: a labeled flat edge from a port of a table node: the reference puts its label 22 points below the centers of the nodes, gogv 11 points above them"
   change: refine-layout-heuristics
 - id: dot-layout/reduced-simple-A0004-1-worst
   reason: "reduced from vega-nonreg/simple-A0004-1 on node sh0012: x coordinates: with a labeled edge into sh0014 and a wide node below it, the nodes of the chain sh0012 -> sh0016 and sh0013 are 12 points left of the reference's, and the drawing is 11 points narrower"

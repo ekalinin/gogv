@@ -114,6 +114,46 @@ func TestFlatAndLoopLabels(t *testing.T) {
 	}
 }
 
+// The reference bends a labeled edge from an interior port around the
+// label. Its clearance changes with nodesep and rotates with the layout.
+func TestFlatLabelAtInteriorPort(t *testing.T) {
+	const table = `a [shape=plaintext label=<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0">
+		<TR><TD></TD><TD HEIGHT="20"></TD><TD></TD></TR>
+		<TR><TD></TD><TD PORT="p" WIDTH="26" HEIGHT="20"></TD><TD></TD></TR>
+		<TR><TD></TD><TD></TD><TD></TD></TR></TABLE>>]`
+	const edge = `a:p -> b [minlen=0 arrowhead=none label=<<TABLE FIXEDSIZE="TRUE" WIDTH="48" HEIGHT="16"><TR><TD></TD></TR></TABLE>>]`
+	for _, tt := range []struct {
+		name, attrs string
+		lr          bool
+		offset      float64
+	}{
+		{"spline", "nodesep=0.25", false, -22},
+		{"polyline", "nodesep=0.5; splines=polyline", false, -36},
+		{"left to right", "nodesep=0.5; rankdir=LR", true, -52},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			res := layoutResolved(t, "digraph { "+tt.attrs+"; "+table+"; "+edge+" }")
+			a, e := nodesOf(res)["a"], edgeOf(t, res, "a", "b")
+			offset := e.LabelPos.Y - a.Y
+			if tt.lr {
+				offset = e.LabelPos.X - a.X
+			}
+			if !approx(offset, tt.offset) {
+				t.Errorf("label offset %g, want %g", offset, tt.offset)
+			}
+			// At least one interior knot touches a corner. Checking the
+			// label alone would also accept a straight edge past it.
+			for i := 3; i+1 < len(e.Points); i += 3 {
+				d := sub(e.Points[i], e.LabelPos)
+				if approx(math.Abs(d.X), half(e.Label.Width)) && approx(math.Abs(d.Y), half(e.Label.Height)) {
+					return
+				}
+			}
+			t.Errorf("curve %v misses label corners at %v", e.Points, e.LabelPos)
+		})
+	}
+}
+
 func TestExternalLabelScenarios(t *testing.T) {
 	res := layoutResolved(t, `digraph { a [xlabel="X"] }`)
 	a := nodesOf(res)["a"]
