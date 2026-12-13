@@ -157,6 +157,29 @@ func TestRankDirectionAndOrder(t *testing.T) {
 	}
 }
 
+// With a label on the long branch, the reference centers b between the
+// two leaves. A heavier branch instead pulls b into line with its leaf.
+func TestLeafPositioning(t *testing.T) {
+	for _, edges := range []string{
+		`a -> b [label="L", minlen=2]; c -> b`,
+		`b -> a [label="L", minlen=2]; b -> c`,
+	} {
+		res, es := edgesOf(t, "digraph { node [shape=rect, label=\"\"]; "+edges+" }")
+		n := nodesOf(res)
+		if !approx(n["b"].X-n["a"].X, 27) || !approx(n["c"].X-n["b"].X, 27) {
+			t.Errorf("%s: a %g, b %g, c %g", edges, n["a"].X, n["b"].X, n["c"].X)
+		}
+		// The label clears the bend at the edge of c's rank.
+		if dx := n["b"].X - es[0].LabelPos.X; math.Abs(dx-13.28) > 0.5 {
+			t.Errorf("%s: label %g points left of b, want 13.28", edges, dx)
+		}
+	}
+	n := layoutOf(t, `digraph { a -> b [label="L", minlen=2, weight=10]; c -> b }`)
+	if !approx(n["a"].X, n["b"].X) || n["c"].X <= n["b"].X {
+		t.Errorf("heavy edge: a %g, b %g, c %g", n["a"].X, n["b"].X, n["c"].X)
+	}
+}
+
 func TestSeparationAndPositioning(t *testing.T) {
 	n := layoutOf(t, "digraph { nodesep=1; a; b }")
 	if gap := n["b"].X - n["b"].W/2 - (n["a"].X + n["a"].W/2); gap < 72-0.5 {
