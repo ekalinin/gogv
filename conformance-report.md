@@ -15,7 +15,7 @@
 | diagram-source | 4 | 4 | 0 | 0 | 0 |
 | dot-language | 107 | 69 | 2 | 36 | 0 |
 | dot-layout | 159 | 149 | 9 | 1 | 0 |
-| gopuml-clusters | 36 | 35 | 1 | 0 | 0 |
+| gopuml-clusters | 36 | 36 | 0 | 0 | 0 |
 | graph-layout | 1 | 1 | 0 | 0 | 0 |
 | legacy-activity-diagram | 13 | 13 | 0 | 0 | 0 |
 | output-formats | 25 | 25 | 0 | 0 | 0 |
@@ -26,7 +26,7 @@
 | vega-graphml | 1 | 1 | 0 | 0 | 0 |
 | vega-migration | 7 | 7 | 0 | 0 | 0 |
 | vega-nonreg | 67 | 65 | 2 | 0 | 0 |
-| vega-scxml | 8 | 7 | 1 | 0 | 0 |
+| vega-scxml | 8 | 8 | 0 | 0 | 0 |
 | vega-state | 64 | 64 | 0 | 0 | 0 |
 | vega-svg | 14 | 13 | 1 | 0 | 0 |
 | vega-tikz | 2 | 2 | 0 | 0 | 0 |
@@ -37,9 +37,9 @@
 | Name | Cases | Passed | Known differences | Not supported yet | Failed |
 |---|---|---|---|---|---|
 | canon | 593 | 556 | 0 | 37 | 0 |
-| plain | 593 | 549 | 7 | 37 | 0 |
+| plain | 593 | 551 | 5 | 37 | 0 |
 | plain-ext | 24 | 24 | 0 | 0 | 0 |
-| svg | 593 | 538 | 18 | 37 | 0 |
+| svg | 593 | 540 | 16 | 37 | 0 |
 | svg_inline | 24 | 24 | 0 | 0 | 0 |
 | dot | 297 | 256 | 4 | 37 | 0 |
 | gv | 24 | 24 | 0 | 0 | 0 |
@@ -50,16 +50,14 @@
 | json0 | 24 | 24 | 0 | 0 | 0 |
 | dot_json | 24 | 24 | 0 | 0 | 0 |
 | xdot_json | 24 | 24 | 0 | 0 | 0 |
-| png | 593 | 538 | 18 | 37 | 0 |
+| png | 593 | 540 | 16 | 37 | 0 |
 
 ## gopuml contract proxy
 
-287 of 296 cases of the gopuml corpora pass the proxy of gopuml's contract: a `plain` size within 2%, every node and edge label center within 2% of the graph size, and an SVG at SSIM 0.90 or more. The proxy does not change the outcomes.
+289 of 296 cases of the gopuml corpora pass the proxy of gopuml's contract: a `plain` size within 2%, every node and edge label center within 2% of the graph size, and an SVG at SSIM 0.90 or more. The proxy does not change the outcomes.
 
 | Case | Largest deviation | Object | SSIM |
 |---|---|---|---|
-| gopuml-clusters/vega-scxml-state3-1 | 37.1% | label of sh0025->sh0017#0 | 0.4336 |
-| vega-scxml/state3-1 | 37.1% | label of sh0025->sh0017#0 | 0.5919 |
 | gopuml-clusters/vega-scxml-state4-1 | 10.6% | node sh0010 | 0.9786 |
 | vega-scxml/state4-1 | 10.6% | node sh0010 | 0.9786 |
 | vega-svg/id-component_01-1 | 9.1% | graph height | 0.5905 |
@@ -126,8 +124,6 @@
 | pprof/heap-nodecount | known difference | svg: SSIM 0.8464 is below 0.90; png: SSIM 0.8638 is below 0.90 |
 | vega-nonreg/group2917-smetana_hide_state_plain_edges-1 | known difference | svg: SSIM 0.8785 is below 0.90; png: SSIM 0.8915 is below 0.90 |
 | vega-nonreg/simple-A0004-1 | known difference |  |
-| vega-scxml/state3-1 | known difference | plain: plain height 5.7346 is not within 5% of the reference 6.0401; svg: SSIM 0.5919 is below 0.90; png: SSIM 0.6155 is below 0.90 |
 | vega-svg/id-component_01-1 | known difference | plain: plain height 0.42083 is not within 5% of the reference 0.46307; svg: svg height 38 is not within 5% of the reference 41 SSIM 0.5905 is below 0.90; png: png height 51 is not within 5% of the reference 55 SSIM 0.6181 is below 0.90 |
-| gopuml-clusters/vega-scxml-state3-1 | known difference | plain: plain height 4.947 is not within 5% of the reference 4.1137; svg: svg height 364 is not within 5% of the reference 304 SSIM 0.4336 is below 0.90; png: png height 486 is not within 5% of the reference 406 SSIM 0.5024 is below 0.90 |
 | cli/other-engine | not supported yet |  |
 | cli/default-attribute-flag | not supported yet |  |

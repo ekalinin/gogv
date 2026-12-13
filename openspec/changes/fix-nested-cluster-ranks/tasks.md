@@ -7,5 +7,5 @@
 
 ## 2. Integration
 
-- [ ] 2.1 Remove the resolved state3 entries, regenerate the full conformance report and run the 12 gopuml cases from issue #28 without known differences.
-- [ ] 2.2 Run build, lint, tests, provenance, determinism, strict OpenSpec validation and the performance comparison against main.
+- [x] 2.1 Remove the resolved state3 entries, regenerate the full conformance report and run the 12 gopuml cases from issue #28 without known differences.
+- [x] 2.2 Run build, lint, tests, provenance, determinism, strict OpenSpec validation and the performance comparison against main.
