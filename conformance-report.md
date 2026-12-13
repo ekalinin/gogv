@@ -8,7 +8,7 @@
 
 | Name | Cases | Passed | Known differences | Not supported yet | Failed |
 |---|---|---|---|---|---|
-| chen-eer-diagram | 24 | 23 | 1 | 0 | 0 |
+| chen-eer-diagram | 24 | 24 | 0 | 0 | 0 |
 | class-diagram | 9 | 9 | 0 | 0 | 0 |
 | cli | 14 | 12 | 0 | 2 | 0 |
 | description-diagram | 11 | 11 | 0 | 0 | 0 |
@@ -37,9 +37,9 @@
 | Name | Cases | Passed | Known differences | Not supported yet | Failed |
 |---|---|---|---|---|---|
 | canon | 593 | 556 | 0 | 37 | 0 |
-| plain | 593 | 548 | 8 | 37 | 0 |
+| plain | 593 | 549 | 7 | 37 | 0 |
 | plain-ext | 24 | 24 | 0 | 0 | 0 |
-| svg | 593 | 537 | 19 | 37 | 0 |
+| svg | 593 | 538 | 18 | 37 | 0 |
 | svg_inline | 24 | 24 | 0 | 0 | 0 |
 | dot | 297 | 256 | 4 | 37 | 0 |
 | gv | 24 | 24 | 0 | 0 | 0 |
@@ -50,11 +50,11 @@
 | json0 | 24 | 24 | 0 | 0 | 0 |
 | dot_json | 24 | 24 | 0 | 0 | 0 |
 | xdot_json | 24 | 24 | 0 | 0 | 0 |
-| png | 593 | 537 | 19 | 37 | 0 |
+| png | 593 | 538 | 18 | 37 | 0 |
 
 ## gopuml contract proxy
 
-286 of 296 cases of the gopuml corpora pass the proxy of gopuml's contract: a `plain` size within 2%, every node and edge label center within 2% of the graph size, and an SVG at SSIM 0.90 or more. The proxy does not change the outcomes.
+287 of 296 cases of the gopuml corpora pass the proxy of gopuml's contract: a `plain` size within 2%, every node and edge label center within 2% of the graph size, and an SVG at SSIM 0.90 or more. The proxy does not change the outcomes.
 
 | Case | Largest deviation | Object | SSIM |
 |---|---|---|---|
@@ -62,9 +62,8 @@
 | vega-scxml/state3-1 | 37.1% | label of sh0025->sh0017#0 | 0.5919 |
 | gopuml-clusters/vega-scxml-state4-1 | 10.6% | node sh0010 | 0.9786 |
 | vega-scxml/state4-1 | 10.6% | node sh0010 | 0.9786 |
-| chen-eer-diagram/entities-relationship-and-attributes-1 | 9.2% | node sh0010 | 0.7581 |
 | vega-svg/id-component_01-1 | 9.1% | graph height | 0.5905 |
-| vega-nonreg/simple-A0004-1 | 6.7% | node sh0017 | 0.9348 |
+| vega-nonreg/simple-A0004-1 | 6.7% | node sh0017 | 0.9352 |
 | state-diagram/junction-1 | 4.0% | label of sh0006->sh0008#0 | 0.9506 |
 | chen-eer-diagram/bold-only-from-the-left-1 | 3.9% | label of sh0006->sh0008#0 | 0.9194 |
 | vega-nonreg/group2917-smetana_hide_state_plain_edges-1 | 1.0% | label of sh0007->sh0008#0 | 0.8785 |
@@ -125,7 +124,6 @@
 | pprof/cpu-diff | known difference | plain: plain width 24.319 is not within 5% of the reference 19.167; svg: svg width 1759 is not within 5% of the reference 1388 SSIM 0.7685 is below 0.90; dot: bb width 1751 is not within 5% of the reference 1380; xdot: bb width 1751 is not within 5% of the reference 1380; json: bb width 1751 is not within 5% of the reference 1380; png: png width 2346 is not within 5% of the reference 1851 SSIM 0.7953 is below 0.90 |
 | pprof/cpu-focus | known difference | plain: plain width 11.397 is not within 5% of the reference 12.022; svg: svg width 829 is not within 5% of the reference 874 SSIM 0.8833 is below 0.90; dot: bb width 820.6 is not within 5% of the reference 865.6; xdot: bb width 820.6 is not within 5% of the reference 865.6; json: bb width 820.6 is not within 5% of the reference 865.6; png: png width 1106 is not within 5% of the reference 1166 SSIM 0.8952 is below 0.90 |
 | pprof/heap-nodecount | known difference | svg: SSIM 0.8464 is below 0.90; png: SSIM 0.8638 is below 0.90 |
-| chen-eer-diagram/entities-relationship-and-attributes-1 | known difference | plain: plain width 3.6238 is not within 5% of the reference 3.3385; svg: svg width 269 is not within 5% of the reference 248 SSIM 0.7581 is below 0.90; png: png width 359 is not within 5% of the reference 331 SSIM 0.7970 is below 0.90 |
 | vega-nonreg/group2917-smetana_hide_state_plain_edges-1 | known difference | svg: SSIM 0.8785 is below 0.90; png: SSIM 0.8915 is below 0.90 |
 | vega-nonreg/simple-A0004-1 | known difference |  |
 | vega-scxml/state3-1 | known difference | plain: plain height 5.7346 is not within 5% of the reference 6.0401; svg: SSIM 0.5919 is below 0.90; png: SSIM 0.6155 is below 0.90 |

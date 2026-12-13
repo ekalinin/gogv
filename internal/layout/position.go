@@ -16,6 +16,10 @@ import (
 // pulls as much as one between real nodes.
 var omegaTable = [3]int{1, 1, 8}
 
+func (n *rnode) isLeaf() bool {
+	return n.real >= 0 && len(n.up)+len(n.down)+len(n.flat) == 1
+}
+
 // placeX assigns integer x coordinates by the network simplex on the
 // auxiliary graph of section 4.2: an extra node for each edge pulls its ends
 // together with weight omega times the weights of the edges it stands for, its
@@ -47,7 +51,7 @@ func (g *ranked) placeX(ctx context.Context, left, right []float64, nodesep floa
 			if leaf.real < 0 {
 				leaf, mid = mid, leaf
 			}
-			if len(leaf.up)+len(leaf.down)+len(leaf.flat) == 1 &&
+			if leaf.isLeaf() &&
 				g.nodes[g.edges[mid.up[0]].upper].real >= 0 &&
 				g.nodes[g.edges[mid.down[0]].lower].real >= 0 {
 				return 2
@@ -165,11 +169,12 @@ type xTree struct {
 //   - every other edge has its edge to its leftmost end in the tree, to its
 //     lower or right end when both ends are at the same x.
 //
-// The balance order takes the connecting edges first, then the rank
-// separations and the remaining edges. A connector at the common end of
+// The balance order usually takes the connecting edges first, then the rank
+// separations and the remaining edges. A separation between two sinks
+// can come first (see spreadSinksFirst). A connector at the common end of
 // two branches to a flat label can come last (see branchesToFlatLabel).
-// To break ties between negative cuts, all connecting edges come first
-// and the rest are searched in reverse construction order.
+// To break ties between negative cuts, the connecting edges come first,
+// then those sink separations, then the rest in reverse construction order.
 // It returns nil when two adjacent ranks
 // have no edge between them, so that the tree would not span the graph.
 func (g *ranked) initialXTree(edges []nsEdge, byUpper []int, total int) *xTree {
@@ -181,12 +186,16 @@ func (g *ranked) initialXTree(edges []nsEdge, byUpper []int, total int) *xTree {
 		pos[k] = i
 	}
 	rank := make([]int, total)
-	var fs, seps, others []int
+	var first, fs, seps, others []int
 	si := 2 * (len(g.edges) + len(g.flats))
 	for _, nodes := range g.ranks {
 		for i := 0; i+1 < len(nodes); i++ {
 			rank[nodes[i+1]] = rank[nodes[i]] + edges[si].minlen
-			seps = append(seps, si)
+			if g.spreadSinksFirst(edges[si], rank) {
+				first = append(first, si)
+			} else {
+				seps = append(seps, si)
+			}
 			si++
 		}
 	}
@@ -243,9 +252,34 @@ func (g *ranked) initialXTree(edges []nsEdge, byUpper []int, total int) *xTree {
 	}
 	pivots = append(pivots, seps...)
 	pivots = append(pivots, others...)
+	pivots = append(pivots, first...)
 	slices.Reverse(pivots[len(fs)+len(last):])
-	balance := slices.Concat(fs, seps, others, last)
+	balance := slices.Concat(first, fs, seps, others, last)
 	return &xTree{rank: rank, pivots: pivots, balance: balance}
+}
+
+// When two sinks need more room than the leaves between their long
+// branches, the reference spreads the sinks before centering the pair.
+// Compare the two gaps with the ranks still packed.
+func (g *ranked) spreadSinksFirst(e nsEdge, packed []int) bool {
+	var x [2]int
+	for i, v := range [2]int{e.tail, e.head} {
+		n := &g.nodes[v]
+		if len(n.up) != 2 || len(n.down)+len(n.flat) != 0 {
+			return false
+		}
+		inner, outer := g.edges[n.up[0]].upper, g.edges[n.up[1]].upper
+		innerOnLeft := i == 1
+		if (g.nodes[inner].order < g.nodes[outer].order) != innerOnLeft {
+			inner, outer = outer, inner
+		}
+		leaf, next := g.chainNeighbor(inner, false), g.chainNeighbor(outer, false)
+		if leaf < 0 || next < 0 || !g.nodes[leaf].isLeaf() || g.nodes[next].real >= 0 {
+			return false
+		}
+		x[i] = packed[leaf]
+	}
+	return x[0] < x[1] && x[1]-x[0] < e.minlen
 }
 
 // branchesToFlatLabel reports whether e connects a node with a neighbor

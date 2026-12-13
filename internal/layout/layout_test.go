@@ -180,6 +180,40 @@ func TestLeafPositioning(t *testing.T) {
 	}
 }
 
+// With the leaves x and y inside the long branches, the reference
+// spreads a and b before centering the pair. Without d the order puts
+// the leaves outside and the long branches run straight.
+func TestNeighboringSinks(t *testing.T) {
+	const graph = `digraph {
+		nodesep=0.5; ranksep=0.833333
+		node [shape=box, label=""]
+		a [width=1]; x; b [width=1]; y; c
+		x -> a; y -> b
+		c -> a [minlen=2, label="L"]; c -> b [minlen=2, label="R"]
+	`
+	for _, tc := range []struct {
+		extra       string
+		left, right float64
+		points      int
+	}{
+		{"d -> c", 23, 22, 7},
+		{"nodesep=0.25; d -> c", 27, 32, 7},
+		{"", -43, -59, 4},
+	} {
+		res, _ := edgesOf(t, graph+tc.extra+"}")
+		n := nodesOf(res)
+		left, right := n["x"].X-n["a"].X, n["b"].X-n["y"].X
+		if !approx(left, tc.left) || !approx(right, tc.right) {
+			t.Errorf("with %q: offsets %g, %g, want %g, %g", tc.extra, left, right, tc.left, tc.right)
+		}
+		for _, head := range []string{"a", "b"} {
+			if pts := edgeOf(t, res, "c", head).Points; len(pts) != tc.points {
+				t.Errorf("with %q: c -> %s has %d control points, want %d", tc.extra, head, len(pts), tc.points)
+			}
+		}
+	}
+}
+
 func TestSeparationAndPositioning(t *testing.T) {
 	n := layoutOf(t, "digraph { nodesep=1; a; b }")
 	if gap := n["b"].X - n["b"].W/2 - (n["a"].X + n["a"].W/2); gap < 72-0.5 {
