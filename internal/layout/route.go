@@ -1018,7 +1018,7 @@ func (r *router) oneBendSpline(path []Point, chain []int, gates []gate) []Point 
 		}
 		u := rank[neighbor]
 		_, neighborLabel := r.labelAlong[u]
-		if (!labeled && r.g.nodes[u].real >= 0) || ((labeled || neighborLabel) && r.between(u, ends)) {
+		if r.g.nodes[u].real >= 0 || ((labeled || neighborLabel) && r.between(u, ends)) {
 			aroundObstacle = true
 		}
 	}
