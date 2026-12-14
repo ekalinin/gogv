@@ -274,6 +274,38 @@ func (r *router) between(v int, ends [2]int) bool {
 	return r.g.chainNeighbor(v, false) == ends[0] && r.g.chainNeighbor(v, true) == ends[1]
 }
 
+// convergingBounds gives the right limit of the left chain and the left
+// limit of the right one when they alone occupy a rank, meet at the
+// next node and carry one label on the left.
+func (r *router) convergingBounds(rank []int) (float64, float64, bool) {
+	if r.tree != nil || len(rank) != 2 {
+		return 0, 0, false
+	}
+	l, h := rank[0], rank[1]
+	width, labeled := r.labelAlong[l]
+	if _, other := r.labelAlong[h]; !labeled || other {
+		return 0, 0, false
+	}
+	a, b := r.g.chainNeighbor(l, false), r.g.chainNeighbor(h, false)
+	c := r.g.chainNeighbor(l, true)
+	if a < 0 || b < 0 || a == b || c < 0 || c != r.g.chainNeighbor(h, true) ||
+		r.g.nodes[a].real < 0 || r.g.nodes[b].real < 0 || r.g.nodes[c].real < 0 {
+		return 0, 0, false
+	}
+	// The reference measures both turns from the right chain, half
+	// nodesep to its left. The right edge clears two label pads, the
+	// left one the label and a quarter of nodesep plus one point.
+	sep := math.Round(r.nodesep)
+	x := r.pos[h].X - math.Floor(half(sep))
+	room := width + math.Floor(sep/4)
+	// A short label only needs room up to the side it would reach
+	// with the left edge straight across the label band.
+	i := r.g.nodes[l].rank
+	p, q := r.pos[a], r.pos[c]
+	straight := rightmostAt([]Point{p, p, q, q}, r.ys[i]-r.bandDn[i], r.ys[i]+r.bandUp[i], r.pos[l].X)
+	return x - room - 1, min(x-2*labelPad, straight+room), true
+}
+
 // bounds returns the free horizontal range around a ranked node: from the
 // right side of its left neighbor plus half nodesep to the left side of its
 // right neighbor minus half nodesep. With clusters, the box of a cluster
@@ -286,6 +318,14 @@ func (r *router) bounds(v int, ends [2]int, fitting bool) (lo, hi, down, up floa
 	rank := r.g.ranks[rn.rank]
 	lo, hi = math.Inf(-1), math.Inf(1)
 	down, up = math.Inf(1), math.Inf(-1)
+	if left, right, ok := r.convergingBounds(rank); ok {
+		if v == rank[0] {
+			hi = left
+		} else {
+			lo = right
+		}
+		return lo, hi, down, up
+	}
 	box := func(c int) [2]Point {
 		b := r.tree.clusters[c].box
 		if !r.tree.contains(c, r.g.clust[ends[0]]) && !r.tree.contains(c, r.g.clust[ends[1]]) {

@@ -372,6 +372,40 @@ func sample(pts []Point) []Point {
 	return out
 }
 
+// Two edges converge at c. The label of the left edge and the right
+// edge turn at opposite sides of the same space. With a third edge
+// through the rank, the straight edge on the right bounds the label.
+func TestLabelBetweenConvergingEdges(t *testing.T) {
+	const src = `digraph {
+		node [shape=box, label="", width=1]
+		a -> c [label=<<TABLE FIXEDSIZE="TRUE" WIDTH="%d" HEIGHT="14"><TR><TD></TD></TR></TABLE>>]
+	`
+	for _, tc := range []struct {
+		width       int
+		extra       string
+		label, bend float64
+	}{
+		{54, "", 49, 76},
+		{54, "x -> b", 38, 65},
+		{54, "a -> d", 62, 0},
+		{32, "", 41.2, 0},
+	} {
+		res, _ := edgesOf(t, fmt.Sprintf(src, tc.width)+tc.extra+"; b -> c }")
+		a := nodeNamed(res, "a")
+		left, right := edgeOf(t, res, "a", "c"), edgeOf(t, res, "b", "c")
+		if dx := left.LabelPos.X - a.X; math.Abs(dx-tc.label) > 1 {
+			t.Errorf("with %q: label %g points right of a, want %g", tc.extra, dx, tc.label)
+		}
+		if tc.bend == 0 {
+			if len(right.Points) != 4 {
+				t.Errorf("with %q: want a straight edge, got %v", tc.extra, right.Points)
+			}
+		} else if len(right.Points) != 7 || !approx(right.Points[3].X-a.X, tc.bend) {
+			t.Errorf("with %q: want a bend %g points right of a, got %v", tc.extra, tc.bend, right.Points)
+		}
+	}
+}
+
 func TestRoutingScenarios(t *testing.T) {
 	res, es := edgesOf(t, "digraph { a -> b -> c; a -> c }")
 	b := nodeNamed(res, "b")
