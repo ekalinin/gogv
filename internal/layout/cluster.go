@@ -245,12 +245,6 @@ func (t *clusterTree) rank(ctx context.Context, edges []rankEdge, search int) ([
 			}
 			return local[v]
 		}
-		itemHeight := func(i int) int {
-			if items[i].child >= 0 {
-				return height[items[i].child]
-			}
-			return 1
-		}
 
 		// Rank sets merge their nodes: same sets each into one group, min
 		// and source sets into the first group, max and sink sets into the
@@ -348,22 +342,29 @@ func (t *clusterTree) rank(ctx context.Context, edges []rankEdge, search int) ([
 			}
 			es = append(es, re)
 		}
-		groupHeight := make([]int, len(groups))
-		for i := range items {
-			groupHeight[group[i]] = max(groupHeight[group[i]], itemHeight(i))
+		// A source edge into a child already accounts for the rank of
+		// its endpoint. When that offset covers the whole edge, the
+		// child can start alongside the source.
+		alongside := make([]bool, len(groups))
+		for _, e := range es {
+			if e.tail == minGroup && e.minlen == 0 && items[groups[e.head]].child >= 0 {
+				alongside[e.head] = true
+			}
 		}
 		for gi := range groups {
 			if minGroup >= 0 && gi != minGroup {
 				m := 0
-				if source {
+				if source && !alongside[gi] {
 					m = 1
 				}
 				es = append(es, rankEdge{tail: minGroup, head: gi, minlen: m})
 			}
 			if maxGroup >= 0 && gi != maxGroup {
-				m := groupHeight[gi] - 1
+				// The child counts by its first rank in the parent.
+				// Its internal ranks can extend below a sink.
+				m := 0
 				if sink {
-					m++
+					m = 1
 				}
 				es = append(es, rankEdge{tail: gi, head: maxGroup, minlen: m})
 			}
@@ -372,7 +373,10 @@ func (t *clusterTree) rank(ctx context.Context, edges []rankEdge, search int) ([
 		occupancy := make([][]int, len(groups))
 		for i, it := range items {
 			gi := group[i]
-			if it.child < 0 {
+			// At a level with a maximum rank, count a child as one
+			// item too. Its later ranks must not pull the maximum
+			// group down while the simplex balances the ranks.
+			if it.child < 0 || maxGroup >= 0 {
 				if occupancy[gi] == nil {
 					occupancy[gi] = []int{0}
 				}
@@ -519,6 +523,12 @@ func (t *clusterTree) yGaps(g *ranked, height []float64, lr bool) []float64 {
 			if rn.rank == cl.maxRank {
 				cl.below = max(cl.below, half(height[v]))
 			}
+		}
+		// When a flat label takes a place on the rank above, the
+		// reference reserves the title height again over the nodes.
+		// A child starting on this rank can already cover that space.
+		if len(g.raised) > 0 {
+			cl.above += cl.labelH
 		}
 		for _, d := range cl.children {
 			if t.clusters[d].minRank == cl.minRank {

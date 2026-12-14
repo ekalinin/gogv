@@ -158,7 +158,7 @@ type router struct {
 	// loopLabels is, by edge, the extent along the rank of the label of a
 	// loop.
 	loopLabels []float64
-	// flatLabels holds the labels between neighbors of the same rank.
+	// flatLabels holds the labels of edges within a rank.
 	flatLabels map[int]flatLabel
 	// sameTail lists, by edge, the edges of its sametail group.
 	sameTail map[int][]int
@@ -817,8 +817,7 @@ func (r *router) routeEdges(g *graph.Graph, ends [][2]int, chains [][]int, polyl
 			}
 			pts = r.loop(t, inner)
 		case chains[i] == nil:
-			ot, oh := r.g.nodes[t].order, r.g.nodes[h].order
-			neighbors := ot-oh == 1 || oh-ot == 1
+			neighbors := r.g.flatNeighbors(t, h)
 			label, labeled := r.flatLabels[i]
 			ports := r.ports[i]
 			fromPorts := neighbors && len(group) == 1 && hasPort(ports)
@@ -826,6 +825,8 @@ func (r *router) routeEdges(g *graph.Graph, ends [][2]int, chains [][]int, polyl
 			// cell keeps its attachment on an exposed side.
 			freeEnds := (!ports[0].set || ports[0].interior) && (!ports[1].set || ports[1].interior)
 			switch {
+			case r.g.raised[i] != 0:
+				pts = r.raisedFlat(t, h, r.g.raised[i], label.across, polyline)
 			case fromPorts && labeled && freeEnds:
 				var pos Point
 				pts, pos = r.labeledFlatFromPorts(i, t, h, label, polyline)
@@ -1061,6 +1062,53 @@ func withinBand(c [4]Point, bottom, top, lo, hi float64) bool {
 	return minP.X >= lo-epsilon && maxP.X <= hi+epsilon
 }
 
+// A raised label between two neighbors does not interrupt their flat edge.
+func (g *ranked) flatNeighbors(t, h int) bool {
+	a, b := &g.nodes[t], &g.nodes[h]
+	if a.order > b.order {
+		a, b = b, a
+	}
+	for i := a.order + 1; i < b.order; i++ {
+		if !g.nodes[g.ranks[a.rank][i]].flatLabel() {
+			return false
+		}
+	}
+	return true
+}
+
+// raisedFlat rounds the corner below the label and the top left corner
+// of the cluster at the other end. Shorten the middle cubic's tangents
+// to keep its crest within the band of the label and the cluster.
+func (r *router) raisedFlat(t, h, v int, height float64, polyline bool) []Point {
+	l, u := t, h
+	if r.pos[l].X > r.pos[u].X {
+		l, u = u, l
+	}
+	p := r.pos[v]
+	box := r.tree.clusters[r.g.clust[u]].box
+	a, b := Point{p.X - r.left[v], p.Y - half(height)}, Point{box[0].X, box[1].Y}
+	if polyline {
+		// Straight segments follow both corners of the label.
+		path := []Point{r.pos[l], a, {p.X + r.right[v], a.Y}, b, r.pos[u]}
+		if l != t {
+			slices.Reverse(path)
+		}
+		return flatPolyline(path)
+	}
+	pts := bisectorSpline([]Point{r.pos[l], a, b, r.pos[u]})
+	top := max(p.Y+half(height), b.Y)
+	for range 10 {
+		if _, hi := cubicExtent([4]Point(pts[3:7])); hi.Y <= top {
+			break
+		}
+		pts[4], pts[5] = lerp(a, pts[4], 0.5), lerp(b, pts[5], 0.5)
+	}
+	if l != t {
+		return reverseCurve(pts)
+	}
+	return pts
+}
+
 // flat returns the curve of an edge between two neighbors of the same rank:
 // a straight curve, moved off the others between them by off times
 // nodesep.
@@ -1070,7 +1118,7 @@ func (r *router) flat(t, h int, off float64) []Point {
 	return []Point{a, add(a, d), add(b, d), b}
 }
 
-// flatLabel describes the space reserved between two neighbors. A port
+// flatLabel describes the space reserved for a flat edge label. A port
 // route places its label on the fitted curve.
 type flatLabel struct {
 	index            int
@@ -1125,16 +1173,20 @@ func (r *router) labeledFlatFromPorts(i, t, h int, label flatLabel, polyline boo
 	return pts, pos
 }
 
+func flatPolyline(path []Point) []Point {
+	pts := []Point{path[0]}
+	for i := 1; i < len(path); i++ {
+		pts = append(pts, path[i-1], path[i], path[i])
+	}
+	return pts
+}
+
 // flatLabelSpline tries a single bend at the corner farthest from the
 // chord. Its tangent still bisects the original path. Keep both bends
 // when the resulting cubic cuts across the other corner of the label.
 func flatLabelSpline(path []Point, side float64, polyline bool) []Point {
 	if polyline {
-		pts := []Point{path[0]}
-		for i := 1; i < len(path); i++ {
-			pts = append(pts, path[i-1], path[i], path[i])
-		}
-		return pts
+		return flatPolyline(path)
 	}
 	if len(path) == 4 {
 		a, b := path[0], path[3]

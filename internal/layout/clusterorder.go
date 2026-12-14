@@ -237,6 +237,21 @@ func (g *ranked) orderClusters(ctx context.Context, t *clusterTree, maxIter int,
 			}
 		}
 		start := lg.initialOrder(movable, lg.searchOrder(movable), fromClusters)
+		// A search through a child can reach the connected member of
+		// a rank set first. An isolated sibling keeps its input order.
+		for _, j := range g.joins {
+			a, b := j[0], j[1]
+			if of[a] != c || of[b] != c || g.nodes[a].rank != g.nodes[b].rank {
+				continue
+			}
+			if len(g.nodes[a].up)+len(g.nodes[a].down)+len(g.nodes[a].flat) == 0 {
+				row := start[g.nodes[a].rank]
+				i, k := slices.Index(row, local[a]), slices.Index(row, local[b])
+				if i > k {
+					row[i], row[k] = row[k], row[i]
+				}
+			}
+		}
 		ranks := make([][]int, len(g.ranks))
 		for r := range cur {
 			if mirror {
@@ -279,4 +294,60 @@ func (g *ranked) orderClusters(ctx context.Context, t *clusterTree, maxIter int,
 		}
 	}
 	return nil
+}
+
+// raiseFlatLabels gives a flat edge across clusters a label on the
+// preceding rank. The reference puts it midway through the opening
+// before the first branch down between the ends. It can split a pair
+// of neighbors there without changing the order of the real nodes.
+func (g *ranked) raiseFlatLabels(t *clusterTree, labeled []bool, ports [][2]portEnd) {
+	for i, f := range g.flats {
+		l, r := f.left, f.right
+		if !labeled[f.edge] || hasPort(ports[f.edge]) {
+			continue
+		}
+		if g.nodes[l].order > g.nodes[r].order {
+			l, r = r, l
+		}
+		rank := g.nodes[l].rank
+		if rank == 0 || g.nodes[r].order-g.nodes[l].order < 2 {
+			continue
+		}
+		// The curve leaves the bottom of one cluster and enters the
+		// top of the other. Both corners must be on the edge's rank.
+		cl, cr := g.clust[l], g.clust[r]
+		if cl == 0 || cr == 0 || cl == cr || t.clusters[cl].maxRank != rank || t.clusters[cr].minRank != rank {
+			continue
+		}
+		row := g.ranks[rank-1]
+		lo, hi := 0, len(row)
+		for j, v := range row {
+			for _, k := range g.nodes[v].down {
+				if g.nodes[g.edges[k].lower].order <= g.nodes[l].order {
+					lo = j + 1
+				} else {
+					hi = min(hi, j)
+				}
+			}
+		}
+		at := (lo + hi) / 2
+		if lo > hi || at == 0 || at == len(row) {
+			continue
+		}
+		c := t.common(g.clust[row[at-1]], g.clust[row[at]])
+		if !t.contains(cl, c) {
+			continue
+		}
+		v := len(g.nodes)
+		g.nodes = append(g.nodes, rnode{real: -1, rank: rank - 1, flat: []int{i}})
+		g.clust = append(g.clust, c)
+		g.ranks[rank-1] = slices.Insert(row, at, v)
+		for j, u := range g.ranks[rank-1] {
+			g.nodes[u].order = j
+		}
+		if g.raised == nil {
+			g.raised = make(map[int]int)
+		}
+		g.raised[f.edge] = v
+	}
 }

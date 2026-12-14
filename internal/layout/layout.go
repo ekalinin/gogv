@@ -291,6 +291,9 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	if tree.drawn() && doubled && !p.lr {
+		rg.raiseFlatLabels(tree, own, ports)
+	}
 	// How far each ranked node reaches left and right of its x, and its
 	// height, in the layout orientation.
 	left := make([]float64, len(rg.nodes))
@@ -309,6 +312,9 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 		switch {
 		case rn.real >= 0:
 			left[v], right[v], height[v] = half(lw[rn.real]), half(lw[rn.real]), lh[rn.real]
+		case len(rn.flat) > 0:
+			along, across := labelSize(elabels[rg.flats[rn.flat[0]].edge])
+			left[v], right[v], height[v] = half(along), half(along), across
 		case isLabel:
 			// Observed on the reference: on a rank of labels, the edge
 			// passes half nodesep plus 2.5 points right of the node's left
@@ -325,6 +331,10 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 			height[v] = across
 		case doubled && rn.rank%2 == 1:
 			left[v], right[v], height[v] = labelRankVirtual/2, labelRankVirtual/2, 1
+		case doubled && tree.drawn() && rg.clust[v] != 0 && rn.count == 1:
+			// A single chain running inside a cluster needs only its
+			// own width on a rank shared with edge labels.
+			left[v], right[v], height[v] = 1, 1, 1
 		default:
 			// Each edge in the chain contributes a whole half-separation
 			// on either side of the virtual node.
@@ -418,7 +428,8 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 			rt.sameTail[i] = group
 		}
 	}
-	// The labeled flat edges between neighbors, numbered by pair.
+	// Flat labels on the preceding rank and those between neighbors,
+	// numbered by pair.
 	rt.flatLabels = map[int]flatLabel{}
 	flatCount := map[[2]int]int{}
 	for i, e := range ends {
@@ -429,7 +440,9 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 		if rg.nodes[l].order > rg.nodes[r].order {
 			l, r = r, l
 		}
-		if rg.nodes[r].order-rg.nodes[l].order == 1 {
+		if _, raised := rg.raised[i]; raised {
+			rt.flatLabels[i] = flatLabel{across: elabels[i].Height}
+		} else if rg.flatNeighbors(l, r) {
 			along, across := labelSize(elabels[i])
 			x := half(pos[l].X + right[l] + pos[r].X - left[r])
 			rt.flatLabels[i] = flatLabel{index: flatCount[[2]int{l, r}], x: x, along: along, across: across}
@@ -451,6 +464,11 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 	// of its node, to the right of the curve. On a rank of nodes the
 	// reference clears the curve across the whole band of the rank,
 	// including a bend above or below the label itself.
+	if len(rg.raised) > 0 {
+		for _, cl := range tree.clusters[1:] {
+			rt.bandUp[cl.minRank] = max(rt.bandUp[cl.minRank], cl.above)
+		}
+	}
 	labelPos := make([]Point, len(res.Edges))
 	// The labels of flat edges stay out of the drawing's box, as in the
 	// reference.
@@ -468,6 +486,8 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 		along, across := labelSize(elabels[i])
 		t, h := ends[i][0], ends[i][1]
 		switch {
+		case rg.raised[i] != 0:
+			labelPos[i] = pos[rg.raised[i]]
 		case v >= 0:
 			y := pos[v].Y
 			lo, hi := y-half(across), y+half(across)

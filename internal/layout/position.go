@@ -62,10 +62,13 @@ func (g *ranked) placeX(ctx context.Context, left, right []float64, nodesep floa
 	// With the ports pu and pv, the edges to the ends get the lengths m-pu
 	// and m-pv, m the larger of the two: the cost becomes
 	// |(xu+pu) - (xv+pv)| plus a constant.
-	delta := func(pu, pv float64) (int, int) {
+	pull := func(a, b int, pu, pv float64, w int) {
 		u, v := int(math.Round(pu)), int(math.Round(pv))
 		m := max(u, v)
-		return m - u, m - v
+		edges = append(edges,
+			nsEdge{tail: next, head: a, minlen: m - u, weight: w},
+			nsEdge{tail: next, head: b, minlen: m - v, weight: w})
+		next++
 	}
 	// As observed, the reference lists the edges of the auxiliary graph by
 	// the rank and the order of their upper ends: the network simplex breaks
@@ -80,36 +83,42 @@ func (g *ranked) placeX(ctx context.Context, left, right []float64, nodesep floa
 	})
 	for _, k := range byUpper {
 		e := g.edges[k]
-		w := omega(e) * e.weight
-		du, dv := delta(e.upperPort, e.lowerPort)
-		edges = append(edges,
-			nsEdge{tail: next, head: e.upper, minlen: du, weight: w},
-			nsEdge{tail: next, head: e.lower, minlen: dv, weight: w})
-		next++
+		pull(e.upper, e.lower, e.upperPort, e.lowerPort, omega(e)*e.weight)
 	}
 	for _, f := range g.flats {
-		dl, dr := delta(f.leftPort, f.rightPort)
-		edges = append(edges,
-			nsEdge{tail: next, head: f.left, minlen: dl, weight: f.weight},
-			nsEdge{tail: next, head: f.right, minlen: dr, weight: f.weight})
-		next++
+		if v, ok := g.raised[f.edge]; ok {
+			// Pull each end toward the near side of the label.
+			l, r := f.left, f.right
+			if g.nodes[l].order > g.nodes[r].order {
+				l, r = r, l
+			}
+			pull(l, v, right[l], -left[v], f.weight)
+			pull(v, r, right[v], -left[r], f.weight)
+		} else {
+			pull(f.left, f.right, f.leftPort, f.rightPort, f.weight)
+		}
 	}
 	for rank, nodes := range g.ranks {
 		for i := 0; i+1 < len(nodes); i++ {
 			v, w := nodes[i], nodes[i+1]
 			gap := nodesep
 			if doubled && rank%2 == 1 {
-				// On an intermediate rank each real node contributes a
-				// label pad to the gap. Virtual widths already include
-				// the adjustment for this rank.
-				if g.nodes[v].real >= 0 {
+				// Real nodes and flat labels each contribute one pad.
+				// The widths of chains already include the adjustment.
+				if g.nodes[v].real >= 0 || len(g.nodes[v].flat) > 0 {
 					gap += labelPad - half(nodesep)
 				}
-				if g.nodes[w].real >= 0 {
+				if g.nodes[w].real >= 0 || len(g.nodes[w].flat) > 0 {
 					gap += labelPad - half(nodesep)
 				}
 			}
 			sep := int(math.Round(right[v] + left[w] + gap))
+			// A flat edge in a cluster keeps the normal separation
+			// even when the two nodes lie on a rank of labels.
+			if doubled && rank%2 == 1 && extra != nil && g.flatBetween(v, w) {
+				gap = nodesep
+				sep = int(right[v] + left[w] + gap)
+			}
 			if label := g.labelSep[[2]int{v, w}]; label > 0 {
 				// For a labeled flat edge the reference takes the whole
 				// points of the two extents together and rounds the
@@ -121,7 +130,13 @@ func (g *ranked) placeX(ctx context.Context, left, right []float64, nodesep floa
 	}
 	if extra != nil {
 		es, end := extra(next)
-		edges = append(edges, es...)
+		// With a flat label on the preceding rank, balance the cluster
+		// borders before the chains they enclose.
+		if len(g.raised) > 0 {
+			edges = append(es, edges...)
+		} else {
+			edges = append(edges, es...)
+		}
 		next = end
 	}
 	total := next

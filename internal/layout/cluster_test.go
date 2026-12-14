@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Provenance: original
+// Provenance: observed dot 16.1.0
 
 package layout
 
@@ -85,6 +85,8 @@ func TestRankConstraintScenarios(t *testing.T) {
 		{"digraph { a -> b -> c; d; { rank=max; d } }", map[string]int{"a": 0, "c": 2, "d": 2}},
 		{"digraph { a -> b -> c; d; { rank=sink; d } }", map[string]int{"a": 0, "c": 2, "d": 3}},
 		{"digraph { x -> a; subgraph cluster_c { a -> b -> c; d; { rank=source; d } } }", map[string]int{"x": 0, "d": 0, "a": 1, "c": 3}},
+		{"digraph { subgraph cluster1 { {rank=source; s} {rank=sink; z} subgraph cluster2 { a -> b -> c } } }", map[string]int{"s": 0, "a": 1, "b": 2, "z": 2, "c": 3}},
+		{"digraph { subgraph cluster1 { {rank=source; s} {rank=sink; z} subgraph cluster2 { a -> b -> c } } s -> b }", map[string]int{"s": 0, "a": 0, "b": 1, "z": 1, "c": 2}},
 		{"digraph { subgraph cluster_x { rank=same; a -> b } }", map[string]int{"a": 0, "b": 1}},
 		{"digraph { rank=same; a -> b }", map[string]int{"a": 0, "b": 1}},
 		{"digraph { rank=same; subgraph s { a -> b } }", map[string]int{"a": 0, "b": 0}},
@@ -109,6 +111,48 @@ func TestClusterRankedAsABlock(t *testing.T) {
 	got = rankOf(layoutResolved(t, "digraph { subgraph cluster_x { a; b } a -> c; c -> d; { rank=same; b; d } }"))
 	if got["a"] != 0 || got["b"] != 0 || got["d"] != 0 || got["c"] != 1 {
 		t.Errorf("rank set across a cluster: ranks %v", got)
+	}
+}
+
+func TestFlatLabelAcrossClusters(t *testing.T) {
+	// The edge b -> r spans the middle cluster. Its label fits between
+	// y and z on the preceding rank, below the label of y -> z.
+	const src = `digraph {
+		node [shape=box, label=""]
+		x -> y [minlen=0]; y -> z [minlen=0, label="f"]
+		w -> v [minlen=0]
+		b -> r [minlen=0, label="X"]
+		subgraph cluster_root {
+			{rank=source; s}
+			subgraph cluster_body {
+				label="B"
+				subgraph cluster_right { {rank=source; t; r} d }
+				subgraph cluster_left { {rank=source; l} {rank=sink; b} subgraph cluster_first {x; y; z} }
+				subgraph cluster_middle { {rank=source; m} {rank=sink; i} subgraph cluster_states {w; v; p} }
+			}
+		}
+		v -> p [label="edge"]
+		s -> t
+	}`
+	for _, style := range []string{"spline", "polyline"} {
+		res := layoutResolved(t, strings.Replace(src, "digraph {", "digraph { splines="+style, 1))
+		n := nodesOf(res)
+		e, f := edgeOf(t, res, "b", "r"), edgeOf(t, res, "y", "z")
+		if !approx(n["b"].Y, n["r"].Y) || !approx(e.LabelPos.Y, n["y"].Y) ||
+			!approx(e.LabelPos.X, 176) || !approx(e.LabelPos.Y-n["b"].Y, 109.6) {
+			t.Errorf("%s: label at %v, b and r at heights %v and %v", style, e.LabelPos, n["b"].Y, n["r"].Y)
+		}
+		if !approx(f.LabelPos.X, e.LabelPos.X) || f.LabelPos.Y <= e.LabelPos.Y || len(f.Points) != 4 {
+			t.Errorf("%s: neighboring label at %v, curve %v", style, f.LabelPos, f.Points)
+		}
+		want := 10
+		if style == "polyline" {
+			want = 13
+		}
+		top := n["i"].Y + n["i"].H/2
+		if len(e.Points) != want || e.Points[3].Y <= top || e.Points[want-4].Y <= top {
+			t.Errorf("%s: curve over i: %v", style, e.Points)
+		}
 	}
 }
 
