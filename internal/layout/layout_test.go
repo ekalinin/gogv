@@ -214,6 +214,42 @@ func TestNeighboringSinks(t *testing.T) {
 	}
 }
 
+// b -> z runs to the left of the branches from c to i. An incoming
+// edge at the fork changes which parts the reference centers first.
+func TestBypassPositioning(t *testing.T) {
+	const src = `digraph {
+		node [shape=box, label=""]
+		nodesep=0.277778
+		a -> b [minlen=0]
+		b [width=1.45]; c [width=1.45]; d [width=1.11111]; e [width=0.33333]
+		h [width=1.11111]; f [width=1.676297]; g [width=1.830268]; i [width=2.458333]
+		b -> z
+		a -> c [label="upper"]
+		c -> d -> e
+		e -> h [label="a longer"]
+		e -> f [label="middle"]
+		f -> h
+		d -> g -> h
+		h -> i -> z
+	`
+	for _, tc := range []struct {
+		incoming string
+		c, h     float64
+	}{
+		{"p -> a", 90, 156},
+		{"", 82, 141},
+	} {
+		n := layoutOf(t, src+tc.incoming+"}")
+		c, h := n["c"].X-n["b"].X, n["h"].X-n["b"].X
+		if !approx(c, tc.c) || math.Abs(h-tc.h) > 1 {
+			t.Errorf("with %q: offsets of c and h from b are %g, %g, want %g, %g", tc.incoming, c, h, tc.c, tc.h)
+		}
+		if tc.incoming != "" && !approx(n["i"].X-n["b"].X, 145) {
+			t.Errorf("offset of i from b is %g, want 145", n["i"].X-n["b"].X)
+		}
+	}
+}
+
 func TestSeparationAndPositioning(t *testing.T) {
 	n := layoutOf(t, "digraph { nodesep=1; a; b }")
 	if gap := n["b"].X - n["b"].W/2 - (n["a"].X + n["a"].W/2); gap < 72-0.5 {

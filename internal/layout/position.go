@@ -188,6 +188,7 @@ type xTree struct {
 // separations and the remaining edges. A separation between two sinks
 // can come first (see spreadSinksFirst). A connector at the common end of
 // two branches to a flat label can come last (see branchesToFlatLabel).
+// A long edge past a fork changes the order at both ends (balanceBypasses).
 // To break ties between negative cuts, the connecting edges come first,
 // then those sink separations, then the rest in reverse construction order.
 // It returns nil when two adjacent ranks
@@ -270,7 +271,55 @@ func (g *ranked) initialXTree(edges []nsEdge, byUpper []int, total int) *xTree {
 	pivots = append(pivots, first...)
 	slices.Reverse(pivots[len(fs)+len(last):])
 	balance := slices.Concat(first, fs, seps, others, last)
+	g.balanceBypasses(balance, seps, edges, pos)
 	return &xTree{rank: rank, pivots: pivots, balance: balance}
+}
+
+// At a fork below the first rank, a long edge on the left can bypass
+// the branches on the right and rejoin them at the bottom. The reference
+// balances the gap at the join first. At the fork it centers the first
+// link of the right branch before balancing its gap from the long edge.
+func (g *ranked) balanceBypasses(order, seps []int, edges []nsEdge, pos []int) {
+	for _, start := range seps {
+		left, right := edges[start].tail, edges[start].head
+		b := g.chainNeighbor(left, false)
+		if b < 0 || g.nodes[b].real < 0 || len(g.nodes[b].up) != 1 {
+			continue
+		}
+		n := &g.nodes[right]
+		if n.real < 0 || len(n.up) != 1 || len(n.down) != 1 {
+			continue
+		}
+		// One step from the fork to b, two to the node on the right.
+		fork := g.edges[g.nodes[b].up[0]].upper
+		if len(g.nodes[fork].up) == 0 || g.chainNeighbor(g.edges[n.up[0]].upper, false) != fork {
+			continue
+		}
+		// Follow the long edge to the gap two ranks above the join.
+		penultimate, last, v := -1, -1, left
+		for g.nodes[v].real < 0 {
+			penultimate, last, v = last, v, g.edges[g.nodes[v].down[0]].lower
+		}
+		if penultimate < 0 || penultimate == left || len(g.nodes[v].up) != 2 {
+			continue
+		}
+		end := slices.IndexFunc(order, func(i int) bool { return edges[i].tail == penultimate })
+		if end < 0 {
+			continue
+		}
+		e := order[end]
+		other := &g.nodes[edges[e].head]
+		if other.real < 0 || len(other.down) != 1 || g.chainNeighbor(g.edges[other.down[0]].lower, true) != v {
+			continue
+		}
+		copy(order[1:end+1], order[:end])
+		order[0] = e
+		i, j := slices.Index(order, start), slices.Index(order, 2*pos[n.down[0]]+1)
+		if j > i {
+			copy(order[i:j], order[i+1:j+1])
+			order[j] = start
+		}
+	}
 }
 
 // When two sinks need more room than the leaves between their long
