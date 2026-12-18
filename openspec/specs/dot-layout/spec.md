@@ -263,15 +263,7 @@ The system SHALL rank a graph with clusters cluster by cluster, as the reference
 
 ### Requirement: Rank constraints
 
-`rank` on a subgraph that is not a cluster SHALL constrain the nodes of the subgraph as documented by Graphviz:
-
-- `same`: the nodes are on one rank
-- `min`: the nodes are on the minimum rank
-- `source`: the nodes are on the minimum rank, and no other node is on it unless it is in a subgraph with `rank=source` or `rank=min`
-- `max`: the nodes are on the maximum rank
-- `sink`: the nodes are on the maximum rank, and no other node is on it unless it is in a subgraph with `rank=sink` or `rank=max`
-
-Inside a cluster, the minimum and maximum ranks SHALL be those of the cluster, as documented for `newrank`. `rank` on the root graph or on a cluster SHALL NOT constrain their nodes.
+On ordinary subgraphs, `rank` SHALL group nodes on one rank (`same`), the first (`min`, `source`) or last (`max`, `sink`) at the enclosing level. Only the first or last groups may share a source or sink rank, respectively. Count a child cluster by its first rank. An edge from a source into a child SHALL count its endpoint's offset, allowing the child to start alongside the source. The root and clusters SHALL ignore their own `rank`.
 
 #### Scenario: Same rank
 
@@ -302,6 +294,16 @@ Inside a cluster, the minimum and maximum ranks SHALL be those of the cluster, a
 
 - **WHEN** the graph is `digraph { subgraph cluster_x { rank=same; a -> b } }`
 - **THEN** `b` is one rank below `a`
+
+#### Scenario: Sink beside a nested cluster
+
+- **WHEN** the graph is `digraph { subgraph cluster1 { {rank=source; s} {rank=sink; z} subgraph cluster2 { a -> b -> c } } }`
+- **THEN** the ranks from top to bottom are `s`, `a`, `b` with `z`, and `c`
+
+#### Scenario: Source linked into a nested cluster
+
+- **WHEN** the graph is `digraph { subgraph cluster1 { {rank=source; s} {rank=sink; z} subgraph cluster2 { a -> b -> c } } s -> b }`
+- **THEN** the ranks from top to bottom are `s` with `a`, `b` with `z`, and `c`
 
 ### Requirement: Cluster boxes
 
