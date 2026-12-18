@@ -57,7 +57,7 @@ var anyValue = spec{}
 var colorValue = spec{color: true, def: "black"}
 
 // Shapes are the node shapes gogv draws, with their documented synonyms.
-var Shapes = []string{"rect", "box", "rectangle", "box3d", "plaintext", "point", "ellipse", "oval", "circle", "diamond", "hexagon", "octagon"}
+var Shapes = []string{"rect", "box", "rectangle", "box3d", "plaintext", "point", "ellipse", "oval", "circle", "diamond", "hexagon", "octagon", "record"}
 
 var arrowTypes = []string{"none", "empty", "normal"}
 

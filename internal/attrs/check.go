@@ -18,7 +18,7 @@ import (
 type Warning struct {
 	// Object names the graph, subgraph, node or edge, as "node a".
 	Object string
-	// Feature names what is not supported: "shape=record", "HTML labels".
+	// Feature names what is not supported: "shape=Mrecord", "HTML labels".
 	Feature string
 	// Plural is set when Feature is a plural noun ("clusters are ...").
 	Plural bool
@@ -117,6 +117,12 @@ func Check(g *graph.Graph) []Warning {
 		}
 		style, _ := n.Attr(root, "style")
 		shape, _ := n.Attr(root, "shape")
+		if shape.S == "record" {
+			v, _ := n.Attr(root, "label")
+			if _, feature := RecordLabel(v); feature != "" {
+				c.add(Warning{Object: NodeName(n), Feature: feature, Plural: true, Default: "ellipse"})
+			}
+		}
 		if slices.Contains(Styles(style.S), "rounded") && (shape.S == "hexagon" || shape.S == "octagon") {
 			c.add(Warning{Object: NodeName(n), Feature: "style=rounded with shape=" + shape.S, Default: "solid"})
 		}
@@ -131,6 +137,19 @@ func Check(g *graph.Graph) []Warning {
 		}
 	}
 	return c.warnings
+}
+
+// RecordLabel returns the fields of a record or the feature that makes
+// the node fall back to an ellipse.
+func RecordLabel(v graph.Value) (label.Record, string) {
+	if v.HTML {
+		return label.Record{}, "HTML record labels"
+	}
+	r, err := label.ParseRecord(v.S)
+	if err != nil {
+		return label.Record{}, err.Error()
+	}
+	return r, ""
 }
 
 // nodeTable returns the table label of a node, or nil when its label is

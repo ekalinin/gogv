@@ -8,6 +8,7 @@ package layout
 import (
 	"math"
 
+	"github.com/ekalinin/gogv/internal/attrs"
 	"github.com/ekalinin/gogv/internal/fdlibm"
 	"github.com/ekalinin/gogv/internal/graph"
 	"github.com/ekalinin/gogv/internal/label"
@@ -71,7 +72,7 @@ var canonicalShape = map[string]string{
 	"box": "box", "rect": "rect", "rectangle": "rectangle", "box3d": "box3d",
 	"ellipse": "ellipse", "oval": "oval", "circle": "circle",
 	"diamond": "diamond", "hexagon": "hexagon", "octagon": "octagon",
-	"plaintext": "plaintext", "point": "point",
+	"plaintext": "plaintext", "point": "point", "record": "record",
 }
 
 // polygonSides is the number of sides of the regular polygon of a shape, or
@@ -91,7 +92,15 @@ func polygonSides(shape string) int {
 // isRectangular reports whether a shape is sized as an upright rectangle.
 func isRectangular(shape string) bool {
 	switch shape {
-	case "box", "rect", "rectangle", "box3d", "plaintext":
+	case "box", "rect", "rectangle", "box3d", "plaintext", "record":
+		return true
+	}
+	return false
+}
+
+func canRound(shape string) bool {
+	switch shape {
+	case "box", "rect", "rectangle", "record", "diamond":
 		return true
 	}
 	return false
@@ -133,6 +142,35 @@ func nodeLabelText(v graph.Value) string {
 		return graph.LabelDefault
 	}
 	return v.S
+}
+
+// size sets the label and dimensions before the layout changes orientation.
+func (n *NodeResult) size(g *graph.Graph, lr bool) {
+	attr := func(name string) graph.Value { return nodeValue(g, n.Node, name) }
+	obj := label.Object{Graph: g.Name, Node: n.Node.Name}
+	v := attr("label")
+	font, color, size := attr("fontname"), attr("fontcolor"), attr("fontsize")
+	if n.Shape == "record" {
+		if r, feature := attrs.RecordLabel(v); feature == "" {
+			tree := measureRecord(r, !lr, func(s string) Text { return makeText(s, obj, font, color, size) })
+			w, h := nodeSize(n.Shape, Text{}, attr("width"), attr("height"))
+			w, h = max(w, tree.w), max(h, tree.h)
+			n.Fields = tree.place(nil, -w/2, h/2, w, h, !lr)
+			n.W, n.H = w, h+1 // Half a point outside each horizontal border.
+			n.LabelText = v.S
+			return
+		}
+		n.Shape = "ellipse"
+	}
+	n.Label = labelOf(v, graph.LabelDefault, obj, font, color, size)
+	if n.Shape == "point" {
+		n.Label.Lines, n.Label.Table = nil, nil
+	}
+	n.W, n.H = nodeSize(n.Shape, n.Label, attr("width"), attr("height"))
+	n.LabelText = label.Expand(nodeLabelText(v), obj)
+	if n.Label.Table != nil {
+		n.LabelText = v.S
+	}
 }
 
 // nodeSize returns the width and height of a node, in points, from its

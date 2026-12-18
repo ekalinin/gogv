@@ -7,9 +7,9 @@
 
 ## 2. Record parsing and layout
 
-- [ ] 2.1 Parse record text in `internal/label`. Test flat fields, nested groups, empty fields, escaped delimiters, default names, line breaks and ordinary text labels. Check malformed groups and port declarations without treating them as supported records.
-- [ ] 2.2 Resolve record shapes and labels together. Test warning-free simple records and the documented fallbacks. Update the examples and tests for warnings in the CLI, Go API and playground to use `Mrecord`. Check that each still reports the feature, object and fallback.
-- [ ] 2.3 Measure and place fields in `internal/layout` with the existing font metrics. Assert the vertical stack, a nested middle column, left-to-right orientation, size minima and routing to the outer box. Cover the record and its limitations in both README lists.
+- [x] 2.1 Parse record text in `internal/label`. Test flat fields, nested groups, empty fields, escaped delimiters, default names, line breaks and ordinary text labels. Check malformed groups and port declarations without treating them as supported records.
+- [x] 2.2 Resolve record shapes and labels together. Test warning-free simple records and the documented fallbacks. Update the examples and tests for warnings in the CLI, Go API and playground to use `Mrecord`. Check that each still reports the feature, object and fallback.
+- [x] 2.3 Measure and place fields in `internal/layout` with the existing font metrics. Assert the vertical stack, a nested middle column, left-to-right orientation, size minima and routing to the outer box. Cover the record and its limitations in both README lists.
 
 ## 3. Record output and reference cases
 

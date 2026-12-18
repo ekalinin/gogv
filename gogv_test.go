@@ -110,11 +110,11 @@ func TestReadmeExample(t *testing.T) {
 }
 
 func TestRenderWarnings(t *testing.T) {
-	out, warnings, err := Render(context.Background(), "digraph { a [shape=record] }", "svg")
+	out, warnings, err := Render(context.Background(), "digraph { a [shape=Mrecord] }", "svg")
 	if err != nil || len(out) == 0 {
 		t.Fatal(err)
 	}
-	if len(warnings) != 1 || warnings[0].Object != "node a" || warnings[0].Feature != "shape=record" ||
+	if len(warnings) != 1 || warnings[0].Object != "node a" || warnings[0].Feature != "shape=Mrecord" ||
 		warnings[0].Default != "ellipse" || !warnings[0].NotSupportedYet() {
 		t.Fatalf("warnings %+v", warnings)
 	}

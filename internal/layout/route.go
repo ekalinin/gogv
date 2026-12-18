@@ -33,6 +33,9 @@ func PolygonVertices(shape string, w, h float64) []Point {
 	switch shape {
 	case "box", "rect", "rectangle", "plaintext":
 		return []Point{{hw, hh}, {-hw, hh}, {-hw, -hh}, {hw, -hh}}
+	case "record":
+		hh = half(h - 1)
+		return []Point{{-hw, -hh}, {-hw, hh}, {hw, hh}, {hw, -hh}}
 	case "box3d":
 		// A box whose upper left and lower right corners are cut by its
 		// depth.
@@ -74,6 +77,11 @@ func CornerRadius(w, h float64) float64 { return min(12, min(w, h)/3) }
 func (n *NodeResult) RoundedOutline() []Point {
 	v := PolygonVertices(n.Shape, n.W, n.H)
 	r := CornerRadius(n.W, n.H)
+	if n.Shape == "record" {
+		// A rounded record starts along the bottom rather than the left.
+		v[1], v[3] = v[3], v[1]
+		r = CornerRadius(n.W, n.H-1)
+	}
 	if n.Shape == "diamond" {
 		r = min(12, dist(v[0], v[1])/3)
 	}
@@ -114,6 +122,8 @@ func insideShape(n *NodeResult, d Point) bool {
 		r := CornerRadius(n.W, n.H)
 		cx, cy := math.Abs(d.X)-(hw-r), math.Abs(d.Y)-(hh-r)
 		return cx <= 0 || cy <= 0 || float64(cx*cx)+float64(cy*cy) <= float64(r*r)
+	case "record":
+		return math.Abs(d.X) <= hw && math.Abs(d.Y) <= hh
 	case "diamond":
 		return math.Abs(d.X)/hw+math.Abs(d.Y)/hh <= 1
 	}

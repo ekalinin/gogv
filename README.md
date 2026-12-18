@@ -45,8 +45,10 @@ gogv supports:
 - the layout of graphs without compass points and HTML-like labels other
   than table labels:
   shapes `rect`, `box`, `rectangle`, `box3d`, `plaintext`, `point`,
-  `ellipse`, `oval`, `circle`, `diamond`, `hexagon`, `octagon`,
-  `style=filled`, `style=rounded` on rectangles and diamonds, and lists such as
+  `ellipse`, `oval`, `circle`, `diamond`, `hexagon`, `octagon` and
+  `record` with plain-text fields and nested groups,
+  `style=filled`, `style=rounded` on rectangles, records and diamonds,
+  and lists such as
   `filled,rounded`; plain-text labels; `width`, `height`, `fontname`,
   `fontsize`, and `color`, `fillcolor` and `fontcolor` written `#rrggbb` or
   `yellow`;
@@ -79,8 +81,8 @@ Not supported yet, among others:
   `penwidth` on nodes and clusters
 - styles other than `solid`, `filled` and `rounded` on nodes and `invis` and
   `dotted` on edges, such as `dashed` and `bold`; `peripheries`
-- other shapes, such as `record` and `Mrecord`, and other arrow types, such
-  as `vee`
+- port declarations and HTML labels on records, other shapes such as
+  `Mrecord`, and other arrow types such as `vee`
 - `rankdir=BT` and `rankdir=RL`; `splines` other than `spline` and
   `polyline`, such as `ortho`
 - compass points (`a:n -> b`), `compound` with `lhead` and `ltail`,

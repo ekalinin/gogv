@@ -119,8 +119,8 @@ func TestEngineAndOtherFlags(t *testing.T) {
 }
 
 func TestMessagesAndStatus(t *testing.T) {
-	out, errs, status := run(t, "digraph { a [shape=record] }", "-Tsvg")
-	if status != 0 || !strings.Contains(out, "<svg ") || errs != "Warning: node a: shape=record is not supported yet, using ellipse\n" {
+	out, errs, status := run(t, "digraph { a [shape=Mrecord] }", "-Tsvg")
+	if status != 0 || !strings.Contains(out, "<svg ") || errs != "Warning: node a: shape=Mrecord is not supported yet, using ellipse\n" {
 		t.Errorf("warning: %d %q", status, errs)
 	}
 	_, errs, status = run(t, "digraph { a -> }", "-Tsvg")

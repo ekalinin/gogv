@@ -183,3 +183,56 @@ func TestSameTail(t *testing.T) {
 		t.Errorf("shared tail point: %v %v %v", b, c, d)
 	}
 }
+
+func TestRecordGeometry(t *testing.T) {
+	for _, tc := range []struct {
+		src      string
+		w, h     float64
+		dividers [][2]Point
+	}{
+		{`digraph { a [shape=record, label="{ a | b | c }"] }`, 54, 75.4, [][2]Point{
+			{{0, 50.1}, {54, 50.1}}, {{0, 25.3}, {54, 25.3}},
+		}},
+		{`digraph { rankdir=LR; a [shape=record, label="{ a | b | c }"] }`, 67.428, 37, [][2]Point{
+			{{22.214, 0.7}, {22.214, 36.5}}, {{45.214, 0.7}, {45.214, 36.5}},
+		}},
+		{`digraph { a [shape=record, label="left|{top|bottom}|right"] }`, 132.77, 50.6, [][2]Point{
+			{{34.655, 0.5}, {34.655, 50.1}}, {{34.655, 25.3}, {90.324, 25.3}}, {{90.324, 0.5}, {90.324, 50.1}},
+		}},
+		{`digraph { a [width=2,height=1,shape=record,label="a|b|c"] }`, 144, 73, [][2]Point{
+			{{47.214, 0.5}, {47.214, 72.5}}, {{96.214, 0.5}, {96.214, 72.5}},
+		}},
+	} {
+		n := layoutOf(t, tc.src)["a"]
+		if !approx(n.W, tc.w) || !approx(n.H, tc.h) || len(n.Fields) != len(tc.dividers)+1 {
+			t.Errorf("%s: got %g by %g with %d fields", tc.src, n.W, n.H, len(n.Fields))
+			continue
+		}
+		for i, line := range tc.dividers {
+			for j, want := range line {
+				if got := add(Point{n.X, n.Y}, n.Fields[i+1].Divider[j]); dist(got, want) > 0.01 {
+					t.Errorf("%s: divider %d point %d = %v, want %v", tc.src, i, j, got, want)
+				}
+			}
+		}
+	}
+}
+
+func TestRecordEdge(t *testing.T) {
+	r := layoutResolved(t, `digraph { a [shape=diamond,label="node2"]; b [shape=record,style=rounded,label="{a|b|c}"]; a -> b }`)
+	b := nodesOf(r)["b"]
+	tip := edgeOf(t, r, "a", "b").Head.Tip
+	// The arrow's stroke must meet the outer box above the first field.
+	if !approx(tip.X, b.X) || !approx(tip.Y-arrowMiter, b.Y+b.H/2) {
+		t.Errorf("arrow tip = %v, box top = %g", tip, b.Y+b.H/2)
+	}
+}
+
+func TestRecordFallback(t *testing.T) {
+	nodes := layoutOf(t, `digraph { node [shape=record]; a [label="<p>a"]; b [label="x|{y"]; c [label=<<TABLE><TR><TD></TD></TR></TABLE>>]; d [shape=Mrecord] }`)
+	for name, n := range nodes {
+		if n.Shape != "ellipse" || len(n.Fields) != 0 || !n.Label.Present() {
+			t.Errorf("%s: got %s with %d fields, want ellipse with a label", name, n.Shape, len(n.Fields))
+		}
+	}
+}

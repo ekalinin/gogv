@@ -131,7 +131,7 @@ for (const e of examples) {
 }
 const simple = await pg.render('digraph { a -> b }');
 out.simple = await show(simple);
-out.record = await show(await pg.render('digraph { a [shape=record] }'));
+out.record = await show(await pg.render('digraph { a [shape=Mrecord] }'));
 const syntax = await pg.render('digraph {\n  a -> b\n  c -> -> d\n}\n');
 out.syntax = await show(syntax);
 const file = download(simple);
@@ -172,7 +172,7 @@ process.exit(0);
 
 	t.Run("Feature not supported yet", func(t *testing.T) {
 		r := out.Record
-		want := []string{"Warning: node a: shape=record is not supported yet, using ellipse"}
+		want := []string{"Warning: node a: shape=Mrecord is not supported yet, using ellipse"}
 		if r.Error != nil || !strings.HasPrefix(r.SVG, "<?xml") || strings.Join(r.Warnings, "\n") != strings.Join(want, "\n") {
 			t.Errorf("error %+v, warnings %q, svg %.40q; want the graph and %q", r.Error, r.Warnings, r.SVG, want)
 		}

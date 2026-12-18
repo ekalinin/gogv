@@ -77,3 +77,42 @@ func TestDefaultNodeLabel(t *testing.T) {
 		t.Errorf("default label of a: %q", got)
 	}
 }
+
+func TestRecordFields(t *testing.T) {
+	for _, tc := range []struct {
+		s    string
+		want []Record
+	}{
+		{`a\|b| c |`, []Record{{Text: `a\|b`}, {Text: "c"}, {Text: " "}}},
+		{` left | { top | bottom } | right `, []Record{
+			{Text: "left"}, {Fields: []Record{{Text: "top"}, {Text: "bottom"}}}, {Text: "right"},
+		}},
+		{`\ \{\<x\>\}\ |a  b|\\|`, []Record{{Text: `\ \{\<x\>\}\ `}, {Text: "a b"}, {Text: `\\`}, {Text: " "}}},
+	} {
+		got, err := ParseRecord(tc.s)
+		if err != nil || !reflect.DeepEqual(got.Fields, tc.want) {
+			t.Errorf("ParseRecord(%q) = %+v, %v, want %+v", tc.s, got, err, tc.want)
+		}
+	}
+	for _, s := range []string{"a|{b", "a}", "{a}b", "a{b}", "<port>a", "{a|<p>b}"} {
+		if _, err := ParseRecord(s); err == nil {
+			t.Errorf("accepted %q", s)
+		}
+	}
+}
+
+func TestRecordEscapes(t *testing.T) {
+	obj := Object{Node: "a|b"}
+	r, err := ParseRecord(`\N|\{\|x\}\ny`)
+	if err != nil || len(r.Fields) != 2 {
+		t.Fatalf("got %+v, %v", r, err)
+	}
+	for i, want := range [][]string{{"a|b"}, {"{|x}", "y"}} {
+		if got := text(Lines(Expand(r.Fields[i].Text, obj))); !reflect.DeepEqual(got, want) {
+			t.Errorf("field %d = %q, want %q", i, got, want)
+		}
+	}
+	if got := text(Lines(Expand(`{a|b}`, obj))); !reflect.DeepEqual(got, []string{"{a|b}"}) {
+		t.Errorf("ordinary label = %q", got)
+	}
+}

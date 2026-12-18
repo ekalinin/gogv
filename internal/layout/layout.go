@@ -26,9 +26,11 @@ type NodeResult struct {
 	Shape string
 	Label Text
 	// LabelText is the label after the escapes that name objects are
-	// replaced, before it is split into lines.
+	// replaced, before it is split into lines. Records keep the source text.
 	LabelText string
-	Color     string
+	// Fields holds the leaves of a record in label order.
+	Fields []RecordField
+	Color  string
 	// ColorSet is set when the color attribute gives the color.
 	ColorSet bool
 	// Style is the supported style of the node as it is written: "solid",
@@ -179,35 +181,20 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 	lh := make([]float64, len(nodes))
 	for i, n := range nodes {
 		index[n] = i
-		shape := nodeShape(nodeValue(g, n, "shape"))
-		obj := label.Object{Graph: g.Name, Node: n.Name}
-		labelText := nodeLabelText(nodeValue(g, n, "label"))
-		text := labelOf(nodeValue(g, n, "label"), graph.LabelDefault, obj, nodeValue(g, n, "fontname"), nodeValue(g, n, "fontcolor"), nodeValue(g, n, "fontsize"))
-		if shape == "point" {
-			text.Lines, text.Table = nil, nil
-		}
-		w, h := nodeSize(shape, text, nodeValue(g, n, "width"), nodeValue(g, n, "height"))
+		node := NodeResult{Node: n, Shape: nodeShape(nodeValue(g, n, "shape"))}
+		node.size(g, p.lr)
 		color := nodeColor(nodeValue(g, n, "color"))
 		style := supported(graph.NodeKind, "style", nodeValue(g, n, "style"), "solid")
-		lt := label.Expand(labelText, obj)
-		if text.Table != nil {
-			// plain writes a table label as it is written.
-			lt = nodeValue(g, n, "label").S
-		}
-		colorSet := color == nodeValue(g, n, "color").S
-		fill := supported(graph.NodeKind, "fillcolor", nodeValue(g, n, "fillcolor"), "")
 		styles := attrs.Styles(style)
-		res.Nodes = append(res.Nodes, NodeResult{
-			Node: n, W: w, H: h, Shape: shape, Label: text, LabelText: lt,
-			Color: color, ColorSet: colorSet,
-			Style:     style,
-			Rounded:   slices.Contains(styles, "rounded") && (shape == "diamond" || shape == "box" || shape == "rect" || shape == "rectangle"),
-			Filled:    slices.Contains(styles, "filled"),
-			FillColor: fill,
-		})
-		lw[i], lh[i] = w, h
+		node.Color, node.ColorSet = color, color == nodeValue(g, n, "color").S
+		node.Style = style
+		node.Rounded = slices.Contains(styles, "rounded") && canRound(node.Shape)
+		node.Filled = slices.Contains(styles, "filled")
+		node.FillColor = supported(graph.NodeKind, "fillcolor", nodeValue(g, n, "fillcolor"), "")
+		res.Nodes = append(res.Nodes, node)
+		lw[i], lh[i] = node.W, node.H
 		if p.lr {
-			lw[i], lh[i] = h, w
+			lw[i], lh[i] = node.H, node.W
 		}
 	}
 

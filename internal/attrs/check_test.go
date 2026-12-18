@@ -55,7 +55,8 @@ func TestSupportedValues(t *testing.T) {
 		{graph.NodeKind, "color", "red", false},
 		{graph.NodeKind, "color", "#00ff0080", false},
 		{graph.NodeKind, "shape", "box", true},
-		{graph.NodeKind, "shape", "record", false},
+		{graph.NodeKind, "shape", "record", true},
+		{graph.NodeKind, "shape", "Mrecord", false},
 		{graph.GraphKind, "rankdir", "LR", true},
 		{graph.GraphKind, "rankdir", "BT", false},
 		{graph.GraphKind, "splines", "polyline", true},
@@ -99,6 +100,7 @@ func TestClusterAttributesGiveNoWarning(t *testing.T) {
 func TestLabelAttributesGiveNoWarning(t *testing.T) {
 	table := `<<TABLE BGCOLOR="#000009" FIXEDSIZE="TRUE" WIDTH="57" HEIGHT="17"><TR><TD></TD></TR></TABLE>>`
 	for _, src := range []string{
+		`digraph { node [shape=record style=rounded]; a; b [label="{a|b|c}"]; c [label="a\|b"] }`,
 		`digraph { a [xlabel="X"]; a -> b [label="L", xlabel="X", headlabel="H", taillabel="T", fontname="Helvetica", fontsize=10, fontcolor="#0000FF", sametail=t] }`,
 		"digraph { a [label=" + table + ", xlabel=" + table + "]; a -> b [label=" + table + ", xlabel=" + table + ", headlabel=" + table + ", taillabel=" + table + "] }",
 		"digraph { subgraph cluster_a { label=" + table + "; a } }",
@@ -120,7 +122,10 @@ func TestNotSupportedYetWarnings(t *testing.T) {
 		src  string
 		want string
 	}{
-		{"digraph { a [shape=record] }", "node a: shape=record is not supported yet, using ellipse"},
+		{`digraph { a [shape=record, label="<p>x|<q>y"] }`, "node a: record ports are not supported yet, using ellipse"},
+		{`digraph { node [shape=record]; a [label="{x|y"] }`, "node a: malformed record labels are not supported yet, using ellipse"},
+		{`digraph { a [shape=record, label=<<TABLE><TR><TD></TD></TR></TABLE>>] }`, "node a: HTML record labels are not supported yet, using ellipse"},
+		{"digraph { a [shape=Mrecord] }", "node a: shape=Mrecord is not supported yet, using ellipse"},
 		{"digraph { subgraph cluster_x { style=filled; a } }", "subgraph cluster_x: style=filled is not supported yet, using solid"},
 		{"digraph { subgraph cluster_x { label=<<b>x</b>>; a } }", "subgraph cluster_x: HTML labels are not supported yet"},
 		{`digraph { subgraph s { pencolor="#ff0000"; subgraph cluster_x { a } } }`, "subgraph cluster_x: pencolor=#ff0000 is not supported yet"},
@@ -154,8 +159,8 @@ func TestNotSupportedYetWarnings(t *testing.T) {
 }
 
 func TestWarningsAreNotRepeated(t *testing.T) {
-	got := check(t, "digraph { node [shape=record]; a; b }")
-	if len(got) != 2 || got[0] != "node a: shape=record is not supported yet, using ellipse" || !strings.HasPrefix(got[1], "node b:") {
+	got := check(t, "digraph { node [shape=Mrecord]; a; b }")
+	if len(got) != 2 || got[0] != "node a: shape=Mrecord is not supported yet, using ellipse" || !strings.HasPrefix(got[1], "node b:") {
 		t.Errorf("warnings %q", got)
 	}
 }
