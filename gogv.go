@@ -36,7 +36,7 @@ type Warning struct {
 	// Object names the graph, subgraph, node or edge, as "node a"; empty
 	// for warnings about the input text.
 	Object string
-	// Feature names what is not supported yet, as "shape=record".
+	// Feature names what is not supported yet, as "shape=Mrecord".
 	Feature string
 	// Default is what is used instead, or "".
 	Default string

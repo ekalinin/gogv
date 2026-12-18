@@ -126,6 +126,7 @@ func TestPNGQuality(t *testing.T) {
 	}
 	graph.WriteString(`tbl [label=<<TABLE><TR><TD WIDTH="12"></TD></TR></TABLE>>]; n0 -> n1 [style=dotted label="dotted"]; n1 -> tbl [penwidth=3 label="wide"] } }`)
 	for _, tc := range []struct{ name, src string }{
+		{"record", filledRecord},
 		{"drawing", graph.String()}, {"Cyrillic", `digraph { a [label="Привет"] }`},
 		{"wide ellipse", `digraph { a [label="` + strings.Repeat("x", 300) + `"] }`},
 		{"bold", `digraph { a [label="AVOW" fontname="Helvetica-Bold"] }`},
@@ -172,5 +173,23 @@ func TestPNGMissingGlyph(t *testing.T) {
 	advance := float64(f.Glyph('I').Advance+f.Glyph('中').Advance) * 32 * pixelsPerPoint / float64(f.Units)
 	if len(spans) != 2 || math.Abs(float64(spans[1][0]-spans[0][0])-advance) > 1 {
 		t.Errorf("ink spans %v, want two glyphs %.2f pixels apart", spans, advance)
+	}
+}
+
+func TestYellowFill(t *testing.T) {
+	const src = `digraph { a [shape=diamond, style="rounded,filled", fillcolor=yellow, label=""] }`
+	for _, tc := range []struct{ got, want string }{
+		{render(t, src, Plain), "diamond black yellow"},
+		{render(t, src, SVG), `fill="yellow"`},
+		{render(t, src, xdotOf("1.7")), "C 7 -#ffff00"},
+		{render(t, src, jsonDraw), `"color": "#ffff00"`},
+	} {
+		if !strings.Contains(tc.got, tc.want) {
+			t.Errorf("missing %q in %s", tc.want, tc.got)
+		}
+	}
+	im := renderPNG(t, src)
+	if got := color.NRGBAModel.Convert(im.At(im.Bounds().Dx()/2, im.Bounds().Dy()/2)); got != (color.NRGBA{255, 255, 0, 255}) {
+		t.Errorf("yellow center = %v", got)
 	}
 }

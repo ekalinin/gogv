@@ -51,10 +51,12 @@ func TestSupportedValues(t *testing.T) {
 	}{
 		{graph.NodeKind, "color", "#00FF00", true},
 		{graph.NodeKind, "color", "#00ff00", true},
+		{graph.NodeKind, "fillcolor", "yellow", true},
 		{graph.NodeKind, "color", "red", false},
 		{graph.NodeKind, "color", "#00ff0080", false},
 		{graph.NodeKind, "shape", "box", true},
-		{graph.NodeKind, "shape", "record", false},
+		{graph.NodeKind, "shape", "record", true},
+		{graph.NodeKind, "shape", "Mrecord", false},
 		{graph.GraphKind, "rankdir", "LR", true},
 		{graph.GraphKind, "rankdir", "BT", false},
 		{graph.GraphKind, "splines", "polyline", true},
@@ -75,7 +77,7 @@ func TestSupportedValues(t *testing.T) {
 func TestSupportedAttributesGiveNoWarning(t *testing.T) {
 	src := `digraph { rankdir=LR; nodesep=1; ranksep=0.4; splines=polyline; remincross=true; searchsize=500;
 		label="title"; fontname="Courier"; fontsize=12; fontcolor="#123456";
-		a [shape=diamond, color="#00FF00", width=1, height=2, label="x\ny", fontname="Helvetica", fontsize=10, fontcolor="#000000"];
+		a [shape=diamond, style="rounded,filled", fillcolor=yellow, color="#00FF00", width=1, height=2, label="x\ny", fontname="Helvetica", fontsize=10, fontcolor="#000000"];
 		r [shape=rect, style=rounded]; s [style=solid];
 		a -> b [arrowhead=empty, arrowtail=none, dir=both, arrowsize=2, minlen=2, color="#ff0000", style=invis, constraint=false] }`
 	if w := check(t, src); len(w) != 0 {
@@ -98,6 +100,7 @@ func TestClusterAttributesGiveNoWarning(t *testing.T) {
 func TestLabelAttributesGiveNoWarning(t *testing.T) {
 	table := `<<TABLE BGCOLOR="#000009" FIXEDSIZE="TRUE" WIDTH="57" HEIGHT="17"><TR><TD></TD></TR></TABLE>>`
 	for _, src := range []string{
+		`digraph { node [shape=record style=rounded]; a; b [label="{a|b|c}"]; c [label="a\|b"] }`,
 		`digraph { a [xlabel="X"]; a -> b [label="L", xlabel="X", headlabel="H", taillabel="T", fontname="Helvetica", fontsize=10, fontcolor="#0000FF", sametail=t] }`,
 		"digraph { a [label=" + table + ", xlabel=" + table + "]; a -> b [label=" + table + ", xlabel=" + table + ", headlabel=" + table + ", taillabel=" + table + "] }",
 		"digraph { subgraph cluster_a { label=" + table + "; a } }",
@@ -119,7 +122,10 @@ func TestNotSupportedYetWarnings(t *testing.T) {
 		src  string
 		want string
 	}{
-		{"digraph { a [shape=record] }", "node a: shape=record is not supported yet, using ellipse"},
+		{`digraph { a [shape=record, label="<p>x|<q>y"] }`, "node a: record ports are not supported yet, using ellipse"},
+		{`digraph { node [shape=record]; a [label="{x|y"] }`, "node a: malformed record labels are not supported yet, using ellipse"},
+		{`digraph { a [shape=record, label=<<TABLE><TR><TD></TD></TR></TABLE>>] }`, "node a: HTML record labels are not supported yet, using ellipse"},
+		{"digraph { a [shape=Mrecord] }", "node a: shape=Mrecord is not supported yet, using ellipse"},
 		{"digraph { subgraph cluster_x { style=filled; a } }", "subgraph cluster_x: style=filled is not supported yet, using solid"},
 		{"digraph { subgraph cluster_x { label=<<b>x</b>>; a } }", "subgraph cluster_x: HTML labels are not supported yet"},
 		{`digraph { subgraph s { pencolor="#ff0000"; subgraph cluster_x { a } } }`, "subgraph cluster_x: pencolor=#ff0000 is not supported yet"},
@@ -141,8 +147,8 @@ func TestNotSupportedYetWarnings(t *testing.T) {
 		{`digraph { a [style="filled,dashed"] }`, "node a: style=filled,dashed is not supported yet, using solid"},
 		{"digraph { a -> b [weight=1.5] }", "edge a->b: weight=1.5 is not supported yet"},
 		{"digraph { a -> b [penwidth=-1] }", "edge a->b: penwidth=-1 is not supported yet"},
-		{"digraph { a [shape=diamond, style=\"filled,rounded\"] }", "node a: style=rounded with shape=diamond is not supported yet, using solid"},
-		{"digraph { a [shape=diamond, style=rounded] }", "node a: style=rounded with shape=diamond is not supported yet, using solid"},
+		{"digraph { a [shape=hexagon, style=\"filled,rounded\"] }", "node a: style=rounded with shape=hexagon is not supported yet, using solid"},
+		{"digraph { a [shape=octagon, style=rounded] }", "node a: style=rounded with shape=octagon is not supported yet, using solid"},
 	}
 	for _, tt := range tests {
 		got := check(t, tt.src)
@@ -153,8 +159,8 @@ func TestNotSupportedYetWarnings(t *testing.T) {
 }
 
 func TestWarningsAreNotRepeated(t *testing.T) {
-	got := check(t, "digraph { node [shape=record]; a; b }")
-	if len(got) != 2 || got[0] != "node a: shape=record is not supported yet, using ellipse" || !strings.HasPrefix(got[1], "node b:") {
+	got := check(t, "digraph { node [shape=Mrecord]; a; b }")
+	if len(got) != 2 || got[0] != "node a: shape=Mrecord is not supported yet, using ellipse" || !strings.HasPrefix(got[1], "node b:") {
 		t.Errorf("warnings %q", got)
 	}
 }

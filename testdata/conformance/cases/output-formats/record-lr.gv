@@ -1,0 +1,1 @@
+digraph { rankdir=LR; a [shape=record, label="{ a | b | c }"] }

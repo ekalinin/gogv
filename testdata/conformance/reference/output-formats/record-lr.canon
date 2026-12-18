@@ -1,0 +1,6 @@
+digraph {
+	graph [rankdir=LR];
+	node [label="\N"];
+	a	[label="{ a | b | c }",
+		shape=record];
+}

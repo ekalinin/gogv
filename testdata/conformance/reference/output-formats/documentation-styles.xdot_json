@@ -1,0 +1,42 @@
+{
+  "name": "foo",
+  "directed": true,
+  "strict": false,
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "node1",
+      "label": "\\N",
+      "shape": "box",
+      "style": "rounded"
+    },
+    {
+      "_gvid": 1,
+      "name": "node2",
+      "fillcolor": "yellow",
+      "label": "\\N",
+      "shape": "diamond",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 2,
+      "name": "node3",
+      "label": "{ a | b | c }",
+      "shape": "record",
+      "style": "rounded"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2
+    }
+  ]
+}

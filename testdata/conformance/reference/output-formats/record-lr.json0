@@ -1,0 +1,20 @@
+{
+  "name": "%1",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,67.428,37",
+  "rankdir": "LR",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "height": "0.51389",
+      "label": "{ a | b | c }",
+      "pos": "33.714,18.5",
+      "rects": "0,0.7,22.214,36.5 22.214,0.7,45.214,36.5 45.214,0.7,67.428,36.5",
+      "shape": "record",
+      "width": "0.9365"
+    }
+  ]
+}

@@ -33,6 +33,9 @@ func PolygonVertices(shape string, w, h float64) []Point {
 	switch shape {
 	case "box", "rect", "rectangle", "plaintext":
 		return []Point{{hw, hh}, {-hw, hh}, {-hw, -hh}, {hw, -hh}}
+	case "record":
+		hh = half(h - 1)
+		return []Point{{-hw, -hh}, {-hw, hh}, {hw, hh}, {hw, -hh}}
 	case "box3d":
 		// A box whose upper left and lower right corners are cut by its
 		// depth.
@@ -68,29 +71,32 @@ func Box3DLines(w, h float64) [3][2]Point {
 // third of its smaller side, at most 12 points.
 func CornerRadius(w, h float64) float64 { return min(12, min(w, h)/3) }
 
-// RoundedOutline returns the outline of a rounded rectangle relative to its
-// center, y growing upward, as a piecewise cubic Bezier curve: from the right
-// end of the top side, counterclockwise, with straight sides as degenerate
-// segments and each corner as one segment whose control points are half a
-// radius from its ends towards the corner.
-func RoundedOutline(w, h float64) []Point {
-	hw, hh := half(w), half(h)
-	r := CornerRadius(w, h)
-	k := half(r)
-	pts := []Point{{hw - r, hh}}
-	side := func(to Point) {
-		from := pts[len(pts)-1]
-		pts = append(pts, from, to, to)
+// RoundedOutline returns a closed cubic path in the order of the polygon
+// vertices. Each side is a straight cubic. At a corner the controls lie
+// halfway between the ends of the curve and the original vertex.
+func (n *NodeResult) RoundedOutline() []Point {
+	v := PolygonVertices(n.Shape, n.W, n.H)
+	r := CornerRadius(n.W, n.H)
+	if n.Shape == "record" {
+		// A rounded record starts along the bottom rather than the left.
+		v[1], v[3] = v[3], v[1]
+		r = CornerRadius(n.W, n.H-1)
 	}
-	corner := func(c1, c2, to Point) { pts = append(pts, c1, c2, to) }
-	side(Point{-hw + r, hh})
-	corner(Point{-hw + k, hh}, Point{-hw, hh - k}, Point{-hw, hh - r})
-	side(Point{-hw, -hh + r})
-	corner(Point{-hw, -hh + k}, Point{-hw + k, -hh}, Point{-hw + r, -hh})
-	side(Point{hw - r, -hh})
-	corner(Point{hw - k, -hh}, Point{hw, -hh + k}, Point{hw, -hh + r})
-	side(Point{hw, hh - r})
-	corner(Point{hw, hh - k}, Point{hw - k, hh}, Point{hw - r, hh})
+	if n.Shape == "diamond" {
+		r = min(12, dist(v[0], v[1])/3)
+	}
+	pts := make([]Point, 0, 1+6*len(v))
+	for i, a := range v {
+		b := v[(i+1)%len(v)]
+		c := v[(i+2)%len(v)]
+		d := scale(normalize(sub(b, a)), r)
+		start, end := add(a, d), sub(b, d)
+		next := add(b, scale(normalize(sub(c, b)), r))
+		if i == 0 {
+			pts = append(pts, start)
+		}
+		pts = append(pts, start, end, end, lerp(end, b, 0.5), lerp(next, b, 0.5), next)
+	}
 	return pts
 }
 
@@ -116,6 +122,8 @@ func insideShape(n *NodeResult, d Point) bool {
 		r := CornerRadius(n.W, n.H)
 		cx, cy := math.Abs(d.X)-(hw-r), math.Abs(d.Y)-(hh-r)
 		return cx <= 0 || cy <= 0 || float64(cx*cx)+float64(cy*cy) <= float64(r*r)
+	case "record":
+		return math.Abs(d.X) <= hw && math.Abs(d.Y) <= hh
 	case "diamond":
 		return math.Abs(d.X)/hw+math.Abs(d.Y)/hh <= 1
 	}

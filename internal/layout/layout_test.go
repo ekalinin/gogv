@@ -620,14 +620,14 @@ func TestOutlines(t *testing.T) {
 	}
 }
 
-func TestRoundedRectangle(t *testing.T) {
-	n := layoutOf(t, `digraph { a [shape=rect, style=rounded, label="", width=1, height=0.5]; b [shape=diamond, style=rounded] }`)
+func TestRoundedShapes(t *testing.T) {
+	n := layoutOf(t, `digraph { a [shape=rect, style=rounded, label="", width=1, height=0.5]; b [shape=diamond, style=rounded, label="", width=1, height=0.5] }`)
 	a := n["a"]
 	if !a.Rounded || !approx(a.W, 72) || !approx(a.H, 36) || !approx(CornerRadius(a.W, a.H), 12) {
 		t.Errorf("rounded rect: %+v", a)
 	}
-	if n["b"].Rounded {
-		t.Error("a diamond got rounded corners")
+	if b := n["b"]; !b.Rounded || b.W != 72 || b.H != 36 {
+		t.Errorf("rounded diamond: %+v", b)
 	}
 	// Inside the bounding box but outside the rounded corner.
 	if insideShape(&a, Point{35.5, 17.5}) || !insideShape(&a, Point{35.5, 0}) {
