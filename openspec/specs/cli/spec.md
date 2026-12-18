@@ -91,8 +91,8 @@ Warnings SHALL be written to standard error with the prefix `Warning:` and error
 
 #### Scenario: Warning only
 
-- **WHEN** `dot -Tsvg` runs on `digraph { a [shape=record] }`
-- **THEN** a `Warning:` line saying that `shape=record` is not supported yet is written to standard error, the SVG is written to standard output, and the exit status is 0
+- **WHEN** `dot -Tsvg` runs on `digraph { a [shape=Mrecord] }`
+- **THEN** a `Warning:` line saying that `shape=Mrecord` is not supported yet is written to standard error, the SVG is written to standard output, and the exit status is 0
 
 #### Scenario: Syntax error
 

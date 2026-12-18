@@ -47,7 +47,7 @@ Writes laid-out graphs in the reference `dot`'s formats of v1 (`svg`, `svg_inlin
 
 ### Requirement: SVG drawing
 
-Node outlines SHALL be `polygon` elements for polygonal shapes, `ellipse` elements for `ellipse`, `circle` and `point`, and `path` elements of cubic Bezier segments for rounded rectangles. A node with `style=filled` SHALL fill its outline with its `fillcolor`, or else its `color`, or else `lightgrey`, and a filled `plaintext` node SHALL be a filled `polygon` without a stroke; a `box3d` node SHALL be a `polygon` and three `polyline` elements for its depth. Cluster boxes SHALL be `polygon` elements with no fill. Edges SHALL be `path` elements whose `d` attribute is a move followed by cubic Bezier segments (`M x,y C ...`), and arrowheads SHALL be `polygon` elements; an edge with `style=dotted` SHALL have `stroke-dasharray="1,5"` on its curve and not on its arrowheads, and an edge with a `penwidth` other than 1 SHALL have it as the `stroke-width` of its curve and of its arrowheads. Labels SHALL be `text` elements, one per line, with the font family, the font size and the color of the label. The labels of an edge (`label`, `xlabel`, `headlabel`, `taillabel`) SHALL be in the edge's group, after its arrowheads, and the `xlabel` of a node in the node's group, after its label. A table label SHALL be drawn as the reference draws it: a `polygon` over the table filled with its `BGCOLOR` and without a stroke, when it has one, and a `polygon` for the border of the table, when its border is not 0; then, for each cell in order, a filled `polygon` for its `BGCOLOR` and a `polygon` for its border, likewise. Borders SHALL be in the `COLOR` of the cell or the table, or else in the color of the outline of the object that holds the label; a border wider than 1 point SHALL have a `stroke-width` and be drawn half its width inside its box. A color given as `#RRGGBB` SHALL be written in lower case in the `stroke` and `fill` attributes, and the default color SHALL be black.
+Node outlines SHALL be `polygon` elements for polygonal shapes, `ellipse` elements for `ellipse`, `circle` and `point`, and `path` elements of cubic Bezier segments for rounded rectangles, records with rounded outlines and rounded diamonds. A record SHALL draw each field's text separately, with `polyline` elements for its separators. A node with `style=filled` SHALL fill its outline with its `fillcolor`, or else its `color`, or else `lightgrey`, and a filled `plaintext` node SHALL be a filled `polygon` without a stroke; a `box3d` node SHALL be a `polygon` and three `polyline` elements for its depth. Cluster boxes SHALL be `polygon` elements with no fill. Edges SHALL be `path` elements whose `d` attribute is a move followed by cubic Bezier segments (`M x,y C ...`), and arrowheads SHALL be `polygon` elements; an edge with `style=dotted` SHALL have `stroke-dasharray="1,5"` on its curve and not on its arrowheads, and an edge with a `penwidth` other than 1 SHALL have it as the `stroke-width` of its curve and of its arrowheads. Labels SHALL be `text` elements, one per line, with the font family, the font size and the color of the label. The labels of an edge (`label`, `xlabel`, `headlabel`, `taillabel`) SHALL be in the edge's group, after its arrowheads, and the `xlabel` of a node in the node's group, after its label. A table label SHALL be drawn as the reference draws it: a `polygon` over the table filled with its `BGCOLOR` and without a stroke, when it has one, and a `polygon` for the border of the table, when its border is not 0; then, for each cell in order, a filled `polygon` for its `BGCOLOR` and a `polygon` for its border, likewise. Borders SHALL be in the `COLOR` of the cell or the table, or else in the color of the outline of the object that holds the label; a border wider than 1 point SHALL have a `stroke-width` and be drawn half its width inside its box. A color given as `#RRGGBB` SHALL be written in lower case in the `stroke` and `fill` attributes, and the default color SHALL be black.
 
 #### Scenario: Node color
 
@@ -99,9 +99,15 @@ Node outlines SHALL be `polygon` elements for polygonal shapes, `ellipse` elemen
 - **WHEN** an edge has `style=dotted` and another one `penwidth=3`, rendered as `svg`
 - **THEN** the first one's `path` has `stroke-dasharray="1,5"` and its arrowhead has none, and the second one's `path` and arrowhead have `stroke-width="3"`
 
+#### Scenario: Documentation styles in gopuml
+
+- **WHEN** the graph is `digraph foo { node [style=rounded] node1 [shape=box] node2 [fillcolor=yellow, style="rounded,filled", shape=diamond] node3 [shape=record, label="{ a | b | c }"] node1 -> node2 -> node3 }`
+- **THEN** the box and the record have rounded outlines, the diamond is a curved path with `fill="yellow"`, and the record contains three separate texts and two horizontal dividers
+- **AND** both edges meet their nodes as in the reference, and the drawing contains no literal field delimiters
+
 ### Requirement: Plain output
 
-`plain` output SHALL follow the format documented by Graphviz: a `graph` line with the scale and the size, one `node` line per node with its center, size, label, style, shape and colors, one `edge` line per edge with its control points, its label and the label's center when it has a `label`, its style and its color, and a final `stop` line. Sizes and coordinates SHALL be in inches, with `y` growing upward. HTML labels SHALL be written as the reference writes them. A node's style SHALL be written as the reference writes it (`filled`), and its fill color SHALL be its `fillcolor` as written, or else its `color`, or else `lightgrey`; an edge's style SHALL be written likewise (`dotted`).
+`plain` output SHALL follow the format documented by Graphviz: a `graph` line with the scale and the size, one `node` line per node with its center, size, label, style, shape and colors, one `edge` line per edge with its control points, its label and the label's center when it has a `label`, its style and its color, and a final `stop` line. Sizes and coordinates SHALL be in inches, with `y` growing upward. A record SHALL retain its source label, including the field delimiters and escapes. HTML labels SHALL be written as the reference writes them. A node's style SHALL be written as the reference writes it (`filled`), and its fill color SHALL be its `fillcolor` as written, or else its `color`, or else `lightgrey`; an edge's style SHALL be written likewise (`dotted`).
 
 #### Scenario: Plain lines
 
@@ -117,6 +123,11 @@ Node outlines SHALL be `polygon` elements for polygonal shapes, `ellipse` elemen
 
 - **WHEN** `digraph { a [style=filled, fillcolor="#00FF00"]; a -> b [style=dotted] }` is rendered as `plain`
 - **THEN** the line of `a` ends with `filled ellipse black #00FF00`, and the edge line ends with `dotted black`
+
+#### Scenario: Record syntax retained
+
+- **WHEN** a node with `shape=record, label="{ a | b | c }"` is rendered as `plain`
+- **THEN** its node line contains the label `"{ a | b | c }"` and shape `record`
 
 ### Requirement: Canonical output
 
@@ -161,6 +172,7 @@ For the same input and format, the output SHALL be byte-identical across runs, m
 
 - the graph and each drawn cluster: `bb`, the box of the drawing or of the cluster as `"llx,lly,urx,ury"`; with a label, `lp`, the label's center, and `lwidth` and `lheight`, its size in inches
 - each node: `pos`, its center as `"x,y"`, `width` and `height`, its size in inches, and `xlp`, the center of its `xlabel`
+- each record node also has `rects`, a space-separated list of `llx,lly,urx,ury` rectangles in points, one per leaf in label order
 - each edge, invisible ones included: `pos`, the control points of its curve, after `e,x,y`, the tip of the arrowhead at its head, and `s,x,y`, the tip of the one at its tail, when it has them; `lp`, `xlp`, `head_lp` and `tail_lp`, the centers of its `label`, `xlabel`, `headlabel` and `taillabel`
 
 Coordinates SHALL be in points, with `y` growing upward from the bottom left corner of the drawing, and numbers SHALL be written as the reference writes them, with at most five significant digits (`88.651`). An object that gets a layout attribute SHALL be written as `canon` writes an object with attributes; unlike in `canon`, an anonymous subgraph of the graph or of a cluster SHALL be written even when it has nothing of its own, and a subgraph SHALL have the graph attributes of the layout only when they are its own, as the reference writes them. `gv` output SHALL be the same as `dot` output.
@@ -180,6 +192,11 @@ Coordinates SHALL be in points, with `y` growing upward from the bottom left cor
 - **WHEN** a graph is rendered as `dot` and as `gv`
 - **THEN** the two outputs are byte-identical
 
+#### Scenario: Three field rectangles
+
+- **WHEN** `digraph { a [shape=record, label="{ a | b | c }"] }` is rendered as `dot`
+- **THEN** the field rectangles run from top to bottom as `0,50.1,54,74.9 0,25.3,54,50.1 0,0.5,54,25.3`
+
 ### Requirement: xdot output
 
 `xdot`, `xdot1.2` and `xdot1.4` output SHALL be the `dot` output with the graph attribute `xdotversion` set to `1.7`, `1.2` and `1.4`, and with the drawing of each object as the drawing operations of the xdot format of the Graphviz documentation, in the attributes that the reference uses:
@@ -188,7 +205,7 @@ Coordinates SHALL be in points, with `y` growing upward from the bottom left cor
 - `_ldraw_`: the label of the graph or of a cluster; the label and the `xlabel` of a node; the `label` and the `xlabel` of an edge
 - `_hdraw_` and `_tdraw_`: the arrowheads at the head and at the tail of an edge; `_hldraw_` and `_tldraw_`: its `headlabel` and `taillabel`
 
-The operations SHALL be those that draw what `svg` draws, in the same order: pen and fill colors (`c`, `C`), styles (`S`), polygons (`p`, `P`), ellipses (`e`, `E`), Bezier curves (`B`), fonts (`F`) and texts (`T`), with colors in lower case, numbers with at most two decimals and the backslashes of texts doubled, as the reference writes them; a border wider than 1 point SHALL set its pen width (`S 15 -setlinewidth(2)`) when it changes, and an object that sets `style=solid` SHALL start its outline with `S 5 -solid`. A filled outline SHALL set its fill color (`C`) and use the filled operation (`P`, `E`), with `lightgrey` written `#d3d3d3`; the depth of a `box3d` node SHALL be three polylines (`L`); an edge with `style=dotted` SHALL start its curve with `S 6 -dotted`, and an edge with a `penwidth` other than 1 SHALL start its curve and its arrowheads with `S 15 -setlinewidth(N)`. An invisible object SHALL have no drawing operations. For the formats of v1, the three versions SHALL differ only in `xdotversion`.
+The operations SHALL be those that draw what `svg` draws, in the same order: pen and fill colors (`c`, `C`), styles (`S`), polygons (`p`, `P`), ellipses (`e`, `E`), Bezier curves (`B`, `b`), fonts (`F`) and texts (`T`), with colors in lower case, numbers with at most two decimals and the backslashes of texts doubled, as the reference writes them; a border wider than 1 point SHALL set its pen width (`S 15 -setlinewidth(2)`) when it changes, and an object that sets `style=solid` SHALL start its outline with `S 5 -solid`. A filled outline SHALL set its fill color (`C`) and use the filled operation (`P`, `E`, `b`), with `lightgrey` written `#d3d3d3` and `yellow` written `#ffff00`; the depth of a `box3d` node SHALL be three polylines (`L`); an edge with `style=dotted` SHALL start its curve with `S 6 -dotted`, and an edge with a `penwidth` other than 1 SHALL start its curve and its arrowheads with `S 15 -setlinewidth(N)`. An invisible object SHALL have no drawing operations. For the formats of v1, the three versions SHALL differ only in `xdotversion`.
 
 #### Scenario: Node in xdot
 
@@ -219,6 +236,11 @@ The operations SHALL be those that draw what `svg` draws, in the same order: pen
 
 - **WHEN** an edge has `style=dotted` and another one `penwidth=3`, rendered as `xdot`
 - **THEN** the first one's `_draw_` starts with `S 6 -dotted` and its `_hdraw_` with `S 5 -solid`, and the second one's `_draw_` and `_hdraw_` start with `S 15 -setlinewidth(3)`
+
+#### Scenario: Record and diamond drawing operations
+
+- **WHEN** the documentation styles graph is rendered as `xdot`
+- **THEN** the diamond uses fill color `#ffff00` and a filled Bezier path, and the record has two `L` separators in `_draw_` and three `T` operations in `_ldraw_`
 
 ### Requirement: JSON output
 
@@ -311,6 +333,11 @@ For an input with several graphs, the output SHALL be the JSON document of each 
 
 - **WHEN** `digraph { a -> b [style=dotted] }` is rendered as `png`
 - **THEN** the pixels along the curve of the edge alternate between drawn and not drawn, and those of its arrowhead are drawn without gaps
+
+#### Scenario: Yellow interior
+
+- **WHEN** a node with `shape=diamond, style="rounded,filled", fillcolor=yellow, label=""` is rendered as `png`
+- **THEN** its center pixel is opaque RGB (255, 255, 0) and the figure follows the rounded SVG path
 
 ### Requirement: Text in PNG
 
