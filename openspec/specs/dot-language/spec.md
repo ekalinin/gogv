@@ -115,12 +115,12 @@ The system SHALL act on the following attributes and values:
 - graphs: `nodesep`, `ranksep`, `rankdir` (`TB`, `LR`), `splines` (`spline`, `polyline`), `remincross`, `searchsize`
 - clusters: `style` (`solid`), `color`
 - subgraphs: `rank` (`same`, `min`, `max`, `source`, `sink`)
-- nodes: `label`, `xlabel`, `fontname`, `fontsize`, `fontcolor`, `shape` (`rect` and its synonyms `box` and `rectangle`, `box3d`, `plaintext`, `point`, `ellipse` and its synonym `oval`, `circle`, `diamond`, `hexagon`, `octagon`), `width`, `height`, `color`, `fillcolor`, `style` (`solid`, `filled`, and `rounded` except on `diamond`, `hexagon` and `octagon`), `tooltip`, `id`
+- nodes: `label`, `xlabel`, `fontname`, `fontsize`, `fontcolor`, `shape` (`rect` and its synonyms `box` and `rectangle`, `box3d`, `plaintext`, `point`, `ellipse` and its synonym `oval`, `circle`, `diamond`, `hexagon`, `octagon`, `record`), `width`, `height`, `color`, `fillcolor`, `style` (`solid`, `filled`, and `rounded` except on `hexagon` and `octagon`), `tooltip`, `id`
 - edges: `label`, `xlabel`, `headlabel`, `taillabel`, `fontname`, `fontsize`, `fontcolor`, `sametail`, `tailport` and `headport` (the `PORT` of a table cell of the node), `minlen`, `color`, `style` (`solid`, `invis`, `dotted`), `penwidth` (a number of points, at least 0), `weight` (a whole number, at least 0), `constraint`, `arrowhead` and `arrowtail` (`none`, `empty`, `normal`), `dir` (`forward`, `back`, `both`, `none`), `arrowsize`, `tooltip`, `labeltooltip`
 
 `style` SHALL also be accepted as a comma-separated list of the values above, such as `filled,rounded`; a list with a value that is not supported is not supported.
 
-Colors SHALL be accepted in the form `#rrggbb`, in either letter case.
+DOT color attributes SHALL accept `#rrggbb` in either letter case and the name `yellow` for `#ffff00`.
 
 #### Scenario: Supported attributes give no warning
 
@@ -157,6 +157,11 @@ Colors SHALL be accepted in the form `#rrggbb`, in either letter case.
 - **WHEN** a node `a` has `style="filled,dashed"`
 - **THEN** the system warns that `style=filled,dashed` of node `a` is not supported yet and draws `a` with `style=solid`
 
+#### Scenario: Inherited style and a local style list
+
+- **WHEN** the input is `digraph { node [style=rounded]; a [shape=record, label="{ a | b | c }"]; b [shape=diamond, style="rounded,filled", fillcolor=yellow] }`
+- **THEN** both nodes have rounded outlines, the diamond is filled yellow and neither node gives a warning
+
 ### Requirement: Graphviz features that are not supported yet
 
 For a feature that Graphviz documents but this system does not support yet, the system SHALL emit a warning and continue as if the feature were absent, using the documented default:
@@ -166,15 +171,16 @@ For a feature that Graphviz documents but this system does not support yet, the 
 - a port on a loop: the loop is drawn on the node itself
 - an HTML label that is not a table label, or an HTML label of the root graph: the object takes its default label
 - an undirected graph: its edges take the documented default `dir=none`
-- `style=rounded` on a `diamond`, `hexagon` or `octagon` node: the node is drawn without rounded corners
+- `style=rounded` on a `hexagon` or `octagon` node: the node is drawn without rounded corners
+- a record with a port declaration, an HTML label or malformed field groups: the node uses the ellipse fallback for an unsupported shape
 - a `fontname` for which the reference has metrics that this system does not have yet (`DejaVu Sans`, `Verdana`, `Georgia`, `Consolas`, `Calibri`, `Trebuchet MS`, `Open Sans`, compared without regard to case): the text takes the Times metrics
 
 The warning SHALL start with `Warning:`, SHALL name the object and the feature, SHALL say `not supported yet`, and SHALL name the default used when there is one. Attributes that Graphviz does not document SHALL be kept without a warning, as Graphviz keeps them.
 
 #### Scenario: Unsupported shape
 
-- **WHEN** a node `a` has `shape=record`
-- **THEN** the system warns that `shape=record` of node `a` is not supported yet and draws `a` as an `ellipse`
+- **WHEN** a node `a` has `shape=Mrecord`
+- **THEN** the system warns that `shape=Mrecord` of node `a` is not supported yet and draws `a` as an `ellipse`
 
 #### Scenario: Cluster before its slice
 
@@ -210,6 +216,16 @@ The warning SHALL start with `Warning:`, SHALL name the object and the feature, 
 
 - **WHEN** a node `a` has `shape=plaintext, label=<<TABLE><TR><TD PORT="p"></TD></TR></TABLE>>` and an edge is written `a:p -> a`
 - **THEN** the system warns that `tailport=p` of edge `a->a` is not supported yet, and draws the loop on `a`
+
+#### Scenario: A record with port declarations
+
+- **WHEN** `a` has `shape=record, label="<left>x|<right>y"`
+- **THEN** the system warns about the unsupported record ports and draws the node as an ellipse
+
+#### Scenario: Other rounded polygons
+
+- **WHEN** a node has `shape=hexagon, style=rounded`
+- **THEN** the system warns about the style on that shape and draws straight sides with sharp corners
 
 ### Requirement: Cluster subgraphs
 
@@ -298,3 +314,22 @@ An edge end written `node:port`, or set by the edge's `tailport` or `headport`, 
 
 - **WHEN** a node `a` has `shape=plaintext, label=<<TABLE><TR><TD PORT="n"></TD><TD WIDTH="40"></TD></TR></TABLE>>` and an edge is written `a:n -> b`
 - **THEN** the edge attaches to the cell `n` of `a`, without a warning
+
+### Requirement: Record fields
+
+In a plain-text label of a `record` node, unescaped `|` SHALL separate fields and braces SHALL enclose nested groups. A backslash SHALL quote a literal field delimiter, brace, angle bracket or space. Unescaped spaces around field text SHALL be trimmed. Empty fields SHALL retain their place. Plain-text escapes and substitutions SHALL apply within each field.
+
+#### Scenario: Escaped divider and empty field
+
+- **WHEN** a record label is `"a\|b| c |"`
+- **THEN** its three fields contain `a|b`, `c` and a blank, in that order
+
+#### Scenario: Single default field
+
+- **WHEN** a node `a` has `shape=record` and no explicit label
+- **THEN** its only field displays `a` without a warning
+
+#### Scenario: Ordinary text is unchanged
+
+- **WHEN** a box has `label="{ a | b | c }"`
+- **THEN** the braces and bars remain visible in one label

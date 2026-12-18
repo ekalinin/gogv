@@ -81,8 +81,8 @@ The page SHALL provide a playground: an editor whose DOT source is rendered as S
 
 #### Scenario: Feature not supported yet
 
-- **WHEN** the source is `digraph { a [shape=record] }`
-- **THEN** the playground shows the graph, and the warning that `shape=record` of node `a` is not supported yet
+- **WHEN** the source is `digraph { a [shape=Mrecord] }`
+- **THEN** the playground shows the graph, and the warning that `shape=Mrecord` of node `a` is not supported yet
 
 #### Scenario: Syntax error
 

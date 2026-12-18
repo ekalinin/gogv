@@ -26,8 +26,8 @@ The warnings of the "not supported yet" kind SHALL be returned separately from t
 
 #### Scenario: Unsupported shape
 
-- **WHEN** `digraph { a [shape=record] }` is rendered through the package
-- **THEN** the output is returned with one warning that names node `a` and `shape=record`, and nothing is written to standard error
+- **WHEN** `digraph { a [shape=Mrecord] }` is rendered through the package
+- **THEN** the output is returned with one warning that names node `a` and `shape=Mrecord`, and nothing is written to standard error
 
 ### Requirement: Concurrent use
 
