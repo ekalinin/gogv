@@ -19,6 +19,6 @@
 
 ## 4. Integration
 
-- [ ] 4.1 Run `make build lint test provenance`, `make determinism` and `make perf BASE=main`. Verify native, amd64 and WebAssembly output equality and check the performance comparison.
+- [x] 4.1 Run `make build lint test provenance`, `make determinism` and `make perf BASE=main`. Verify native, amd64 and WebAssembly output equality and check the performance comparison.
 - [x] 4.2 Run `make conformance` with both harvested corpora. Review and commit the full report, requiring the new cases to pass without additional exceptions or looser comparisons.
 - [x] 4.3 In a temporary gopuml checkout, point the Go module at this change, remove only the `dot-diagram/documentation-styles` exception and run `make conformance REQUIRE=all` with the upstream references. Verify that case passes and no new failures appear. Keep downstream edits out of the gogv commit.
