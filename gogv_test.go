@@ -109,6 +109,19 @@ func TestReadmeExample(t *testing.T) {
 	}
 }
 
+func TestDocumentationStyles(t *testing.T) {
+	src, err := os.ReadFile("testdata/conformance/cases/output-formats/documentation-styles.gv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range Formats() {
+		out, warnings, err := Render(t.Context(), string(src), f)
+		if err != nil || len(warnings) != 0 || len(out) == 0 {
+			t.Errorf("%s: %d bytes, warnings %v, error %v", f, len(out), warnings, err)
+		}
+	}
+}
+
 func TestRenderWarnings(t *testing.T) {
 	out, warnings, err := Render(context.Background(), "digraph { a [shape=Mrecord] }", "svg")
 	if err != nil || len(out) == 0 {

@@ -1,0 +1,24 @@
+digraph foo {
+	graph [bb="0,0,97.967,219.4"];
+	node [label="\N",
+		style=rounded
+	];
+	node1	[height=0.5,
+		pos="48.984,201.4",
+		shape=box,
+		width=0.75];
+	node2	[fillcolor=yellow,
+		height=0.5,
+		pos="48.984,129.4",
+		shape=diamond,
+		style="rounded,filled",
+		width=1.3607];
+	node1 -> node2	[pos="e,48.984,147.5 48.984,183.1 48.984,175.81 48.984,167.13 48.984,158.94"];
+	node3	[height=1.0472,
+		label="{ a | b | c }",
+		pos="48.984,37.7",
+		rects="21.984,50.1,75.984,74.9 21.984,25.3,75.984,50.1 21.984,0.5,75.984,25.3",
+		shape=record,
+		width=0.75];
+	node2 -> node3	[pos="e,48.984,75.249 48.984,111.1 48.984,104.03 48.984,95.45 48.984,86.714"];
+}

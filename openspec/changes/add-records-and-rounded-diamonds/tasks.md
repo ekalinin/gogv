@@ -15,10 +15,10 @@
 
 - [x] 3.1 Draw outer borders, field text and separators from the same layout in SVG and xdot. Test the inherited rounded frame, isolated field labels, separator extents, fill and drawing operations. Verify the same geometry in PNG and JSON.
 - [x] 3.2 Preserve record syntax in plain output and emit `rects` in laid-out DOT and JSON. Test field order, bounds and the default label. Verify that canonical and graph-only JSON outputs have no added layout attributes.
-- [ ] 3.3 Add the exact DOT from `dot-diagram/documentation-styles` to `testdata/conformance/cases/output-formats` with small controls. Record expected outputs only with `gogv-reference`. Check all supported formats and require zero warnings for the original input. Review the reference diff for unrelated changes.
+- [x] 3.3 Add the exact DOT from `dot-diagram/documentation-styles` to `testdata/conformance/cases/output-formats` with small controls. Record expected outputs only with `gogv-reference`. Check all supported formats and require zero warnings for the original input. Review the reference diff for unrelated changes.
 
 ## 4. Integration
 
 - [ ] 4.1 Run `make build lint test provenance`, `make determinism` and `make perf BASE=main`. Verify native, amd64 and WebAssembly output equality and check the performance comparison.
-- [ ] 4.2 Run `make conformance` with both harvested corpora. Review and commit the full report, requiring the new cases to pass without additional exceptions or looser comparisons.
-- [ ] 4.3 In a temporary gopuml checkout, point the Go module at this change, remove only the `dot-diagram/documentation-styles` exception and run `make conformance REQUIRE=all` with the upstream references. Verify that case passes and no new failures appear. Keep downstream edits out of the gogv commit.
+- [x] 4.2 Run `make conformance` with both harvested corpora. Review and commit the full report, requiring the new cases to pass without additional exceptions or looser comparisons.
+- [x] 4.3 In a temporary gopuml checkout, point the Go module at this change, remove only the `dot-diagram/documentation-styles` exception and run `make conformance REQUIRE=all` with the upstream references. Verify that case passes and no new failures appear. Keep downstream edits out of the gogv commit.

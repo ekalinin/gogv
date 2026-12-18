@@ -1,0 +1,55 @@
+{
+  "name": "foo",
+  "directed": true,
+  "strict": false,
+  "bb": "0,0,97.967,219.4",
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "node1",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "48.984,201.4",
+      "shape": "box",
+      "style": "rounded",
+      "width": "0.75"
+    },
+    {
+      "_gvid": 1,
+      "name": "node2",
+      "fillcolor": "yellow",
+      "height": "0.5",
+      "label": "\\N",
+      "pos": "48.984,129.4",
+      "shape": "diamond",
+      "style": "rounded,filled",
+      "width": "1.3607"
+    },
+    {
+      "_gvid": 2,
+      "name": "node3",
+      "height": "1.0472",
+      "label": "{ a | b | c }",
+      "pos": "48.984,37.7",
+      "rects": "21.984,50.1,75.984,74.9 21.984,25.3,75.984,50.1 21.984,0.5,75.984,25.3",
+      "shape": "record",
+      "style": "rounded",
+      "width": "0.75"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1,
+      "pos": "e,48.984,147.5 48.984,183.1 48.984,175.81 48.984,167.13 48.984,158.94"
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2,
+      "pos": "e,48.984,75.249 48.984,111.1 48.984,104.03 48.984,95.45 48.984,86.714"
+    }
+  ]
+}

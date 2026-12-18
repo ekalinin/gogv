@@ -1,0 +1,7 @@
+graph 1 1.3607 3.0472
+node node1 0.68033 2.7972 0.75 0.5 node1 rounded box black lightgrey
+node node2 0.68033 1.7972 1.3607 0.5 node2 rounded,filled diamond black yellow
+node node3 0.68033 0.52361 0.75 1.0472 "{ a | b | c }" rounded record black lightgrey
+edge node1 node2 4 0.68033 2.543 0.68033 2.4418 0.68033 2.3212 0.68033 2.2074 solid black
+edge node2 node3 4 0.68033 1.5431 0.68033 1.4448 0.68033 1.3257 0.68033 1.2044 solid black
+stop

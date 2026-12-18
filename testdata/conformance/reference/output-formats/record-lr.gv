@@ -1,0 +1,12 @@
+digraph {
+	graph [bb="0,0,67.428,37",
+		rankdir=LR
+	];
+	node [label="\N"];
+	a	[height=0.51389,
+		label="{ a | b | c }",
+		pos="33.714,18.5",
+		rects="0,0.7,22.214,36.5 22.214,0.7,45.214,36.5 45.214,0.7,67.428,36.5",
+		shape=record,
+		width=0.9365];
+}

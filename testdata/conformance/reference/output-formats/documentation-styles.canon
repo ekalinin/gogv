@@ -1,0 +1,13 @@
+digraph foo {
+	node [label="\N",
+		style=rounded
+	];
+	node1	[shape=box];
+	node2	[fillcolor=yellow,
+		shape=diamond,
+		style="rounded,filled"];
+	node1 -> node2;
+	node3	[label="{ a | b | c }",
+		shape=record];
+	node2 -> node3;
+}
