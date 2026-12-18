@@ -147,7 +147,7 @@ func IsSupported(k graph.Kind, name, value string) bool {
 	case !ok:
 		return false
 	case s.color:
-		return hexColor.MatchString(value)
+		return value == "yellow" || hexColor.MatchString(value)
 	case s.list:
 		for _, v := range Styles(value) {
 			if !slices.Contains(s.values, v) {

@@ -266,3 +266,18 @@ func TestSVGPprofStructure(t *testing.T) {
 		t.Errorf("edge groups in edge order: %s", got)
 	}
 }
+
+func TestRoundedDiamonds(t *testing.T) {
+	for _, tc := range []struct{ attrs, path, op string }{
+		{`width=1 height=0.5 style="rounded,filled"`, "M25.27,-30.63C25.27,-30.63 10.73,-23.37 10.73,-23.37 5.37,-20.68 5.37,-15.32 10.73,-12.63", "b 25 "},
+		{`width=0.25 height=0.25 style=rounded`, "M6,-15C6,-15 3,-12 3,-12 1.5,-10.5 1.5,-7.5 3,-6", "B 25 "},
+	} {
+		src := `digraph { a [shape=diamond label="" ` + tc.attrs + `] }`
+		if svg := render(t, src, SVG); !strings.Contains(svg, tc.path) {
+			t.Errorf("rounded outline missing in %s", svg)
+		}
+		if xd := render(t, src, xdotOf("1.7")); !strings.Contains(xd, tc.op) {
+			t.Errorf("missing %q in %s", tc.op, xd)
+		}
+	}
+}

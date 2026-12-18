@@ -174,13 +174,13 @@ func writeNode(b *bytes.Buffer, n *layout.NodeResult, id int, g *graph.Graph) {
 			fmt.Fprintf(b, "<polyline fill=\"none\" stroke=\"%s\" points=\"%s,%s %s,%s\"/>\n", color,
 				svgNumber(n.X+l[0].X), y(n.Y+l[0].Y), svgNumber(n.X+l[1].X), y(n.Y+l[1].Y))
 		}
-	case "box", "rect", "rectangle":
+	case "box", "rect", "rectangle", "diamond":
 		if !n.Rounded {
 			writePolygon(b, n, color, fill)
 			break
 		}
 		var d strings.Builder
-		for i, p := range layout.RoundedOutline(n.W, n.H) {
+		for i, p := range n.RoundedOutline() {
 			switch i {
 			case 0:
 				d.WriteString("M")

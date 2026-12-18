@@ -34,7 +34,7 @@ type NodeResult struct {
 	// Style is the supported style of the node as it is written: "solid",
 	// or a list of "solid", "filled" and "rounded".
 	Style string
-	// Rounded is set for a rectangle with rounded corners.
+	// Rounded is set for nodes drawn with rounded corners.
 	Rounded bool
 	// Filled is set for a node with style=filled. FillColor is its
 	// fillcolor, or "" when it has none.
@@ -201,7 +201,7 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 			Node: n, W: w, H: h, Shape: shape, Label: text, LabelText: lt,
 			Color: color, ColorSet: colorSet,
 			Style:     style,
-			Rounded:   isRectangular(shape) && shape != "plaintext" && shape != "box3d" && slices.Contains(styles, "rounded"),
+			Rounded:   slices.Contains(styles, "rounded") && (shape == "diamond" || shape == "box" || shape == "rect" || shape == "rectangle"),
 			Filled:    slices.Contains(styles, "filled"),
 			FillColor: fill,
 		})

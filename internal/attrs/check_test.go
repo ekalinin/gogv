@@ -51,6 +51,7 @@ func TestSupportedValues(t *testing.T) {
 	}{
 		{graph.NodeKind, "color", "#00FF00", true},
 		{graph.NodeKind, "color", "#00ff00", true},
+		{graph.NodeKind, "fillcolor", "yellow", true},
 		{graph.NodeKind, "color", "red", false},
 		{graph.NodeKind, "color", "#00ff0080", false},
 		{graph.NodeKind, "shape", "box", true},
@@ -75,7 +76,7 @@ func TestSupportedValues(t *testing.T) {
 func TestSupportedAttributesGiveNoWarning(t *testing.T) {
 	src := `digraph { rankdir=LR; nodesep=1; ranksep=0.4; splines=polyline; remincross=true; searchsize=500;
 		label="title"; fontname="Courier"; fontsize=12; fontcolor="#123456";
-		a [shape=diamond, color="#00FF00", width=1, height=2, label="x\ny", fontname="Helvetica", fontsize=10, fontcolor="#000000"];
+		a [shape=diamond, style="rounded,filled", fillcolor=yellow, color="#00FF00", width=1, height=2, label="x\ny", fontname="Helvetica", fontsize=10, fontcolor="#000000"];
 		r [shape=rect, style=rounded]; s [style=solid];
 		a -> b [arrowhead=empty, arrowtail=none, dir=both, arrowsize=2, minlen=2, color="#ff0000", style=invis, constraint=false] }`
 	if w := check(t, src); len(w) != 0 {
@@ -141,8 +142,8 @@ func TestNotSupportedYetWarnings(t *testing.T) {
 		{`digraph { a [style="filled,dashed"] }`, "node a: style=filled,dashed is not supported yet, using solid"},
 		{"digraph { a -> b [weight=1.5] }", "edge a->b: weight=1.5 is not supported yet"},
 		{"digraph { a -> b [penwidth=-1] }", "edge a->b: penwidth=-1 is not supported yet"},
-		{"digraph { a [shape=diamond, style=\"filled,rounded\"] }", "node a: style=rounded with shape=diamond is not supported yet, using solid"},
-		{"digraph { a [shape=diamond, style=rounded] }", "node a: style=rounded with shape=diamond is not supported yet, using solid"},
+		{"digraph { a [shape=hexagon, style=\"filled,rounded\"] }", "node a: style=rounded with shape=hexagon is not supported yet, using solid"},
+		{"digraph { a [shape=octagon, style=rounded] }", "node a: style=rounded with shape=octagon is not supported yet, using solid"},
 	}
 	for _, tt := range tests {
 		got := check(t, tt.src)

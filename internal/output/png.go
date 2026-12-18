@@ -278,6 +278,8 @@ func pngColor(s string) (color.NRGBA, error) {
 		return color.NRGBA{A: 255}, nil
 	case "white":
 		return color.NRGBA{255, 255, 255, 255}, nil
+	case "yellow":
+		return color.NRGBA{255, 255, 0, 255}, nil
 	case "lightgrey":
 		return color.NRGBA{211, 211, 211, 255}, nil
 	}

@@ -2,8 +2,8 @@
 
 ## 1. Named yellow and rounded diamonds
 
-- [ ] 1.1 Accept `yellow` in DOT color attributes and map it in xdot and PNG. Test the plain and SVG color name, xdot and JSON drawing color, opaque yellow center pixel and an unsupported color. Update the README color lists.
-- [ ] 1.2 Implement the rounded diamond outline for SVG and xdot. Compare a 72 by 36 point control and a smaller diamond with the pinned reference, including the filled and unfilled paths. Test that sharp diamonds, rounded boxes and warnings on hexagons and octagons are preserved. Document the supported shapes.
+- [x] 1.1 Accept `yellow` in DOT color attributes and map it in xdot and PNG. Test the plain and SVG color name, xdot and JSON drawing color, opaque yellow center pixel and an unsupported color. Update the README color lists.
+- [x] 1.2 Implement the rounded diamond outline for SVG and xdot. Compare a 72 by 36 point control and a smaller diamond with the pinned reference, including the filled and unfilled paths. Test that sharp diamonds, rounded boxes and warnings on hexagons and octagons are preserved. Document the supported shapes.
 
 ## 2. Record parsing and layout
 

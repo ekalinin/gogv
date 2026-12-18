@@ -54,6 +54,8 @@ func xdotColor(c string) string {
 	switch c {
 	case "", "black":
 		return "#000000"
+	case "yellow":
+		return "#ffff00"
 	case "lightgrey":
 		return "#d3d3d3"
 	}
@@ -226,7 +228,7 @@ func setDrawAttrs(res *layout.Result, version string) {
 			d.pen(n.Color)
 			if n.Rounded {
 				var pts []layout.Point
-				for _, p := range layout.RoundedOutline(n.W, n.H) {
+				for _, p := range n.RoundedOutline() {
 					pts = append(pts, layout.Point{X: n.X + p.X, Y: n.Y + p.Y})
 				}
 				d.points(filled("B"), pts)

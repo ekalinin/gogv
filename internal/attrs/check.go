@@ -115,10 +115,9 @@ func Check(g *graph.Graph) []Warning {
 		for _, s := range root.Symbols(graph.NodeKind) {
 			c.value(graph.NodeKind, NodeName(n), s.Name, n.AttrAt(s))
 		}
-		// Rounded corners are drawn on rectangles only.
 		style, _ := n.Attr(root, "style")
 		shape, _ := n.Attr(root, "shape")
-		if slices.Contains(Styles(style.S), "rounded") && (shape.S == "diamond" || shape.S == "hexagon" || shape.S == "octagon") {
+		if slices.Contains(Styles(style.S), "rounded") && (shape.S == "hexagon" || shape.S == "octagon") {
 			c.add(Warning{Object: NodeName(n), Feature: "style=rounded with shape=" + shape.S, Default: "solid"})
 		}
 	}

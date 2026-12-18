@@ -46,9 +46,10 @@ gogv supports:
   than table labels:
   shapes `rect`, `box`, `rectangle`, `box3d`, `plaintext`, `point`,
   `ellipse`, `oval`, `circle`, `diamond`, `hexagon`, `octagon`,
-  `style=filled`, and `style=rounded` on `rect`, and lists of styles such as
+  `style=filled`, `style=rounded` on rectangles and diamonds, and lists such as
   `filled,rounded`; plain-text labels; `width`, `height`, `fontname`,
-  `fontsize`, and `color`, `fillcolor` and `fontcolor` written `#rrggbb`;
+  `fontsize`, and `color`, `fillcolor` and `fontcolor` written `#rrggbb` or
+  `yellow`;
   `tooltip` and `id` on nodes; `minlen`, `weight`, `penwidth`,
   `constraint`, `style=invis`, `style=dotted`, `arrowhead` and `arrowtail`
   (`normal`, `empty`, `none`), `dir`, `arrowsize`, `tooltip` and
@@ -74,7 +75,7 @@ gogv supports:
 
 Not supported yet, among others:
 
-- color names such as `red` (colors are written `#rrggbb`), `bgcolor`,
+- color names other than `yellow`, such as `red`, `bgcolor`,
   `penwidth` on nodes and clusters
 - styles other than `solid`, `filled` and `rounded` on nodes and `invis` and
   `dotted` on edges, such as `dashed` and `bold`; `peripheries`
