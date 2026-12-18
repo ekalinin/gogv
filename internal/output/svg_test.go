@@ -281,3 +281,36 @@ func TestRoundedDiamonds(t *testing.T) {
 		}
 	}
 }
+
+const filledRecord = `digraph { node [style="rounded,filled", color="#125478", fillcolor=yellow]; a [shape=record, label="{ a | b | c }"] }`
+
+func TestRecordDrawing(t *testing.T) {
+	svg := render(t, filledRecord, SVG)
+	if strings.Count(svg, "<text ") != 3 || strings.Count(svg, "<polyline ") != 2 {
+		t.Fatalf("record fields and lines:\n%s", svg)
+	}
+	rest := svg
+	for _, want := range []string{
+		`<path fill="yellow" stroke="#125478" d="M12,-0.5C`,
+		`x="27" y="-58.3"`, `>a</text>`,
+		`<polyline fill="none" stroke="#125478" points="0,-50.1 54,-50.1"/>`,
+		`x="27" y="-33.5"`, `>b</text>`,
+		`<polyline fill="none" stroke="#125478" points="0,-25.3 54,-25.3"/>`,
+		`x="27" y="-8.7"`, `>c</text>`,
+	} {
+		var ok bool
+		_, rest, ok = strings.Cut(rest, want)
+		if !ok {
+			t.Fatalf("missing or out of order %q in\n%s", want, svg)
+		}
+	}
+	for _, tc := range []struct{ src, want string }{
+		{`digraph { "a|b" [shape=record] }`, `>a|b</text>`},
+		{`digraph { a [shape=record,label="a\|b| c |"] }`, `>a|b</text>`},
+		{`digraph { a [shape=box,label="{ a | b | c }"] }`, `>{ a | b | c }</text>`},
+	} {
+		if got := render(t, tc.src, SVG); !strings.Contains(got, tc.want) {
+			t.Errorf("missing %q in %s", tc.want, got)
+		}
+	}
+}

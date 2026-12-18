@@ -89,3 +89,30 @@ func TestDotKeepsAnonymousSubgraphs(t *testing.T) {
 		t.Errorf("canon writes anonymous subgraphs:\n%s", canon)
 	}
 }
+
+func TestRecordAttributes(t *testing.T) {
+	for _, tc := range []struct{ src, label, rects string }{
+		{filledRecord, `"{ a | b | c }"`, "0,50.1,54,74.9 0,25.3,54,50.1 0,0.5,54,25.3"},
+		{`digraph { a [shape=record] }`, `"\N"`, "0,0.5,53.214,36.5"},
+		{`digraph { a [shape=record,label="left|{top|bottom}|right"] }`, `"left|{top|bottom}|right"`,
+			"0,0.5,34.655,50.1 34.655,25.3,90.324,50.1 34.655,0.5,90.324,25.3 90.324,0.5,132.77,50.1"},
+	} {
+		if got := render(t, tc.src, Plain); !strings.Contains(got, " "+tc.label+" ") || !strings.Contains(got, " record ") {
+			t.Errorf("plain: %s", got)
+		}
+		if got := render(t, tc.src, Dot); !strings.Contains(got, `rects="`+tc.rects+`"`) {
+			t.Errorf("dot: %s", got)
+		}
+		for _, write := range []func(*layout.Result) []byte{json0, jsonDraw} {
+			v := decode(t, render(t, tc.src, write))
+			if got := v["objects"].([]any)[0].(map[string]any)["rects"]; got != tc.rects {
+				t.Errorf("JSON rects = %v, want %q", got, tc.rects)
+			}
+		}
+		for _, write := range []func(*layout.Result) []byte{graphJSON, func(res *layout.Result) []byte { return Canon(res.Graph) }} {
+			if got := render(t, tc.src, write); strings.Contains(got, "rects") || strings.Contains(got, "pos") {
+				t.Errorf("unexpected layout attributes: %s", got)
+			}
+		}
+	}
+}

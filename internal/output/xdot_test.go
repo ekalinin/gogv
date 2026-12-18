@@ -112,3 +112,26 @@ func TestPlainStyles(t *testing.T) {
 		t.Errorf("styles in plain:\n%s", plain)
 	}
 }
+
+func TestRecordOperations(t *testing.T) {
+	x := strings.ReplaceAll(attrsOf(t, render(t, filledRecord, xdotOf("1.7")), "a"), "\\\n", "")
+	for _, want := range []string{
+		`_draw_="c 7 -#125478 C 7 -#ffff00 b 25 12 0.5`,
+		`c 7 -#125478 L 2 0 50.1 54 50.1 c 7 -#125478 L 2 0 25.3 54 25.3 "`,
+		`T 27 58.3 0 6.21 1 -a `, `T 27 33.5 0 7 1 -b `, `T 27 8.7 0 6.21 1 -c `,
+	} {
+		if !strings.Contains(x, want) {
+			t.Errorf("missing %q in %s", want, x)
+		}
+	}
+	j := render(t, filledRecord, jsonDraw)
+	for _, want := range []string{
+		`"points": [[0.000,50.100],[54.000,50.100]]`,
+		`"points": [[0.000,25.300],[54.000,25.300]]`,
+		`"pt": [27.000,58.300]`, `"pt": [27.000,33.500]`, `"pt": [27.000,8.700]`,
+	} {
+		if !strings.Contains(j, want) {
+			t.Errorf("missing %q in %s", want, j)
+		}
+	}
+}

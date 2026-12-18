@@ -25,6 +25,11 @@ func Dot(res *layout.Result) []byte {
 // set: a graph has them only where they are set, not inherited.
 var laidOutGraphAttr = map[string]bool{"bb": true, "lheight": true, "lp": true, "lwidth": true, "_draw_": true, "_ldraw_": true, "xdotversion": true}
 
+// nodePoint translates a point relative to a node center into graph coordinates.
+func nodePoint(n *layout.NodeResult, p layout.Point) layout.Point {
+	return layout.Point{X: n.X + p.X, Y: n.Y + p.Y}
+}
+
 // layoutPoint writes a point as "x,y", with the numbers of plain output, as
 // the reference writes them in its attributes.
 func layoutPoint(p layout.Point) string { return plainNumber(p.X) + "," + plainNumber(p.Y) }
@@ -65,6 +70,14 @@ func setLayoutAttrs(res *layout.Result) {
 	for _, n := range res.Nodes {
 		g.SetNodeAttr(n.Node, "height", inches(n.H))
 		g.SetNodeAttr(n.Node, "pos", graph.Str(layoutPoint(layout.Point{X: n.X, Y: n.Y})))
+		if len(n.Fields) != 0 {
+			var rects []string
+			for i := range n.Fields {
+				f := &n.Fields[i]
+				rects = append(rects, layoutPoint(nodePoint(&n, f.LowerLeft))+","+layoutPoint(nodePoint(&n, f.UpperRight)))
+			}
+			g.SetNodeAttr(n.Node, "rects", graph.Str(strings.Join(rects, " ")))
+		}
 		g.SetNodeAttr(n.Node, "width", inches(n.W))
 		if n.XLabel.Present() {
 			g.SetNodeAttr(n.Node, "xlp", graph.Str(layoutPoint(n.XLabelPos)))

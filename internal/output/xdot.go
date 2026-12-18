@@ -77,6 +77,11 @@ func (d *xdraw) points(op string, pts []layout.Point) {
 	d.op(fields...)
 }
 
+func (d *xdraw) nodeLine(n *layout.NodeResult, l [2]layout.Point) {
+	d.pen(n.Color)
+	d.points("L", []layout.Point{nodePoint(n, l[0]), nodePoint(n, l[1])})
+}
+
 // box writes the polygon of a box from its lower left corner upward and
 // around, as svg draws it.
 func (d *xdraw) box(op string, x0, y0, x1, y1 float64) {
@@ -203,7 +208,7 @@ func setDrawAttrs(res *layout.Result, version string) {
 		vertices := func() []layout.Point {
 			var pts []layout.Point
 			for _, p := range layout.PolygonVertices(n.Shape, n.W, n.H) {
-				pts = append(pts, layout.Point{X: n.X + p.X, Y: n.Y + p.Y})
+				pts = append(pts, nodePoint(n, p))
 			}
 			return pts
 		}
@@ -229,7 +234,7 @@ func setDrawAttrs(res *layout.Result, version string) {
 			if n.Rounded {
 				var pts []layout.Point
 				for _, p := range n.RoundedOutline() {
-					pts = append(pts, layout.Point{X: n.X + p.X, Y: n.Y + p.Y})
+					pts = append(pts, nodePoint(n, p))
 				}
 				d.points(filled("B"), pts)
 				break
@@ -237,14 +242,20 @@ func setDrawAttrs(res *layout.Result, version string) {
 			d.points(filled("p"), vertices())
 			if n.Shape == "box3d" {
 				for _, l := range layout.Box3DLines(n.W, n.H) {
-					d.pen(n.Color)
-					d.points("L", []layout.Point{{X: n.X + l[0].X, Y: n.Y + l[0].Y}, {X: n.X + l[1].X, Y: n.Y + l[1].Y}})
+					d.nodeLine(n, l)
 				}
 			}
 		}
-		set(d, func(s string) { g.SetNodeAttr(n.Node, "_draw_", graph.Str(s)) })
 		l := newXdraw()
-		if n.Shape != "point" {
+		for i := range n.Fields {
+			f := &n.Fields[i]
+			if i > 0 {
+				d.nodeLine(n, f.Divider)
+			}
+			l.label(f.Label, nodePoint(n, f.Center()), svgColor(n.Color))
+		}
+		set(d, func(s string) { g.SetNodeAttr(n.Node, "_draw_", graph.Str(s)) })
+		if n.Label.Present() {
 			l.label(n.Label, layout.Point{X: n.X, Y: n.Y}, svgColor(n.Color))
 		}
 		if n.XLabel.Present() {

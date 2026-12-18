@@ -126,6 +126,7 @@ func TestPNGQuality(t *testing.T) {
 	}
 	graph.WriteString(`tbl [label=<<TABLE><TR><TD WIDTH="12"></TD></TR></TABLE>>]; n0 -> n1 [style=dotted label="dotted"]; n1 -> tbl [penwidth=3 label="wide"] } }`)
 	for _, tc := range []struct{ name, src string }{
+		{"record", filledRecord},
 		{"drawing", graph.String()}, {"Cyrillic", `digraph { a [label="Привет"] }`},
 		{"wide ellipse", `digraph { a [label="` + strings.Repeat("x", 300) + `"] }`},
 		{"bold", `digraph { a [label="AVOW" fontname="Helvetica-Bold"] }`},

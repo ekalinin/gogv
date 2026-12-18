@@ -171,10 +171,9 @@ func writeNode(b *bytes.Buffer, n *layout.NodeResult, id int, g *graph.Graph) {
 	case "box3d":
 		writePolygon(b, n, color, fill)
 		for _, l := range layout.Box3DLines(n.W, n.H) {
-			fmt.Fprintf(b, "<polyline fill=\"none\" stroke=\"%s\" points=\"%s,%s %s,%s\"/>\n", color,
-				svgNumber(n.X+l[0].X), y(n.Y+l[0].Y), svgNumber(n.X+l[1].X), y(n.Y+l[1].Y))
+			writeNodeLine(b, n, l, color)
 		}
-	case "box", "rect", "rectangle", "diamond":
+	case "box", "rect", "rectangle", "diamond", "record":
 		if !n.Rounded {
 			writePolygon(b, n, color, fill)
 			break
@@ -195,7 +194,14 @@ func writeNode(b *bytes.Buffer, n *layout.NodeResult, id int, g *graph.Graph) {
 	default:
 		writePolygon(b, n, color, fill)
 	}
-	if n.Shape != "point" {
+	for i := range n.Fields {
+		f := &n.Fields[i]
+		if i > 0 {
+			writeNodeLine(b, n, f.Divider, color)
+		}
+		writeLabel(b, f.Label, nodePoint(n, f.Center()), color)
+	}
+	if n.Label.Present() {
 		writeLabel(b, n.Label, layout.Point{X: n.X, Y: n.Y}, color)
 	}
 	if tooltip.S != "" {
@@ -218,6 +224,11 @@ func writeCluster(b *bytes.Buffer, c *layout.ClusterResult, id int) {
 		writeLabel(b, c.Label, c.LabelPos, svgColor(c.Color))
 	}
 	b.WriteString("</g>\n")
+}
+
+func writeNodeLine(b *bytes.Buffer, n *layout.NodeResult, l [2]layout.Point, color string) {
+	fmt.Fprintf(b, "<polyline fill=\"none\" stroke=\"%s\" points=\"%s,%s %s,%s\"/>\n", color,
+		svgNumber(n.X+l[0].X), y(n.Y+l[0].Y), svgNumber(n.X+l[1].X), y(n.Y+l[1].Y))
 }
 
 // writePolygon writes the outline of a polygonal node, with its fill.

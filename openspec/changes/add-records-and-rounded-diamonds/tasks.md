@@ -13,8 +13,8 @@
 
 ## 3. Record output and reference cases
 
-- [ ] 3.1 Draw outer borders, field text and separators from the same layout in SVG and xdot. Test the inherited rounded frame, isolated field labels, separator extents, fill and drawing operations. Verify the same geometry in PNG and JSON.
-- [ ] 3.2 Preserve record syntax in plain output and emit `rects` in laid-out DOT and JSON. Test field order, bounds and the default label. Verify that canonical and graph-only JSON outputs have no added layout attributes.
+- [x] 3.1 Draw outer borders, field text and separators from the same layout in SVG and xdot. Test the inherited rounded frame, isolated field labels, separator extents, fill and drawing operations. Verify the same geometry in PNG and JSON.
+- [x] 3.2 Preserve record syntax in plain output and emit `rects` in laid-out DOT and JSON. Test field order, bounds and the default label. Verify that canonical and graph-only JSON outputs have no added layout attributes.
 - [ ] 3.3 Add the exact DOT from `dot-diagram/documentation-styles` to `testdata/conformance/cases/output-formats` with small controls. Record expected outputs only with `gogv-reference`. Check all supported formats and require zero warnings for the original input. Review the reference diff for unrelated changes.
 
 ## 4. Integration
