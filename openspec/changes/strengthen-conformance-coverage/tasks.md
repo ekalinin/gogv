@@ -8,12 +8,12 @@
 
 ## 2. CI and reports
 
-- [ ] 2.1 Update the Ubuntu conformance job for PRs and pushes to `main`. Pin the cache action, cover the generation inputs in the key, and run the existing image build and harvest on a miss. Validate the workflow and check both paths reach the full target.
-- [ ] 2.2 Guard report upload against a stale checkout copy. Test an early preparation failure and a comparison failure. Only the latter should publish a fresh report listing the failed case.
+- [x] 2.1 Update the Ubuntu conformance job for PRs and pushes to `main`. Pin the cache action, cover the generation inputs in the key, and run the existing image build and harvest on a miss. Validate the workflow and check both paths reach the full target.
+- [x] 2.2 Guard report upload against a stale checkout copy. Test an early preparation failure and a comparison failure. Only the latter should publish a fresh report listing the failed case.
 
 ## 3. Integration
 
-- [ ] 3.1 Run `make lint test provenance` and compare full results with the baseline for the same revision. On the current corpus verify 300 curated, 260 gopuml, 36 cluster and 14 CLI cases, both version markers and a proxy denominator of 296. Verify the optional run has 314 cases with no harvest.
+- [x] 3.1 Run `make lint test provenance` and compare full results with the baseline for the same revision. On the current corpus verify 300 curated, 260 gopuml, 36 cluster and 14 CLI cases, both version markers and a proxy denominator of 296. Verify the optional run has 314 cases with no harvest.
 - [ ] 3.2 Verify a cold CI run and a repeat with an exact cache hit on the PR. Inspect each uploaded report for all four corpora, both sources and current results. Confirm no harvested inputs, reference files or unrelated report changes enter the diff.
 
 ## Workflow follow-up

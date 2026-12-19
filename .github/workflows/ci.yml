@@ -80,9 +80,27 @@ jobs:
       - name: Liberation fonts
         run: go generate ./internal/textmetrics
       - run: go test ./internal/output -run "^TestPNGQuality$"
-      - run: make conformance
+      - name: Cache the pinned gopuml corpora and references
+        id: harvest
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            .cache/gopuml-dot
+            .cache/gopuml-cluster-dot
+            .cache/reference/gopuml-dot
+            .cache/reference/gopuml-cluster-dot
+          key: gopuml-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('Makefile', 'go.mod', 'tools/reference/Dockerfile', 'tools/harvest/*.go', 'tools/clustervariant/*.go', 'tools/refgen/*.go', 'internal/conformance/runner.go') }}
+      - name: Collect gopuml inputs and record references
+        if: steps.harvest.outputs.cache-hit != 'true'
+        run: |
+          make reference-image
+          make harvest
+      - name: Set aside the checked-in report
+        id: prepare
+        run: mv conformance-report.md "$RUNNER_TEMP/checked-in-report.md"
+      - run: make conformance-full
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' && hashFiles('conformance-report.md') != '' }}
         with:
           name: conformance-report
           path: conformance-report.md
