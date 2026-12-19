@@ -14,7 +14,7 @@
 ## 3. Integration
 
 - [x] 3.1 Run `make lint test provenance` and compare full results with the baseline for the same revision. On the current corpus verify 300 curated, 260 gopuml, 36 cluster and 14 CLI cases, both version markers and a proxy denominator of 296. Verify the optional run has 314 cases with no harvest.
-- [ ] 3.2 Verify a cold CI run and a repeat with an exact cache hit on the PR. Inspect each uploaded report for all four corpora, both sources and current results. Confirm no harvested inputs, reference files or unrelated report changes enter the diff.
+- [x] 3.2 Verify a cold CI run and a repeat with an exact cache hit on the PR. Inspect each uploaded report for all four corpora, both sources and current results. Confirm no harvested inputs, reference files or unrelated report changes enter the diff.
 
 ## Workflow follow-up
 
