@@ -184,6 +184,29 @@ for the numbers of the layout, and a size within 5%; `dot_json` and
 `testdata/conformance/cases` and, when collected with `make harvest`, the DOT
 that gopuml generates for its own conformance cases.
 
+For a local run, fetch the rasterizer and fonts and run the tests.
+The curated and CLI cases are in the repository. The tests also use any
+gopuml corpora you have collected, including those from a local checkout.
+
+```sh
+tools/reference/fetch-tools.sh
+go generate ./internal/textmetrics  # fetch the Liberation fonts
+make conformance                   # compare and write conformance-report.md
+```
+
+CI runs `make conformance-full` on pull requests and pushes to `main`.
+It requires both gopuml corpora from the pinned release, checks their
+case counts and requires the canon, plain and SVG references for every
+harvested case. CI caches the inputs and references and compares the
+current build on every run. To reproduce that check after fetching the
+rasterizer and fonts, run the following commands.
+
+```sh
+make reference-image      # build the reference image (Docker)
+make harvest              # replace the cached gopuml inputs and references
+make conformance-full
+```
+
 `make harvest` fetches gopuml at the version `GOPUML_VERSION` of the
 `Makefile` through the Go module proxy, and the Vega cases of its corpus with
 gopuml's own script, so it needs network access as well as Docker and the
@@ -191,15 +214,8 @@ reference image; no gopuml checkout is needed. `make harvest GOPUML=<dir>`
 harvests from a local gopuml checkout instead. The report names the corpora
 of the run and the gopuml that each harvested corpus comes from.
 
-```sh
-make reference-image      # build the reference image (Docker)
-make reference            # record the references of the curated cases
-make harvest              # collect the gopuml corpus and record its references
-tools/reference/fetch-tools.sh
-go generate ./internal/textmetrics  # fetch the Liberation fonts
-make conformance          # compare and write conformance-report.md
-make determinism          # compare native, amd64 and WebAssembly outputs
-```
+Use `make reference` to record the references of the curated cases and
+`make determinism` to compare native, amd64 and WebAssembly outputs.
 
 `conformance-report.md` has the current results. Cases that use a feature
 that is not supported yet are reported as such; the remaining differences

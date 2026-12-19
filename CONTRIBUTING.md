@@ -135,10 +135,12 @@ make reference
 
 A change also keeps these in step:
 
-- `conformance-report.md`: commit it from a run that includes the harvested
-  gopuml corpora (`make harvest`, see the README). A run without them
-  rewrites the report with the curated corpus alone; restore the file with
-  `git checkout conformance-report.md` before committing.
+- `conformance-report.md`: commit the report from `make conformance-full`,
+  the check CI runs. Use `make reference-image` and `make harvest` to
+  collect both pinned corpora if needed (see the README). Review
+  `GOPUML_CASES` and `GOPUML_CLUSTERS` in the Makefile when changing
+  `GOPUML_VERSION`. A local `make conformance` can omit the harvest or
+  use a local checkout and overwrites the same report.
 - `testdata/conformance/known-differences.yaml`: an entry names the case, the
   `reason` of the difference and the `change` that resolves it.
 - tests: every scenario of `openspec/specs` has a test, as the

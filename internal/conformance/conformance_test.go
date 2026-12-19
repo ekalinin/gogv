@@ -8,6 +8,7 @@ package conformance_test
 import (
 	"bytes"
 	"context"
+	"flag"
 	"os"
 	"path/filepath"
 	"strings"
@@ -19,6 +20,12 @@ import (
 
 // root is the repository root, relative to this package.
 const root = "../.."
+
+var (
+	gopumlVersion  = flag.String("gopuml-version", "", "required gopuml release")
+	gopumlCases    = flag.Int("gopuml-cases", 0, "expected number of harvested graphs")
+	gopumlClusters = flag.Int("gopuml-clusters", 0, "expected number of cluster variants")
+)
 
 // render runs the command line in this process, as `dot -T<format>` with
 // the source on stdin.
@@ -51,21 +58,15 @@ func TestConformance(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	corpora, err := loadCorpora(root, *gopumlVersion, *gopumlCases, *gopumlClusters)
+	if err != nil {
+		t.Fatal(err)
+	}
 	var all conformance.Report
 	var failures []string
-	for _, c := range conformance.Corpora {
-		cases, err := conformance.LoadCases(filepath.Join(root, c.Cases))
-		if err != nil || len(cases) == 0 {
-			if c.Optional {
-				t.Logf("corpus %s: not collected, skipped", c.Name)
-				continue
-			}
-			t.Fatalf("corpus %s: %v", c.Name, err)
-		}
-		// A harvested corpus records where it comes from.
-		source, _ := os.ReadFile(filepath.Join(root, c.Cases, "SOURCE"))
-		all.Corpora = append(all.Corpora, conformance.CorpusRun{Name: c.Name, Cases: len(cases), Source: strings.TrimSpace(string(source))})
-		report, err := conformance.Run(cases, filepath.Join(root, c.References), known, render, rasterizer)
+	for _, c := range corpora {
+		all.Corpora = append(all.Corpora, conformance.CorpusRun{Name: c.Name, Cases: len(c.cases), Source: c.source})
+		report, err := conformance.Run(c.cases, filepath.Join(root, c.References), known, render, rasterizer)
 		all.Results = append(all.Results, report.Results...)
 		if c.Proxy {
 			all.Proxy = append(all.Proxy, report.Results...)

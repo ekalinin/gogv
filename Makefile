@@ -1,7 +1,7 @@
 GO ?= go
 REFERENCE_IMAGE ?= gogv-reference
 
-.PHONY: build test lint provenance reference-image reference pprof-corpus harvest conformance reduce determinism perf site release
+.PHONY: build test lint provenance reference-image reference pprof-corpus harvest conformance conformance-full reduce determinism perf site release
 
 build:
 	$(GO) build ./...
@@ -39,6 +39,9 @@ pprof-corpus:
 # checkout GOPUML when it is set.
 GOPUML ?=
 GOPUML_VERSION ?= v0.3.0
+# Review both counts when updating the pinned release.
+GOPUML_CASES = 260
+GOPUML_CLUSTERS = 36
 
 harvest:
 	$(GO) run ./tools/harvest -gopuml-version $(GOPUML_VERSION) $(if $(GOPUML),-gopuml $(GOPUML)) -image $(REFERENCE_IMAGE)
@@ -49,6 +52,11 @@ harvest:
 # Runs the conformance suite and writes conformance-report.md.
 conformance:
 	$(GO) test -tags conformance -count=1 ./internal/conformance
+
+# Require the pinned harvest, including the variant with clusters.
+conformance-full:
+	$(GO) test -tags conformance -count=1 ./internal/conformance -args \
+		-gopuml-version=$(GOPUML_VERSION) -gopuml-cases=$(GOPUML_CASES) -gopuml-clusters=$(GOPUML_CLUSTERS)
 
 # Checks that the curated corpus renders byte for byte the same natively,
 # for amd64 and in the WebAssembly build (run on an arm64 host with Rosetta
