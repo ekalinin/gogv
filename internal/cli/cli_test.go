@@ -129,6 +129,21 @@ func TestMessagesAndStatus(t *testing.T) {
 	}
 }
 
+func TestDocumentedAttributeWarnings(t *testing.T) {
+	const src = "digraph { nslimit=2; nslimit1=3; custom1=4; a -> b }"
+	out, errs, status := run(t, src, "-Tcanon")
+	const want = "Warning: graph: nslimit=2 is not supported yet\n" +
+		"Warning: graph: nslimit1=3 is not supported yet\n"
+	if status != 0 || errs != want {
+		t.Errorf("status %d, stderr %q, want status 0 and %q", status, errs, want)
+	}
+	for _, attr := range []string{"nslimit=2", "nslimit1=3", "custom1=4"} {
+		if !strings.Contains(out, attr) {
+			t.Errorf("-Tcanon lost %s in %q", attr, out)
+		}
+	}
+}
+
 func TestPNG(t *testing.T) {
 	const src = "digraph { a }"
 	want, _, err := gogv.Render(t.Context(), src, "png")

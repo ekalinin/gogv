@@ -114,6 +114,7 @@ var documented = map[string]UsedBy{
 	"normalize":          UsedByGraphs,
 	"notranslate":        UsedByGraphs,
 	"nslimit":            UsedByGraphs,
+	"nslimit1":           UsedByGraphs,
 	"oneblock":           UsedByGraphs,
 	"ordering":           UsedByGraphs | UsedByNodes,
 	"orientation":        UsedByNodes | UsedByGraphs,

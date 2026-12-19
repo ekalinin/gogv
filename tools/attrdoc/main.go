@@ -28,7 +28,7 @@ var (
 	rowRE  = regexp.MustCompile(`(?is)<TR>(.*?)</TR>`)
 	cellRE = regexp.MustCompile(`(?is)<TD[^>]*>(.*?)</TD>`)
 	tagRE  = regexp.MustCompile(`<[^>]+>`)
-	nameRE = regexp.MustCompile(`^[A-Za-z_]+$`)
+	nameRE = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
 )
 
 func main() {
