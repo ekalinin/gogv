@@ -2,9 +2,9 @@
 
 ## 1. Full conformance check
 
-- [ ] 1.1 Add an explicit `make conformance-full` using the existing tagged tests. Keep the expected counts with the gopuml pin. Test both corpora with missing, empty, unreadable and short inputs, missing or wrong sources and a valid pair. Check each diagnostic names the affected corpus.
-- [ ] 1.2 Require all three harvested reference formats in the full check. Test a missing output file and a missing metadata entry with temporary fixtures. Verify the case and format appear in the error and the existing partial-format tests still pass.
-- [ ] 1.3 Document full and optional runs in the README and contributor checks. From isolated directories verify that removing each corpus in turn fails the full target, that the ordinary target runs without both and that it still accepts a local harvest.
+- [x] 1.1 Add an explicit `make conformance-full` using the existing tagged tests. Keep the expected counts with the gopuml pin. Test both corpora with missing, empty, unreadable and short inputs, missing or wrong sources and a valid pair. Check each diagnostic names the affected corpus.
+- [x] 1.2 Require all three harvested reference formats in the full check. Test a missing output file and a missing metadata entry with temporary fixtures. Verify the case and format appear in the error and the existing partial-format tests still pass.
+- [x] 1.3 Document full and optional runs in the README and contributor checks. From isolated directories verify that removing each corpus in turn fails the full target, that the ordinary target runs without both and that it still accepts a local harvest.
 
 ## 2. CI and reports
 
