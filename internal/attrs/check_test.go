@@ -52,7 +52,16 @@ func TestSupportedValues(t *testing.T) {
 		{graph.NodeKind, "color", "#00FF00", true},
 		{graph.NodeKind, "color", "#00ff00", true},
 		{graph.NodeKind, "fillcolor", "yellow", true},
-		{graph.NodeKind, "color", "red", false},
+		{graph.NodeKind, "color", "red", true},
+		{graph.EdgeKind, "color", "BluE", true},
+		{graph.GraphKind, "fontcolor", "gray52", true},
+		{graph.NodeKind, "color", "nosuchcolor", false},
+		{graph.NodeKind, "color", "red:blue", false},
+		{graph.NodeKind, "color", "/svg/green", false},
+		{graph.NodeKind, "color", "///red", false},
+		{graph.NodeKind, "color", "/x11/", false},
+		{graph.NodeKind, "color", "gray101", false},
+		{graph.NodeKind, "color", "blac\u212a", false},
 		{graph.NodeKind, "color", "#00ff0080", false},
 		{graph.NodeKind, "shape", "box", true},
 		{graph.NodeKind, "shape", "record", true},
@@ -70,6 +79,21 @@ func TestSupportedValues(t *testing.T) {
 	} {
 		if got := IsSupported(tt.kind, tt.name, tt.value); got != tt.want {
 			t.Errorf("IsSupported(%v, %q, %q) = %v", tt.kind, tt.name, tt.value, got)
+		}
+	}
+}
+
+func TestNamedColors(t *testing.T) {
+	if len(namedColors) != 679 {
+		t.Errorf("got %d X11 colors, want 679", len(namedColors))
+	}
+	src := `digraph { fontcolor=ivory; subgraph cluster_c { color=gold; fontcolor=navy; a -> b [fontcolor=red3] } }`
+	if w := check(t, src); len(w) != 0 {
+		t.Errorf("warnings %q", w)
+	}
+	for _, name := range []string{"gray52", "Grey52", "/GRAY52", "//gray52", "/X11/grey52"} {
+		if !IsSupported(graph.NodeKind, "fillcolor", name) {
+			t.Errorf("unsupported fillcolor %q", name)
 		}
 	}
 }
@@ -138,7 +162,7 @@ func TestNotSupportedYetWarnings(t *testing.T) {
 		{"digraph { a [label=<<b>x</b>>] }", `node a: HTML labels are not supported yet, using \N`},
 		{"graph G { a -- b }", "graph G: undirected graphs are not supported yet, using dir=none"},
 		{`digraph { a [fontname="Verdana"] }`, "node a: fontname=Verdana is not supported yet, using Times"},
-		{"digraph { a [color=red] }", "node a: color=red is not supported yet, using black"},
+		{"digraph { a [color=nosuchcolor] }", "node a: color=nosuchcolor is not supported yet, using black"},
 		{"digraph { splines=ortho; a }", "graph: splines=ortho is not supported yet, using spline"},
 		{`digraph { a -> b [labelangle=30, headlabel="H"] }`, "edge a->b: labelangle=30 is not supported yet"},
 		{"digraph { a -> b [label=<<TABLE><TR><TD>x</TD></TR></TABLE>>] }", "edge a->b: HTML labels are not supported yet"},

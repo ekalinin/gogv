@@ -51,15 +51,13 @@ func text(s string) string { return strconv.Itoa(len(s)) + " -" + strings.Replac
 
 // xdotColor writes a color as the drawing operations do.
 func xdotColor(c string) string {
-	switch c {
-	case "", "black":
-		return "#000000"
-	case "yellow":
-		return "#ffff00"
-	case "lightgrey":
-		return "#d3d3d3"
+	if strings.HasPrefix(c, "#") {
+		return strings.ToLower(c)
 	}
-	return strings.ToLower(c)
+	if color, ok := attrs.NamedColor(c); ok {
+		return color.X11
+	}
+	return "#000000"
 }
 
 func (d *xdraw) pen(c string)  { d.op("c", text(xdotColor(c))) }
@@ -184,7 +182,7 @@ func setDrawAttrs(res *layout.Result, version string) {
 		c.Graph.SetAttr("_draw_", graph.Str(d.String()))
 		if c.Label.Present() {
 			d := newXdraw()
-			d.label(c.Label, c.LabelPos, svgColor(c.Color))
+			d.label(c.Label, c.LabelPos, c.Color)
 			c.Graph.SetAttr("_ldraw_", graph.Str(d.String()))
 		}
 	}
@@ -252,14 +250,14 @@ func setDrawAttrs(res *layout.Result, version string) {
 			if i > 0 {
 				d.nodeLine(n, f.Divider)
 			}
-			l.label(f.Label, nodePoint(n, f.Center()), svgColor(n.Color))
+			l.label(f.Label, nodePoint(n, f.Center()), n.Color)
 		}
 		set(d, func(s string) { g.SetNodeAttr(n.Node, "_draw_", graph.Str(s)) })
 		if n.Label.Present() {
-			l.label(n.Label, layout.Point{X: n.X, Y: n.Y}, svgColor(n.Color))
+			l.label(n.Label, layout.Point{X: n.X, Y: n.Y}, n.Color)
 		}
 		if n.XLabel.Present() {
-			l.label(n.XLabel, n.XLabelPos, svgColor(n.Color))
+			l.label(n.XLabel, n.XLabelPos, n.Color)
 		}
 		set(l, func(s string) { g.SetNodeAttr(n.Node, "_ldraw_", graph.Str(s)) })
 	}
@@ -301,7 +299,7 @@ func setDrawAttrs(res *layout.Result, version string) {
 			d.points(op, layout.ArrowPolygon(a.arrow))
 			setEdge(a.name, d)
 		}
-		pen := svgColor(e.Color)
+		pen := e.Color
 		l := newXdraw()
 		for _, lb := range []struct {
 			t layout.Text

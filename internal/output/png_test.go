@@ -193,3 +193,63 @@ func TestYellowFill(t *testing.T) {
 		t.Errorf("yellow center = %v", got)
 	}
 }
+
+func TestNamedColorOutputs(t *testing.T) {
+	const src = `digraph { a [shape=box, style=filled, color=ReD, fillcolor=gray52] }`
+	for _, tc := range []struct{ got, want string }{
+		{render(t, src, Plain), "box ReD gray52"},
+		{render(t, src, SVG), `fill="#858585" stroke="ReD"`},
+		{render(t, src, xdotOf("1.7")), "c 7 -#ff0000 C 7 -#858585"},
+		{render(t, src, jsonDraw), `"color": "#858585"`},
+	} {
+		if !strings.Contains(tc.got, tc.want) {
+			t.Errorf("missing %q in %s", tc.want, tc.got)
+		}
+	}
+}
+
+func TestNamedFills(t *testing.T) {
+	for _, tc := range []struct{ name, x11, svg string }{
+		{"red", "#ff0000", "#ff0000"},
+		{"BLUE", "#0000ff", "#0000ff"},
+		{"yellow", "#ffff00", "#ffff00"},
+		{"gray", "#c0c0c0", "#808080"},
+		{"grey", "#c0c0c0", "#808080"},
+		{"green", "#00ff00", "#008000"},
+		{"maroon", "#b03060", "#800000"},
+		{"purple", "#a020f0", "#800080"},
+		{"/x11/green", "#00ff00", "#00ff00"},
+		{"gray52", "#858585", "#858585"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const box = `digraph { a [shape=box, style=filled, fillcolor="%s", label=""] }`
+			src := fmt.Sprintf(box, tc.name)
+			if got := render(t, src, xdotOf("1.7")); !strings.Contains(got, "C 7 -"+tc.x11) {
+				t.Errorf("want xdot fill %s in %s", tc.x11, got)
+			}
+			if got := render(t, src, jsonDraw); !strings.Contains(got, `"color": "`+tc.x11+`"`) {
+				t.Errorf("want JSON fill %s in %s", tc.x11, got)
+			}
+			got := renderPNG(t, src)
+			want := renderPNG(t, fmt.Sprintf(box, tc.svg))
+			if got.At(41, 29) != want.At(41, 29) {
+				t.Errorf("PNG center = %v, want %s", got.At(41, 29), tc.svg)
+			}
+		})
+	}
+}
+
+func TestTransparentColors(t *testing.T) {
+	const src = `digraph { node [shape=box, style=filled, fillcolor=none, color=transparent, fontcolor=invis]; a -> b [color=transparent] }`
+	if got := render(t, src, xdotOf("1.7")); !strings.Contains(got, "c 9 -#fffffe00 C 9 -#fffffe00 P") || !strings.Contains(got, "c 9 -#fffffe00 T") {
+		t.Errorf("missing transparent fill or text in %s", got)
+	}
+	im := renderPNG(t, src)
+	for y := range im.Bounds().Dy() {
+		for x := range im.Bounds().Dx() {
+			if r, g, b, a := im.At(x, y).RGBA(); r != a || g != a || b != a {
+				t.Fatalf("unexpected paint at %d,%d: %v", x, y, im.At(x, y))
+			}
+		}
+	}
+}
