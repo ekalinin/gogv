@@ -9,7 +9,7 @@
 ## 2. Integration
 
 - [x] 2.1 Run `make conformance-full` on the original corpus, inspect all 16 reclassified cases, check for regressions and update the report. Document any verified existing differences separately.
-- [ ] 2.2 Run `make lint test provenance`, `make perf` and strict OpenSpec validation. Check the diff for unrelated changes and generated inputs.
+- [x] 2.2 Run `make lint test provenance`, `make perf` and strict OpenSpec validation. Check the diff for unrelated changes and generated inputs.
 
 ## Workflow follow-up
 
