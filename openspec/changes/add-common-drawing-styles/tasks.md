@@ -7,8 +7,8 @@
 
 ## 2. Output
 
-- [ ] 2.1 Apply visibility, width, pattern and fill in SVG and PNG. Test inherited styles, hidden labels and visible contents, the default cluster fill, dashed outlines and solid arrowheads. Compare representative PNG drawings with SVG.
-- [ ] 2.2 Match xdot and JSON style operations, including order, filled clusters and invisible objects. Test the same inputs in plain and canon and check the CLI and Go API against the reference.
+- [x] 2.1 Apply visibility, width, pattern and fill in SVG and PNG. Test inherited styles, hidden labels and visible contents, the default cluster fill, dashed outlines and solid arrowheads. Compare representative PNG drawings with SVG.
+- [x] 2.2 Match xdot and JSON style operations, including order, filled clusters and invisible objects. Test the same inputs in plain and canon and check the CLI and Go API against the reference.
 
 ## 3. Verification
 

@@ -124,6 +124,26 @@ func strokeWidth(w float64) string {
 	return ` stroke-width="` + svgNumber(w) + `"`
 }
 
+func strokeAttrs(s *layout.DrawingStyle) string {
+	width := strokeWidth(s.PenWidth)
+	if n := len(s.LineStyles); n > 0 {
+		switch s.LineStyles[n-1] {
+		case "dashed":
+			return width + ` stroke-dasharray="5,2"`
+		case "dotted":
+			return width + ` stroke-dasharray="1,5"`
+		}
+	}
+	return width
+}
+
+func svgFill(s *layout.DrawingStyle) string {
+	if s.Filled {
+		return svgColor(s.Fill())
+	}
+	return "none"
+}
+
 func svgColor(c string) string {
 	if strings.HasPrefix(c, "#") {
 		return strings.ToLower(c)
@@ -147,34 +167,30 @@ func closeTooltip(b *bytes.Buffer) { b.WriteString("</a>\n</g>\n") }
 
 func writeNode(b *bytes.Buffer, n *layout.NodeResult, id int, g *graph.Graph) {
 	name := xmlText(n.Node.Name)
+	fmt.Fprintf(b, "<!-- %s -->\n", name)
+	if n.Invisible {
+		return
+	}
 	gid := fmt.Sprintf("node%d", id)
 	if v, _ := n.Node.Attr(g, "id"); v.S != "" {
 		gid = v.S
 	}
-	fmt.Fprintf(b, "<!-- %s -->\n<g id=\"%s\" class=\"node\">\n<title>%s</title>\n", name, xmlText(gid), name)
+	fmt.Fprintf(b, "<g id=\"%s\" class=\"node\">\n<title>%s</title>\n", xmlText(gid), name)
 	// A tooltip wraps the outline and the label, not the xlabel.
 	tooltip, _ := n.Node.Attr(g, "tooltip")
 	if tooltip.S != "" {
 		openTooltip(b, gid, tooltip.S)
 	}
 	color := svgColor(n.Color)
-	// The fill of a filled node, as the reference chooses it.
-	fill := "none"
-	if n.Filled {
-		fill = svgColor(n.Fill())
-	}
+	fill := svgFill(&n.DrawingStyle)
 	switch n.Shape {
-	case "ellipse", "oval", "circle":
-		fmt.Fprintf(b, "<ellipse fill=\"%s\" stroke=\"%s\" cx=\"%s\" cy=\"%s\" rx=\"%s\" ry=\"%s\"/>\n",
-			fill, color, svgNumber(n.X), y(n.Y), svgNumber(n.W/2), svgNumber(n.H/2))
-	case "point":
-		// A point is always filled: with its fillcolor, or its color.
-		fill = color
-		if n.FillColor != "" {
-			fill = svgColor(n.FillColor)
+	case "ellipse", "oval", "circle", "point":
+		if n.Shape == "point" {
+			// A point is always filled with its fillcolor or its color.
+			fill = svgColor(cmp.Or(n.FillColor, n.Color))
 		}
-		fmt.Fprintf(b, "<ellipse fill=\"%s\" stroke=\"%s\" cx=\"%s\" cy=\"%s\" rx=\"%s\" ry=\"%s\"/>\n",
-			fill, color, svgNumber(n.X), y(n.Y), svgNumber(n.W/2), svgNumber(n.H/2))
+		fmt.Fprintf(b, "<ellipse fill=\"%s\" stroke=\"%s\"%s cx=\"%s\" cy=\"%s\" rx=\"%s\" ry=\"%s\"/>\n",
+			fill, color, strokeAttrs(&n.DrawingStyle), svgNumber(n.X), y(n.Y), svgNumber(n.W/2), svgNumber(n.H/2))
 	case "plaintext":
 		// Filled, it is a polygon without a stroke.
 		if n.Filled {
@@ -202,7 +218,7 @@ func writeNode(b *bytes.Buffer, n *layout.NodeResult, id int, g *graph.Graph) {
 			}
 			d.WriteString(svgNumber(n.X+p.X) + "," + y(n.Y+p.Y))
 		}
-		fmt.Fprintf(b, "<path fill=\"%s\" stroke=\"%s\" d=\"%s\"/>\n", fill, color, d.String())
+		fmt.Fprintf(b, "<path fill=\"%s\" stroke=\"%s\"%s d=\"%s\"/>\n", fill, color, strokeAttrs(&n.DrawingStyle), d.String())
 	default:
 		writePolygon(b, n, color, fill)
 	}
@@ -229,9 +245,13 @@ func writeNode(b *bytes.Buffer, n *layout.NodeResult, id int, g *graph.Graph) {
 // upward and around, and its label.
 func writeCluster(b *bytes.Buffer, c *layout.ClusterResult, id int) {
 	fmt.Fprintf(b, "<g id=\"clust%d\" class=\"cluster\">\n<title>%s</title>\n", id, xmlText(c.Graph.Name))
+	if c.Invisible {
+		b.WriteString("</g>\n")
+		return
+	}
 	x0, y0, x1, y1 := svgNumber(c.X0), y(c.Y0), svgNumber(c.X1), y(c.Y1)
-	fmt.Fprintf(b, "<polygon fill=\"none\" stroke=\"%s\" points=\"%s,%s %s,%s %s,%s %s,%s %s,%s\"/>\n",
-		svgColor(c.Color), x0, y0, x0, y1, x1, y1, x1, y0, x0, y0)
+	fmt.Fprintf(b, "<polygon fill=\"%s\" stroke=\"%s\"%s points=\"%s,%s %s,%s %s,%s %s,%s %s,%s\"/>\n",
+		svgFill(&c.DrawingStyle), svgColor(c.Color), strokeAttrs(&c.DrawingStyle), x0, y0, x0, y1, x1, y1, x1, y0, x0, y0)
 	if c.Label.Present() {
 		writeLabel(b, c.Label, c.LabelPos, svgColor(c.Color))
 	}
@@ -239,7 +259,7 @@ func writeCluster(b *bytes.Buffer, c *layout.ClusterResult, id int) {
 }
 
 func writeNodeLine(b *bytes.Buffer, n *layout.NodeResult, l [2]layout.Point, color string) {
-	fmt.Fprintf(b, "<polyline fill=\"none\" stroke=\"%s\" points=\"%s,%s %s,%s\"/>\n", color,
+	fmt.Fprintf(b, "<polyline fill=\"none\" stroke=\"%s\"%s points=\"%s,%s %s,%s\"/>\n", color, strokeAttrs(&n.DrawingStyle),
 		svgNumber(n.X+l[0].X), y(n.Y+l[0].Y), svgNumber(n.X+l[1].X), y(n.Y+l[1].Y))
 }
 
@@ -250,7 +270,7 @@ func writePolygon(b *bytes.Buffer, n *layout.NodeResult, color, fill string) {
 	for _, v := range append(vs, vs[0]) {
 		pts = append(pts, svgNumber(n.X+v.X)+","+y(n.Y+v.Y))
 	}
-	fmt.Fprintf(b, "<polygon fill=\"%s\" stroke=\"%s\" points=\"%s\"/>\n", fill, color, strings.Join(pts, " "))
+	fmt.Fprintf(b, "<polygon fill=\"%s\" stroke=\"%s\"%s points=\"%s\"/>\n", fill, color, strokeAttrs(&n.DrawingStyle), strings.Join(pts, " "))
 }
 
 // writeLabel writes a label centered on c: its lines, or its table as
@@ -421,13 +441,7 @@ func writeEdge(b *bytes.Buffer, e *layout.EdgeResult, id int, g *graph.Graph) {
 			}
 			d.WriteString(svgNumber(p.X) + "," + y(p.Y))
 		}
-		// A pen other than 1 point has its width, and a dotted edge its
-		// dashes, which its arrowheads do not have.
-		dash := ""
-		if len(e.LineStyles) > 0 && e.LineStyles[len(e.LineStyles)-1] == "dotted" {
-			dash = ` stroke-dasharray="1,5"`
-		}
-		fmt.Fprintf(b, "<path fill=\"none\" stroke=\"%s\"%s%s d=\"%s\"/>\n", color, strokeWidth(e.PenWidth), dash, d.String())
+		fmt.Fprintf(b, "<path fill=\"none\" stroke=\"%s\"%s d=\"%s\"/>\n", color, strokeAttrs(&e.DrawingStyle), d.String())
 	}
 	for _, a := range []layout.Arrow{e.Tail, e.Head} {
 		if a.Shape == "" {

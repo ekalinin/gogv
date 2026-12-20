@@ -311,3 +311,25 @@ func TestCancelDuringPNG(t *testing.T) {
 		t.Fatalf("got %d bytes, error %v", len(data), err)
 	}
 }
+
+func TestRenderDrawingStyles(t *testing.T) {
+	const src = `digraph {
+		subgraph cluster_x { style=filled; fillcolor=yellow; a [style=invis] }
+		b [style="filled,dashed", penwidth=3]; a -> b [style="bold,dashed"]
+	}`
+	for format, wants := range map[string][]string{
+		"svg":   {`<polygon fill="yellow" stroke="black"`, `stroke-width="3" stroke-dasharray="5,2"`, `stroke-width="2" stroke-dasharray="5,2"`},
+		"plain": {"a invis ellipse black lightgrey", "b filled,dashed ellipse black lightgrey", "bold,dashed black"},
+		"canon": {"style=invis", `style="filled,dashed"`, `style="bold,dashed"`, "penwidth=3", "fillcolor=yellow"},
+	} {
+		out, warnings, err := Render(t.Context(), src, format)
+		if err != nil || len(warnings) != 0 {
+			t.Fatalf("%s: warnings %v, err %v", format, warnings, err)
+		}
+		for _, want := range wants {
+			if !bytes.Contains(out, []byte(want)) {
+				t.Errorf("%s lacks %q:\n%s", format, want, out)
+			}
+		}
+	}
+}
