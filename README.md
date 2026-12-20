@@ -50,8 +50,9 @@ gogv supports:
   `style=filled`, `style=rounded` on rectangles, records and diamonds,
   and lists such as
   `filled,rounded`; plain-text labels; `width`, `height`, `fontname`,
-  `fontsize`, and `color`, `fillcolor` and `fontcolor` written `#rrggbb` or
-  `yellow`;
+  `fontsize`, and `color`, `fillcolor` and `fontcolor` written as `#rrggbb`
+  or a case-insensitive [X11 color name](https://graphviz.org/doc/info/colors.html#x11)
+  such as `red`, `blue` or `gray52`;
   `tooltip` and `id` on nodes; `minlen`, `weight`, `penwidth`,
   `constraint`, `style=invis`, `style=dotted`, `arrowhead` and `arrowtail`
   (`normal`, `empty`, `none`), `dir`, `arrowsize`, `tooltip` and
@@ -77,7 +78,7 @@ gogv supports:
 
 Not supported yet, among others:
 
-- color names other than `yellow`, such as `red`, `bgcolor`,
+- other color schemes, color lists, `bgcolor`,
   `penwidth` on nodes and clusters
 - styles other than `solid`, `filled` and `rounded` on nodes and `invis` and
   `dotted` on edges, such as `dashed` and `bold`; `peripheries`

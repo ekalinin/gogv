@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/ekalinin/gogv/internal/attrs"
 	"github.com/ekalinin/gogv/internal/graph"
 	"github.com/ekalinin/gogv/internal/label"
 	"github.com/ekalinin/gogv/internal/layout"
@@ -123,7 +124,18 @@ func strokeWidth(w float64) string {
 	return ` stroke-width="` + svgNumber(w) + `"`
 }
 
-func svgColor(c string) string { return strings.ToLower(c) }
+func svgColor(c string) string {
+	if strings.HasPrefix(c, "#") {
+		return strings.ToLower(c)
+	}
+	if color, ok := attrs.NamedColor(c); ok && color.SVG == "" {
+		if color.X11 == "#fffffe00" {
+			return "none"
+		}
+		return color.X11
+	}
+	return c
+}
 
 // openTooltip opens the anchor of a tooltip, as the reference writes it: a
 // group named a_ and the id of what it wraps, around an a element.
@@ -366,7 +378,7 @@ func writeText(b *bytes.Buffer, t layout.Text, c layout.Point) {
 			anchor = "end"
 		}
 		fill := ""
-		if fc := svgColor(t.FontColor); fc != "black" && fc != "" {
+		if fc := svgColor(t.FontColor); fc != "" && !strings.EqualFold(fc, "black") {
 			fill = ` fill="` + fc + `"`
 		}
 		fmt.Fprintf(b, "<text xml:space=\"preserve\" text-anchor=\"%s\" x=\"%s\" y=\"%s\"%s font-size=\"%.2f\"%s>%s</text>\n",

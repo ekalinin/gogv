@@ -13,7 +13,7 @@
 | cli | 14 | 12 | 0 | 2 | 0 |
 | description-diagram | 11 | 11 | 0 | 0 | 0 |
 | diagram-source | 4 | 4 | 0 | 0 | 0 |
-| dot-language | 107 | 69 | 2 | 36 | 0 |
+| dot-language | 107 | 85 | 2 | 20 | 0 |
 | dot-layout | 159 | 150 | 8 | 1 | 0 |
 | gopuml-clusters | 36 | 36 | 0 | 0 | 0 |
 | graph-layout | 1 | 1 | 0 | 0 | 0 |
@@ -36,21 +36,21 @@
 
 | Name | Cases | Passed | Known differences | Not supported yet | Failed |
 |---|---|---|---|---|---|
-| canon | 596 | 559 | 0 | 37 | 0 |
-| plain | 596 | 554 | 5 | 37 | 0 |
+| canon | 596 | 575 | 0 | 21 | 0 |
+| plain | 596 | 570 | 5 | 21 | 0 |
 | plain-ext | 27 | 27 | 0 | 0 | 0 |
-| svg | 596 | 543 | 16 | 37 | 0 |
+| svg | 596 | 559 | 16 | 21 | 0 |
 | svg_inline | 27 | 27 | 0 | 0 | 0 |
-| dot | 300 | 259 | 4 | 37 | 0 |
+| dot | 300 | 275 | 4 | 21 | 0 |
 | gv | 27 | 27 | 0 | 0 | 0 |
-| xdot | 300 | 259 | 4 | 37 | 0 |
+| xdot | 300 | 275 | 4 | 21 | 0 |
 | xdot1.2 | 27 | 27 | 0 | 0 | 0 |
 | xdot1.4 | 27 | 27 | 0 | 0 | 0 |
-| json | 300 | 259 | 4 | 37 | 0 |
+| json | 300 | 275 | 4 | 21 | 0 |
 | json0 | 27 | 27 | 0 | 0 | 0 |
 | dot_json | 27 | 27 | 0 | 0 | 0 |
 | xdot_json | 27 | 27 | 0 | 0 | 0 |
-| png | 596 | 543 | 16 | 37 | 0 |
+| png | 596 | 559 | 16 | 21 | 0 |
 
 ## gopuml contract proxy
 
@@ -69,32 +69,16 @@
 
 | Case | Outcome | Problems |
 |---|---|---|
-| dot-language/canon-canon-02 | not supported yet |  |
 | dot-language/canon-canon-03 | known difference | plain: plain height 1.2889 is not within 5% of the reference 1.5467; svg: svg height 101 is not within 5% of the reference 119 SSIM 0.5358 is below 0.90; dot: bb height 92.8 is not within 5% of the reference 111.36; xdot: bb height 92.8 is not within 5% of the reference 111.36; json: bb height 92.8 is not within 5% of the reference 111.36; png: png height 135 is not within 5% of the reference 159 SSIM 0.6066 is below 0.90 |
-| dot-language/canon-canon-04 | not supported yet |  |
-| dot-language/canon-canon-05 | not supported yet |  |
 | dot-language/canon-canon-06 | not supported yet |  |
 | dot-language/canon-canon-08 | not supported yet |  |
 | dot-language/canon-canon-10 | not supported yet |  |
-| dot-language/canon-canon-11 | not supported yet |  |
-| dot-language/canon-canon2-17 | not supported yet |  |
 | dot-language/canon-canon2-18 | not supported yet |  |
 | dot-language/canon-canon2-20 | not supported yet |  |
-| dot-language/canon-canon3-B2 | not supported yet |  |
-| dot-language/canon-canon3-F | not supported yet |  |
-| dot-language/canon-canon4-M | not supported yet |  |
 | dot-language/canon-canon5-N10 | not supported yet |  |
 | dot-language/canon-canon5-N11 | not supported yet |  |
 | dot-language/canon-canon5-N12 | not supported yet |  |
 | dot-language/canon-canon5-N3 | not supported yet |  |
-| dot-language/canon-canon5-N6 | not supported yet |  |
-| dot-language/canon-p-P1 | not supported yet |  |
-| dot-language/canon-p-P10 | not supported yet |  |
-| dot-language/canon-p-P11 | not supported yet |  |
-| dot-language/canon-p-P12 | not supported yet |  |
-| dot-language/canon-p-P4 | not supported yet |  |
-| dot-language/canon-p-P5 | not supported yet |  |
-| dot-language/canon-p-P7 | not supported yet |  |
 | dot-language/cluster-html-label | not supported yet |  |
 | dot-language/cluster-style-filled | not supported yet |  |
 | dot-language/compass-point | not supported yet |  |

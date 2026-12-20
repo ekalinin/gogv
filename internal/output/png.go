@@ -17,6 +17,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/ekalinin/gogv/internal/attrs"
 	"github.com/ekalinin/gogv/internal/glyphs"
 	"github.com/ekalinin/gogv/internal/layout"
 	"github.com/ekalinin/gogv/internal/raster"
@@ -271,17 +272,14 @@ func (c *svgCanvas) path(p *raster.Path, name string, a map[string]string) error
 }
 
 func pngColor(s string) (color.NRGBA, error) {
-	switch s {
-	case "none":
+	if s == "none" {
 		return color.NRGBA{}, nil
-	case "black":
-		return color.NRGBA{A: 255}, nil
-	case "white":
-		return color.NRGBA{255, 255, 255, 255}, nil
-	case "yellow":
-		return color.NRGBA{255, 255, 0, 255}, nil
-	case "lightgrey":
-		return color.NRGBA{211, 211, 211, 255}, nil
+	}
+	if !strings.HasPrefix(s, "#") {
+		// The rasterizer paints SVG. For example, SVG green is #008000.
+		if c, ok := attrs.NamedColor(s); ok && c.SVG != "" {
+			s = c.SVG
+		}
 	}
 	if len(s) == 7 && s[0] == '#' {
 		if n, err := strconv.ParseUint(s[1:], 16, 24); err == nil {

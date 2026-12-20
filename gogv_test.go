@@ -25,6 +25,25 @@ func TestRenderSVG(t *testing.T) {
 	}
 }
 
+func TestRenderNamedColors(t *testing.T) {
+	const src = `digraph { node [color=ReD, style=filled, fillcolor=yellow]; a -> b [color=blue]; b [color=gray52, fontcolor="/X11/purple"] }`
+	out, warnings, err := Render(t.Context(), src, "svg")
+	if err != nil || len(warnings) != 0 {
+		t.Fatalf("warnings %v, err %v", warnings, err)
+	}
+	for _, want := range []string{`fill="yellow" stroke="ReD"`, `fill="yellow" stroke="#858585"`, `fill="#a020f0">b</text>`, `fill="blue" stroke="blue"`} {
+		if !bytes.Contains(out, []byte(want)) {
+			t.Errorf("missing %s in %s", want, out)
+		}
+	}
+	for format, want := range map[string]string{"canon": "color=nosuchcolor", "plain": "ellipse black lightgrey"} {
+		out, warnings, err := Render(t.Context(), "digraph { a [color=nosuchcolor] }", format)
+		if err != nil || len(warnings) != 1 || warnings[0].Default != "black" || !bytes.Contains(out, []byte(want)) {
+			t.Errorf("%s: out %s, warnings %v, err %v", format, out, warnings, err)
+		}
+	}
+}
+
 func TestRenderSyntaxError(t *testing.T) {
 	_, _, err := Render(context.Background(), "digraph { a -> }", "svg")
 	var se *SyntaxError
