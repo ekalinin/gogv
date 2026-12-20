@@ -424,7 +424,7 @@ func writeEdge(b *bytes.Buffer, e *layout.EdgeResult, id int, g *graph.Graph) {
 		// A pen other than 1 point has its width, and a dotted edge its
 		// dashes, which its arrowheads do not have.
 		dash := ""
-		if e.Dotted {
+		if len(e.LineStyles) > 0 && e.LineStyles[len(e.LineStyles)-1] == "dotted" {
 			dash = ` stroke-dasharray="1,5"`
 		}
 		fmt.Fprintf(b, "<path fill=\"none\" stroke=\"%s\"%s%s d=\"%s\"/>\n", color, strokeWidth(e.PenWidth), dash, d.String())

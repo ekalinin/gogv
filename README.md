@@ -47,20 +47,23 @@ gogv supports:
   shapes `rect`, `box`, `rectangle`, `box3d`, `plaintext`, `point`,
   `ellipse`, `oval`, `circle`, `diamond`, `hexagon`, `octagon` and
   `record` with plain-text fields and nested groups,
-  `style=filled`, `style=rounded` on rectangles, records and diamonds,
-  and lists such as
-  `filled,rounded`; plain-text labels; `width`, `height`, `fontname`,
+  `style=rounded` on rectangles, records and diamonds;
+  plain-text labels; `width`, `height`, `fontname`,
   `fontsize`, and `color`, `fillcolor` and `fontcolor` written as `#rrggbb`
   or a case-insensitive [X11 color name](https://graphviz.org/doc/info/colors.html#x11)
   such as `red`, `blue` or `gray52`;
-  `tooltip` and `id` on nodes; `minlen`, `weight`, `penwidth`,
-  `constraint`, `style=invis`, `style=dotted`, `arrowhead` and `arrowtail`
+  `tooltip` and `id` on nodes; `minlen`, `weight`,
+  `constraint`, `arrowhead` and `arrowtail`
   (`normal`, `empty`, `none`), `dir`, `arrowsize`, `tooltip` and
   `labeltooltip` on edges; `nodesep`, `ranksep`, `rankdir=LR`,
   `splines=spline|polyline`, a graph label placed by `labeljust`
 - clusters, nested, with a plain-text label placed by `labeljust` (`c`, `l`,
-  `r`), `style=solid` and `color`; `rank=same|min|max|source|sink` on
+  `r`), and `color`; `rank=same|min|max|source|sink` on
   subgraphs
+- `solid`, `dashed`, `dotted`, `bold` and `invis` on nodes, edges and
+  clusters, and `filled` with `fillcolor` on nodes and clusters.
+  Styles can be combined, as in `style="filled,dashed"`. An explicit
+  `penwidth` overrides `bold`. Invisible objects still take up space
 - edge labels, on edges between ranks, flat edges and loops, in the edge's
   `fontname`, `fontsize` and `fontcolor`; external labels: `xlabel` on nodes
   and edges, `headlabel` and `taillabel`; `sametail`
@@ -78,10 +81,8 @@ gogv supports:
 
 Not supported yet, among others:
 
-- other color schemes, color lists, `bgcolor`,
-  `penwidth` on nodes and clusters
-- styles other than `solid`, `filled` and `rounded` on nodes and `invis` and
-  `dotted` on edges, such as `dashed` and `bold`; `peripheries`
+- other color schemes, color lists, `bgcolor`
+- `style=striped`, `style=rounded` on clusters, `peripheries`
 - port declarations and HTML labels on records, other shapes such as
   `Mrecord`, and other arrow types such as `vee`
 - `rankdir=BT` and `rankdir=RL`; `splines` other than `spline` and

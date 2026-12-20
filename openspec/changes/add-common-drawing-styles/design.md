@@ -20,7 +20,8 @@ algorithm and unsupported-value diagnostics.
   the difference between `dashed,solid` and `solid,dashed`.
 - Separate the explicit pen width used by geometry from the drawing
   width. In the pinned image `a -> b [style=bold]` has the default
-  control points, while `penwidth=2` moves the arrow. With five-point
+  control points, while `penwidth=2` shortens the curve. Both draw
+  the arrow polygon at the same position. With five-point
   node pens, the centers and sizes stay fixed and the clipping boundary
   moves outward by about two points. Adjust clipping locally.
 - Skip invisible drawings in the writers. Removing objects from the

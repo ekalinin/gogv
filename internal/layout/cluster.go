@@ -41,7 +41,6 @@ type cluster struct {
 	label          Text
 	labelW, labelH float64
 	labelJust      string
-	color          string
 	// ln and rn are the left and right border nodes of the cluster in the
 	// auxiliary graph of the x coordinates.
 	ln, rn int
@@ -158,12 +157,11 @@ func (t *clusterTree) childToward(c, d int) int {
 	return d
 }
 
-// readLabels reads the label, its justification and the color of every
+// readLabels reads the label and its justification for every
 // cluster. In rankdir=LR the label box lies across the ranks.
 func (t *clusterTree) readLabels() {
 	for i := range t.clusters[1:] {
 		c := &t.clusters[i+1]
-		c.color = supported(graph.GraphKind, "color", graphValue(c.g, "color"), "black")
 		c.labelJust = supported(graph.GraphKind, "labeljust", graphValue(c.g, "labeljust"), "c")
 		v := graphValue(c.g, "label")
 		if v.S == "" {

@@ -17,4 +17,4 @@ Invisible nodes and clusters SHALL occupy the same space as their visible counte
 #### Scenario: Bold edge and explicit width
 
 - **WHEN** the same edge is drawn with default attributes, with `style=bold`, and with `penwidth=2`
-- **THEN** the bold arrow has the default tip location while the explicitly widened arrow stops farther from its node
+- **THEN** bold keeps the default control points, `penwidth=2` shortens the curve, and both draw the same arrow polygon on a straight edge

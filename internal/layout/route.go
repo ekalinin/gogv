@@ -10,7 +10,6 @@ import (
 	"math"
 	"slices"
 
-	"github.com/ekalinin/gogv/internal/attrs"
 	"github.com/ekalinin/gogv/internal/graph"
 )
 
@@ -103,7 +102,10 @@ func (n *NodeResult) RoundedOutline() []Point {
 // insideShape reports whether a point, relative to the center of a node in
 // the final orientation, is inside the node's outline.
 func insideShape(n *NodeResult, d Point) bool {
-	hw, hh := half(n.W), half(n.H)
+	// The default one-point stroke is already in the node dimensions.
+	extra := n.layoutWidth() - 1
+	w, h := n.W+extra, n.H+extra
+	hw, hh := half(w), half(h)
 	if hw <= 0 || hh <= 0 {
 		return false
 	}
@@ -119,7 +121,7 @@ func insideShape(n *NodeResult, d Point) bool {
 			return true
 		}
 		// Outside the quarter circle of a rounded corner.
-		r := CornerRadius(n.W, n.H)
+		r := CornerRadius(w, h)
 		cx, cy := math.Abs(d.X)-(hw-r), math.Abs(d.Y)-(hh-r)
 		return cx <= 0 || cy <= 0 || float64(cx*cx)+float64(cy*cy) <= float64(r*r)
 	case "record":
@@ -127,7 +129,7 @@ func insideShape(n *NodeResult, d Point) bool {
 	case "diamond":
 		return math.Abs(d.X)/hw+math.Abs(d.Y)/hh <= 1
 	}
-	vs := PolygonVertices(n.Shape, n.W, n.H)
+	vs := PolygonVertices(n.Shape, w, h)
 	for i := range vs {
 		// Counterclockwise outline: the point must not be right of any side.
 		if cross(vs[i], vs[(i+1)%len(vs)], d) < 0 {
@@ -681,7 +683,9 @@ func reverseCurve(pts []Point) []Point {
 // arrowAtEnd shortens a curve for an arrowhead at its end: the tip is
 // arrowMiter before the end along the curve, the base length further, and
 // the curve stops at the base. It returns the shortened curve and the arrow.
-func arrowAtEnd(segs [][4]Point, shape string, size, penWidth float64) ([][4]Point, Arrow) {
+func arrowAtEnd(segs [][4]Point, shape string, size float64, style *DrawingStyle) ([][4]Point, Arrow) {
+	penWidth := style.layoutWidth()
+	a := Arrow{Shape: shape, Size: size, PenWidth: penWidth, bold: style.PenWidth != penWidth}
 	end := segs[len(segs)-1][3]
 	length := float64(arrowLength * size)
 	reach := length + arrowMiter
@@ -713,19 +717,27 @@ func arrowAtEnd(segs [][4]Point, shape string, size, penWidth float64) ([][4]Poi
 		left, _ := splitCubic(s, t0)
 		base := left[3]
 		tip := add(base, scale(normalize(sub(end, base)), length))
-		return append(slices.Clone(segs[:i]), left), Arrow{Shape: shape, Size: size, PenWidth: penWidth, Base: base, Tip: tip}
+		a.Base, a.Tip = base, tip
+		return append(slices.Clone(segs[:i]), left), a
 	}
 	// The curve is shorter than the arrow: draw the arrow over it.
 	start := segs[0][0]
 	tip := end
 	base := sub(tip, scale(normalize(sub(end, start)), length))
-	return nil, Arrow{Shape: shape, Size: size, PenWidth: penWidth, Base: base, Tip: tip}
+	a.Base, a.Tip = base, tip
+	return nil, a
 }
 
 // ArrowPolygon returns the outline of an arrowhead: the two corners of its
 // base and its tip.
 func ArrowPolygon(a Arrow) []Point {
 	dir := normalize(sub(a.Tip, a.Base))
+	if a.bold {
+		// Bold adds a second point of stroke at drawing time. Keep the
+		// miter at the node boundary without moving the curve's end.
+		offset := scale(dir, arrowMiter)
+		a.Tip, a.Base = sub(a.Tip, offset), sub(a.Base, offset)
+	}
 	perp := Point{-dir.Y, dir.X}
 	hw := arrowHalfWidth * a.Size
 	if a.PenWidth > 4 {
@@ -737,28 +749,15 @@ func ArrowPolygon(a Arrow) []Point {
 
 // edgeAttrs are the attributes that decide how an edge is drawn.
 type edgeAttrs struct {
-	invisible  bool
-	style      string
-	dotted     bool
-	color      string
+	DrawingStyle
 	head, tail string // arrowhead shapes, "" for none
 	size       float64
-	penWidth   float64
 }
 
 func readEdgeAttrs(g *graph.Graph, e *graph.Edge) edgeAttrs {
-	style := supported(graph.EdgeKind, "style", edgeValue(g, e, "style"), "solid")
-	styles := attrs.Styles(style)
 	a := edgeAttrs{
-		invisible: slices.Contains(styles, "invis"),
-		style:     style,
-		dotted:    slices.Contains(styles, "dotted"),
-		color:     supported(graph.EdgeKind, "color", edgeValue(g, e, "color"), "black"),
-		size:      number(edgeValue(g, e, "arrowsize"), 1, 0),
-		penWidth:  1,
-	}
-	if v := supported(graph.EdgeKind, "penwidth", edgeValue(g, e, "penwidth"), ""); v != "" {
-		a.penWidth, _ = parseNumber(v)
+		DrawingStyle: drawingStyle(graph.EdgeKind, func(name string) graph.Value { return edgeValue(g, e, name) }),
+		size:         number(edgeValue(g, e, "arrowsize"), 1, 0),
 	}
 	defDir := "forward"
 	if !g.Directed() {
@@ -845,7 +844,7 @@ func (r *router) routeEdges(g *graph.Graph, ends [][2]int, chains [][]int, polyl
 	for _, i := range order {
 		e := edges[i]
 		a := readEdgeAttrs(g, e)
-		res := EdgeResult{Edge: e, Invisible: a.invisible, Color: a.color, Style: a.style, Dotted: a.dotted, PenWidth: a.penWidth}
+		res := EdgeResult{Edge: e, DrawingStyle: a.DrawingStyle}
 		group := groups[keyOf(i)]
 		idx := slices.Index(group, i)
 		off := float64(idx) - half(float64(len(group)-1))
@@ -942,11 +941,11 @@ func (r *router) routeEdges(g *graph.Graph, ends [][2]int, chains [][]int, polyl
 			res.middle = curveMiddle(segs)
 		}
 		if a.head != "" && len(segs) > 0 {
-			segs, res.Head = arrowAtEnd(segs, a.head, a.size, a.penWidth)
+			segs, res.Head = arrowAtEnd(segs, a.head, a.size, &a.DrawingStyle)
 		}
 		if a.tail != "" && len(segs) > 0 {
 			rev := segments(reverseCurve(join(segs)))
-			rev, res.Tail = arrowAtEnd(rev, a.tail, a.size, a.penWidth)
+			rev, res.Tail = arrowAtEnd(rev, a.tail, a.size, &a.DrawingStyle)
 			segs = segments(reverseCurve(join(rev)))
 		}
 		res.Points = join(segs)

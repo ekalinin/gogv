@@ -248,8 +248,3 @@ func nodeSize(shape string, text Text, width, height graph.Value) (w, h float64)
 func nodeShape(v graph.Value) string {
 	return canonicalShape[supported(graph.NodeKind, "shape", v, "ellipse")]
 }
-
-// nodeColor returns the supported color of a node, black by default.
-func nodeColor(v graph.Value) string {
-	return supported(graph.NodeKind, "color", v, "black")
-}

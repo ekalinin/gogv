@@ -7,10 +7,8 @@ package layout
 import (
 	"context"
 	"math"
-	"slices"
 	"strconv"
 
-	"github.com/ekalinin/gogv/internal/attrs"
 	"github.com/ekalinin/gogv/internal/graph"
 	"github.com/ekalinin/gogv/internal/label"
 )
@@ -30,18 +28,7 @@ type NodeResult struct {
 	LabelText string
 	// Fields holds the leaves of a record in label order.
 	Fields []RecordField
-	Color  string
-	// ColorSet is set when the color attribute gives the color.
-	ColorSet bool
-	// Style is the supported style of the node as it is written: "solid",
-	// or a list of "solid", "filled" and "rounded".
-	Style string
-	// Rounded is set for nodes drawn with rounded corners.
-	Rounded bool
-	// Filled is set for a node with style=filled. FillColor is its
-	// fillcolor, or "" when it has none.
-	Filled    bool
-	FillColor string
+	DrawingStyle
 	// XLabel is the node's external label, centered on XLabelPos; it has
 	// no lines and no table when the node has none.
 	XLabel    Text
@@ -52,17 +39,9 @@ type NodeResult struct {
 type EdgeResult struct {
 	Edge *graph.Edge
 	// Points are the control points of the edge's cubic Bezier curve: the
-	// start point, then three points per segment. Empty for invisible
-	// edges.
-	Points    []Point
-	Invisible bool
-	Color     string
-	// Style is the supported style of the edge as it is written: "solid",
-	// or a list of "solid", "invis" and "dotted"; Dotted is set when it
-	// holds "dotted". PenWidth is the width of its pen, in points.
-	Style    string
-	Dotted   bool
-	PenWidth float64
+	// start point, then three points per segment.
+	Points []Point
+	DrawingStyle
 	// Head and Tail are the arrowheads at the ends: Shape is "" when the
 	// end has none; Tip is where the arrow points, Base where the curve
 	// ends.
@@ -84,19 +63,6 @@ type EdgeResult struct {
 	tailEnd, headEnd, middle Point
 }
 
-// Fill returns the color that fills the node, as the reference chooses it
-// and plain writes it: its fillcolor, or else its color when set, or else
-// lightgrey.
-func (n *NodeResult) Fill() string {
-	switch {
-	case n.FillColor != "":
-		return n.FillColor
-	case n.ColorSet:
-		return n.Color
-	}
-	return "lightgrey"
-}
-
 // Arrow is an arrowhead.
 type Arrow struct {
 	Shape string
@@ -104,6 +70,7 @@ type Arrow struct {
 	// PenWidth is the width of the pen of the edge.
 	PenWidth  float64
 	Base, Tip Point
+	bold      bool // draw a wider stroke without shortening the curve
 }
 
 // Result is a laid-out graph.
@@ -128,9 +95,9 @@ type Result struct {
 type ClusterResult struct {
 	Graph          *graph.Graph
 	X0, Y0, X1, Y1 float64
-	Color          string
-	Label          Text
-	LabelPos       Point
+	DrawingStyle
+	Label    Text
+	LabelPos Point
 }
 
 // Observed on the reference: in a graph with edge labels, how far a label
@@ -183,14 +150,12 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 		index[n] = i
 		node := NodeResult{Node: n, Shape: nodeShape(nodeValue(g, n, "shape"))}
 		node.size(g, p.lr)
-		color := nodeColor(nodeValue(g, n, "color"))
-		style := supported(graph.NodeKind, "style", nodeValue(g, n, "style"), "solid")
-		styles := attrs.Styles(style)
-		node.Color, node.ColorSet = color, color == nodeValue(g, n, "color").S
-		node.Style = style
-		node.Rounded = slices.Contains(styles, "rounded") && canRound(node.Shape)
-		node.Filled = slices.Contains(styles, "filled")
-		node.FillColor = supported(graph.NodeKind, "fillcolor", nodeValue(g, n, "fillcolor"), "")
+		node.DrawingStyle = drawingStyle(graph.NodeKind, func(name string) graph.Value { return nodeValue(g, n, name) })
+		node.Rounded = node.Rounded && canRound(node.Shape)
+		if node.Shape == "point" {
+			node.LineStyles = nil
+			node.PenWidth = node.layoutWidth()
+		}
 		res.Nodes = append(res.Nodes, node)
 		lw[i], lh[i] = node.W, node.H
 		if p.lr {
@@ -599,8 +564,9 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 	for _, cl := range tree.clusters[1:] {
 		a, b := final(cl.box[0]), final(cl.box[1])
 		cr := ClusterResult{
-			Graph: cl.g, Color: cl.color, Label: cl.label,
-			X0: min(a.X, b.X), Y0: min(a.Y, b.Y), X1: max(a.X, b.X), Y1: max(a.Y, b.Y),
+			Graph: cl.g, Label: cl.label,
+			DrawingStyle: drawingStyle(graph.GraphKind, func(name string) graph.Value { return graphValue(cl.g, name) }),
+			X0:           min(a.X, b.X), Y0: min(a.Y, b.Y), X1: max(a.X, b.X), Y1: max(a.Y, b.Y),
 		}
 		if cl.label.Present() {
 			cr.LabelPos = Point{half(cr.X0 + cr.X1), cr.Y1 - half(cl.labelH)}

@@ -2,8 +2,8 @@
 
 ## 1. Styles and geometry
 
-- [ ] 1.1 Accept the new style lists, fills and widths and update the README. Test supported combinations, inherited attributes and fallback for a list with an unsupported value.
-- [ ] 1.2 Resolve strokes and cluster fills in layout. Verify explicit widths override bold, invisible objects keep their geometry and node and edge widths affect clipping separately from bold.
+- [x] 1.1 Accept the new style lists, fills and widths and update the README. Test supported combinations, inherited attributes and fallback for a list with an unsupported value.
+- [x] 1.2 Resolve strokes and cluster fills in layout. Verify explicit widths override bold, invisible objects keep their geometry and node and edge widths affect clipping separately from bold.
 
 ## 2. Output
 

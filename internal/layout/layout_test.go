@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand/v2"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -635,5 +636,78 @@ func TestRoundedShapes(t *testing.T) {
 	}
 	if got := CornerRadius(14.4, 36); !approx(got, 4.8) {
 		t.Errorf("radius of a 14.4 x 36 rectangle: %v", got)
+	}
+}
+
+func TestDrawingStyles(t *testing.T) {
+	res := layoutResolved(t, `digraph {
+		graph [style="filled,dotted", color=blue, penwidth=3]
+		node [style="filled,dashed,bold", penwidth=1]
+		subgraph cluster_x { a; b [style=bold, penwidth=0]; c [style="filled,striped"] }
+		a -> b [style="dashed,solid,bold", penwidth=0.5]
+	}`)
+	cl := clusterOf(t, res, "cluster_x")
+	if !cl.Filled || cl.Fill() != "blue" || cl.PenWidth != 3 || !slices.Equal(cl.LineStyles, []string{"dotted"}) {
+		t.Errorf("inherited cluster style %+v", cl.DrawingStyle)
+	}
+	nodes := nodesOf(res)
+	if n := nodes["a"]; !n.Filled || n.PenWidth != 1 || !slices.Equal(n.LineStyles, []string{"dashed"}) {
+		t.Errorf("inherited node style %+v", n.DrawingStyle)
+	}
+	if n := nodes["b"]; n.Filled || n.PenWidth != 0 || len(n.LineStyles) != 0 {
+		t.Errorf("local node style %+v", n.DrawingStyle)
+	}
+	if n := nodes["c"]; n.Filled || n.Style != "solid" {
+		t.Errorf("unsupported list %+v", n.DrawingStyle)
+	}
+	if e := res.Edges[0]; e.PenWidth != 0.5 || !slices.Equal(e.LineStyles, []string{"dashed", "solid"}) {
+		t.Errorf("edge style %+v", e.DrawingStyle)
+	}
+}
+
+func TestInvisibleGeometry(t *testing.T) {
+	draw := func(style string) *Result {
+		return layoutResolved(t, `digraph { subgraph cluster_x {
+			label="a wide cluster label"; style=`+style+`; b [style=`+style+`, label="endpoint"]; a -> b
+		} }`)
+	}
+	visible, hidden := draw("solid"), draw("invis")
+	c, h := visible.Clusters[0], hidden.Clusters[0]
+	if !h.Invisible || c.X0 != h.X0 || c.X1 != h.X1 || c.Y0 != h.Y0 || c.Y1 != h.Y1 || c.LabelPos != h.LabelPos {
+		t.Error("invisible cluster lost its bounds or label position")
+	}
+	if !nodesOf(hidden)["b"].Invisible || nodesOf(hidden)["a"].Invisible || signature(visible) != signature(hidden) {
+		t.Error("unexpected node visibility or positions")
+	}
+	if hidden.Edges[0].Invisible || !slices.Equal(visible.Edges[0].Points, hidden.Edges[0].Points) {
+		t.Error("edge to invisible node changed")
+	}
+}
+
+func TestStrokeGeometry(t *testing.T) {
+	base := layoutResolved(t, "digraph { a -> b }")
+	wide := layoutResolved(t, "digraph { node [penwidth=5]; a -> b }")
+	for i, n := range base.Nodes {
+		w := wide.Nodes[i]
+		if w.X != n.X || w.Y != n.Y || w.W != n.W || w.H != n.H {
+			t.Errorf("penwidth moved or resized %s", n.Node.Name)
+		}
+	}
+	e, w := base.Edges[0], wide.Edges[0]
+	for _, delta := range []float64{e.Points[0].Y - w.Points[0].Y, w.Head.Tip.Y - e.Head.Tip.Y} {
+		if math.Abs(delta-2) > 0.5 {
+			t.Errorf("five-point node pen moved endpoint %g, want about 2", delta)
+		}
+	}
+	bold := layoutResolved(t, "digraph { node [style=bold]; a -> b [style=bold] }").Edges[0]
+	explicit := layoutResolved(t, "digraph { a -> b [penwidth=2] }").Edges[0]
+	if !slices.Equal(e.Points, bold.Points) || explicit.Points[len(explicit.Points)-1].Y <= bold.Points[len(bold.Points)-1].Y {
+		t.Error("only an explicit penwidth should shorten the curve")
+	}
+	want := ArrowPolygon(explicit.Head)
+	for i, p := range ArrowPolygon(bold.Head) {
+		if !approx(p.X, want[i].X) || !approx(p.Y, want[i].Y) {
+			t.Errorf("bold arrow point %v, want %v", p, want[i])
+		}
 	}
 }
