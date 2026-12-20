@@ -12,8 +12,8 @@
 
 ## 3. Verification
 
-- [ ] 3.1 Run the full 610-case comparison on the same inputs. Check both previously unsupported cases, review changes and commit the report without unrelated changes.
-- [ ] 3.2 Run `make lint test provenance`, `make perf` and OpenSpec validation. Check for new warnings and verify the final diff.
+- [x] 3.1 Run the full 610-case comparison on the same inputs. Check both previously unsupported cases, review changes and commit the report without unrelated changes.
+- [x] 3.2 Run `make lint test provenance`, `make perf` and OpenSpec validation. Check for new warnings and verify the final diff.
 
 ## Workflow follow-up
 
