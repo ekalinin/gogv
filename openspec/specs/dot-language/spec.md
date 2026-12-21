@@ -113,10 +113,10 @@ The system SHALL act on the following attributes and values:
 
 - graphs and clusters: `label`, `fontname`, `fontsize`, `fontcolor`, `labeljust` (`c`, `l`, `r`)
 - graphs: `nodesep`, `ranksep`, `rankdir` (`TB`, `LR`), `splines` (`spline`, `polyline`), `remincross`, `searchsize`
-- clusters: `style` (`solid`), `color`
+- clusters: `style` (`solid`, `dashed`, `dotted`, `bold`, `invis`, `filled`), `color`, `fillcolor`, `penwidth`
 - subgraphs: `rank` (`same`, `min`, `max`, `source`, `sink`)
-- nodes: `label`, `xlabel`, `fontname`, `fontsize`, `fontcolor`, `shape` (`rect` and its synonyms `box` and `rectangle`, `box3d`, `plaintext`, `point`, `ellipse` and its synonym `oval`, `circle`, `diamond`, `hexagon`, `octagon`, `record`), `width`, `height`, `color`, `fillcolor`, `style` (`solid`, `filled`, and `rounded` except on `hexagon` and `octagon`), `tooltip`, `id`
-- edges: `label`, `xlabel`, `headlabel`, `taillabel`, `fontname`, `fontsize`, `fontcolor`, `sametail`, `tailport` and `headport` (the `PORT` of a table cell of the node), `minlen`, `color`, `style` (`solid`, `invis`, `dotted`), `penwidth` (a number of points, at least 0), `weight` (a whole number, at least 0), `constraint`, `arrowhead` and `arrowtail` (`none`, `empty`, `normal`), `dir` (`forward`, `back`, `both`, `none`), `arrowsize`, `tooltip`, `labeltooltip`
+- nodes: `label`, `xlabel`, `fontname`, `fontsize`, `fontcolor`, `shape` (`rect` and its synonyms `box` and `rectangle`, `box3d`, `plaintext`, `point`, `ellipse` and its synonym `oval`, `circle`, `diamond`, `hexagon`, `octagon`, `record`), `width`, `height`, `color`, `fillcolor`, `penwidth`, `style` (`solid`, `dashed`, `dotted`, `bold`, `invis`, `filled`, and `rounded` except on `hexagon` and `octagon`), `tooltip`, `id`
+- edges: `label`, `xlabel`, `headlabel`, `taillabel`, `fontname`, `fontsize`, `fontcolor`, `sametail`, `tailport` and `headport` (the `PORT` of a table cell of the node), `minlen`, `color`, `style` (`solid`, `dashed`, `dotted`, `bold`, `invis`), `penwidth` (a number of points, at least 0), `weight` (a whole number, at least 0), `constraint`, `arrowhead` and `arrowtail` (`none`, `empty`, `normal`), `dir` (`forward`, `back`, `both`, `none`), `arrowsize`, `tooltip`, `labeltooltip`
 
 `style` SHALL also be accepted as a comma-separated list of the values above, such as `filled,rounded`; a list with a value that is not supported is not supported.
 
@@ -154,13 +154,18 @@ DOT color attributes SHALL accept `#rrggbb` in either letter case and the name `
 
 #### Scenario: Style that is not supported in a list
 
-- **WHEN** a node `a` has `style="filled,dashed"`
-- **THEN** the system warns that `style=filled,dashed` of node `a` is not supported yet and draws `a` with `style=solid`
+- **WHEN** a node `a` has `style="filled,striped"`
+- **THEN** the system warns that `style=filled,striped` of node `a` is not supported yet and draws `a` with `style=solid`
 
 #### Scenario: Inherited style and a local style list
 
 - **WHEN** the input is `digraph { node [style=rounded]; a [shape=record, label="{ a | b | c }"]; b [shape=diamond, style="rounded,filled", fillcolor=yellow] }`
 - **THEN** both nodes have rounded outlines, the diamond is filled yellow and neither node gives a warning
+
+#### Scenario: Inherited drawing styles
+
+- **WHEN** the input is `digraph { node [style="filled,dashed", penwidth=3]; subgraph cluster_a { style=filled; fillcolor=yellow; a; b [style=bold] } a -> b [style="dashed,bold"] }`
+- **THEN** no warning is issued, a inherits the fill and dashes, b replaces the style but keeps the width, and the cluster has a yellow background
 
 ### Requirement: Graphviz features that are not supported yet
 
@@ -189,8 +194,8 @@ The warning SHALL start with `Warning:`, SHALL name the object and the feature, 
 
 #### Scenario: Unsupported cluster style
 
-- **WHEN** `subgraph cluster_x { style=filled; a }` is in the graph
-- **THEN** the system warns that `style=filled` of `cluster_x` is not supported yet and draws `cluster_x` with `style=solid`
+- **WHEN** `subgraph cluster_x { style=rounded; a }` is in the graph
+- **THEN** the system warns that `style=rounded` of `cluster_x` is not supported yet and draws `cluster_x` with `style=solid`
 
 #### Scenario: Font without metrics yet
 
