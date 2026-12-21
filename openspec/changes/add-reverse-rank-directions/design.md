@@ -47,6 +47,10 @@ and general improvements to clipping for separate changes.
    anchors and both cluster corners. Normalize the corners afterwards.
    Only horizontal flow swaps extents. A reflection in the SVG writer
    would also reflect text and leave plain and JSON geometry unchanged.
+   Map the neighboring cells along with each port. When a neighbor
+   blocks the direct exit toward the other rank, use an exposed side
+   along the rank if available. The reference chooses the nearer side,
+   breaking ties to the right in vertical flow and down in horizontal flow.
 3. Keep cluster margins and title space in the existing layout axes.
    Place cluster titles on the corresponding final side and apply the
    cluster's justification in that orientation. Keep the root label

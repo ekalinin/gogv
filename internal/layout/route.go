@@ -861,7 +861,7 @@ func (r *router) routeEdges(g *graph.Graph, ends [][2]int, chains [][]int, polyl
 			fromPorts := neighbors && len(group) == 1 && hasPort(ports)
 			// An interior cell can attach in any direction. A boundary
 			// cell keeps its attachment on an exposed side.
-			freeEnds := (!ports[0].set || ports[0].interior) && (!ports[1].set || ports[1].interior)
+			freeEnds := (!ports[0].set || ports[0].interior()) && (!ports[1].set || ports[1].interior())
 			switch {
 			case r.g.raised[i] != 0:
 				pts = r.raisedFlat(t, h, r.g.raised[i], label.across, polyline)
@@ -886,32 +886,20 @@ func (r *router) routeEdges(g *graph.Graph, ends [][2]int, chains [][]int, polyl
 				pts[2], pts[3] = add(pts[2], dh), add(pts[3], dh)
 			}
 		default:
-			// The ends at the top and at the bottom of the chain. An end
-			// at the port of a cell leaves its box from the middle of the
-			// side that faces the other end, straight across the ranks, as
-			// the port boxes of section 5.1.1 lead it.
+			// Attach at the middle of an exposed side of each cell.
 			tj, bj, tv, bv := 0, 1, t, h
 			if r.g.nodes[t].rank > r.g.nodes[h].rank {
 				tj, bj, tv, bv = 1, 0, h, t
 			}
 			top, bottom := r.end(i, tj, tv), r.end(i, bj, bv)
-			cellT, cellB := r.ports[i][tj].set && !r.ports[i][tj].table, r.ports[i][bj].set && !r.ports[i][bj].table
-			if cellT {
-				top.Y -= r.ports[i][tj].half.Y
-			}
-			if cellB {
-				bottom.Y += r.ports[i][bj].half.Y
-			}
-			pts = r.chain(chains[i], top, bottom, float64(off*r.nodesep), polyline)
-			r.markRouted(chains[i], pts)
+			dt := r.ports[i][tj].exit(true, r.horizontal, bottom.X-top.X)
+			db := r.ports[i][bj].exit(false, r.horizontal, top.X-bottom.X)
+			pts = r.chain(chains[i], add(top, dt), add(bottom, db), float64(off*r.nodesep), polyline)
 			if n := len(pts); n >= 4 {
-				if cellT {
-					straightAcross(pts, 0, 1, 3)
-				}
-				if cellB {
-					straightAcross(pts, n-1, n-2, n-4)
-				}
+				aimAtPort(pts, 0, 1, 3, dt)
+				aimAtPort(pts, n-1, n-2, n-4, db)
 			}
+			r.markRouted(chains[i], pts)
 			if r.g.nodes[t].rank > r.g.nodes[h].rank {
 				pts = reverseCurve(pts)
 			}
@@ -945,10 +933,17 @@ func (r *router) routeEdges(g *graph.Graph, ends [][2]int, chains [][]int, polyl
 	return out
 }
 
-// straightAcross puts the control point next of the end at straight across
-// the ranks from it: at its x, and a third of the way to the point other
-// when it is level with the end.
-func straightAcross(pts []Point, at, next, other int) {
+// aimAtPort makes the curve meet the cell at a right angle. A sideways
+// exit uses the same reach as a flat edge between ports.
+func aimAtPort(pts []Point, at, next, other int, exit Point) {
+	if exit.X != 0 {
+		d := dist(pts[at], pts[other])
+		pts[next] = Point{pts[at].X + math.Copysign(float64(d*4)/9, exit.X), pts[at].Y}
+		return
+	}
+	if exit.Y == 0 {
+		return
+	}
 	if pts[next].Y == pts[at].Y {
 		pts[next].Y = pts[at].Y + (pts[other].Y-pts[at].Y)/3
 	}
@@ -1357,9 +1352,9 @@ func flatLevel(k int) (sign float64, level int) {
 
 // loop returns a loop from a node to itself beyond its right side in the
 // layout orientation: right of the node in TB and BT, above it in LR
-// and RL. It leaves a third of the node's
-// half height off the center, reaches nodesep beyond the node, and comes
-// back on the other side. A loop around others reaches inner further.
+// and RL. It leaves a third of the node's half height off the center,
+// reaches nodesep beyond the node, and comes back on the other side.
+// A loop around others reaches inner further.
 func (r *router) loop(v int, inner float64) []Point {
 	n := &r.nodes[r.g.nodes[v].real]
 	hw, hh := half(n.W), half(n.H)

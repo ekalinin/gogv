@@ -237,7 +237,7 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 
 	// Edges with ports get chains of their own, as labeled edges do, whose
 	// ends carry the ports.
-	ports := edgePorts(g, res.Nodes, ends, p.horizontal)
+	ports := edgePorts(g, res.Nodes, ends, p.rankDir)
 	ownChain := make([]bool, len(own))
 	for i := range own {
 		ownChain[i] = own[i] || hasPort(ports[i])

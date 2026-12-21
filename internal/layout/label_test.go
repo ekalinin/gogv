@@ -236,3 +236,25 @@ func TestRecordFallback(t *testing.T) {
 		}
 	}
 }
+
+func TestRecordDirections(t *testing.T) {
+	fields := func(dir string) []RecordField {
+		n := layoutOf(t, `digraph { rankdir=`+dir+`; a [shape=record, label="A|{B|C}"] }`)["a"]
+		if len(n.Fields) != 3 {
+			t.Fatalf("%s: got %d fields, want 3", dir, len(n.Fields))
+		}
+		return n.Fields
+	}
+	for _, pair := range [][2]string{{"TB", "BT"}, {"LR", "RL"}} {
+		f, r := fields(pair[0]), fields(pair[1])
+		for i := range f {
+			if f[i].LowerLeft != r[i].LowerLeft || f[i].UpperRight != r[i].UpperRight || f[i].Divider != r[i].Divider {
+				t.Errorf("%s and %s differ at field %d", pair[0], pair[1], i)
+			}
+		}
+		a, b, c := r[0].Center(), r[1].Center(), r[2].Center()
+		if pair[1] == "BT" && !(a.X < b.X && b.Y > c.Y) || pair[1] == "RL" && !(a.Y > b.Y && b.X < c.X) {
+			t.Errorf("%s: fields at %v, %v, %v", pair[1], a, b, c)
+		}
+	}
+}

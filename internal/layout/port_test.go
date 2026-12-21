@@ -19,17 +19,24 @@ func TestEdgePortOffsets(t *testing.T) {
 	for _, tt := range []struct {
 		name string
 		src  string
-		lr   bool
 		want []portEnd
 	}{
-		{"TB", `digraph { a [shape=plaintext, label=` + twoPorts + `]; a:r -> b; a:l -> c; a:x -> d; a:n -> e; a:r -> a }`, false, []portEnd{
-			{off: Point{20, 0}, half: Point{30, 15}, set: true},
-			{off: Point{-30, 0}, half: Point{20, 15}, set: true},
+		{"TB", `digraph { a [shape=plaintext, label=` + twoPorts + `]; a:r -> b; a:l -> c; a:x -> d; a:n -> e; a:r -> a }`, []portEnd{
+			{off: Point{20, 0}, half: Point{30, 15}, set: true, left: true},
+			{off: Point{-30, 0}, half: Point{20, 15}, set: true, right: true},
 			{}, {}, {},
 		}},
-		{"LR", `digraph { rankdir=LR; a [shape=plaintext, label=` + stacked + `]; a:t -> b; a:b -> c }`, true, []portEnd{
-			{off: Point{15, 0}, half: Point{10, 20}, set: true},
-			{off: Point{-10, 0}, half: Point{15, 20}, set: true},
+		{"LR", `digraph { rankdir=LR; a [shape=plaintext, label=` + stacked + `]; a:t -> b; a:b -> c }`, []portEnd{
+			{off: Point{15, 0}, half: Point{10, 20}, set: true, left: true},
+			{off: Point{-10, 0}, half: Point{15, 20}, set: true, right: true},
+		}},
+		{"BT", `digraph { rankdir=BT; a [shape=plaintext, label=` + stacked + `]; a:t -> b; a:b -> c }`, []portEnd{
+			{off: Point{0, -15}, half: Point{20, 10}, set: true, above: true},
+			{off: Point{0, 10}, half: Point{20, 15}, set: true, below: true},
+		}},
+		{"RL", `digraph { rankdir=RL; a [shape=plaintext, label=` + twoPorts + `]; a:l -> b; a:r -> c }`, []portEnd{
+			{off: Point{0, -30}, half: Point{15, 20}, set: true, above: true},
+			{off: Point{0, 20}, half: Point{15, 30}, set: true, below: true},
 		}},
 	} {
 		g := buildGraph(t, tt.src)
@@ -45,7 +52,7 @@ func TestEdgePortOffsets(t *testing.T) {
 		for _, e := range g.Edges() {
 			ends = append(ends, [2]int{index[e.Tail.Name], index[e.Head.Name]})
 		}
-		ports := edgePorts(g, res.Nodes, ends, tt.lr)
+		ports := edgePorts(g, res.Nodes, ends, readParams(g).rankDir)
 		for i, want := range tt.want {
 			if got := ports[i][0]; got != want {
 				t.Errorf("%s: tail port of edge %d: %+v, want %+v", tt.name, i, got, want)
@@ -93,5 +100,43 @@ func TestPortScenarios(t *testing.T) {
 	n, e = nodesOf(res), edgeOf(t, res, "a", "b")
 	if !approx(e.Points[0].X, n["a"].X+20) || !approx(e.Points[0].Y, n["a"].Y-10) {
 		t.Errorf("left to right: a %v, edge from %v", n["a"], e.Points[0])
+	}
+}
+
+func TestCellAttachments(t *testing.T) {
+	for _, tt := range []struct {
+		dir, table, edge string
+		want             Point
+	}{
+		{"BT", twoPorts, "a:r -> b", Point{20, 15}},
+		{"BT", stacked, "a:t -> b", Point{0, 25}},
+		{"BT", stacked, "b -> a:b", Point{0, -25}},
+		{"RL", stacked, "a:b -> b", Point{-20, -10}},
+		{"RL", stacked, "b -> a:b", Point{20, -10}},
+		{"RL", twoPorts, "a:l -> b", Point{-50, 0}},
+		{"RL", twoPorts, "b -> a:r", Point{50, 0}},
+
+		// The adjacent cell blocks the side facing the other rank.
+		{"BT", stacked, "a:b -> b", Point{20, -10}},
+		{"TB", stacked, "b -> a:b", Point{20, -10}},
+		{"RL", twoPorts, "a:r -> b", Point{20, -15}},
+		{"LR", twoPorts, "b -> a:r", Point{20, -15}},
+	} {
+		res := layoutResolved(t, `digraph { rankdir=`+tt.dir+`; a [shape=plaintext, label=`+tt.table+`]; `+tt.edge+` [arrowhead=none] }`)
+		n, e := nodesOf(res), res.Edges[0]
+		a, b := n["a"], n["b"]
+		end := e.Points[0]
+		if e.Edge.Head.Name == "a" {
+			end = e.Points[len(e.Points)-1]
+		}
+		if got := sub(end, Point{a.X, a.Y}); dist(got, tt.want) > 0.01 {
+			t.Errorf("%s %s: cell attachment %v, want %v", tt.dir, tt.edge, got, tt.want)
+		}
+		if tt.dir == "BT" && tt.table == twoPorts && !(b.Y > a.Y && approx(b.X-a.X, 20)) {
+			t.Errorf("BT: a at %g,%g, b at %g,%g", a.X, a.Y, b.X, b.Y)
+		}
+		if tt.dir == "RL" && tt.table == stacked && !approx(b.Y-a.Y, -10) {
+			t.Errorf("RL: a at %g,%g, b at %g,%g", a.X, a.Y, b.X, b.Y)
+		}
 	}
 }

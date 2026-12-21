@@ -223,6 +223,11 @@ An edge between ranks or a flat edge attached to a port SHALL leave or reach the
 - **WHEN** in RL, `a` has a plaintext table with no borders, spacing or padding, two fixed cells 40 points wide stacked vertically, 20 and 30 points high in that order, and the bottom cell has `PORT="b"`
 - **THEN** with `a:b -> b`, node `b` is to the left of `a` and 10 points below its center. The edge starts on the left of the bottom cell. With `b -> a:b [arrowhead=none]` it ends on the right of that cell
 
+#### Scenario: Direct route blocked by another cell
+
+- **WHEN** the stacked table above has `a:b -> b` in BT, or the side-by-side table has `a:r -> b` in RL
+- **THEN** the edge leaves the right side of the bottom cell in BT and the bottom of the right cell in RL, clear of the adjacent cell
+
 ### Requirement: Record geometry
 
 A record SHALL arrange its outer fields left to right in TB and BT and top to bottom in LR and RL. Each nested group SHALL switch direction. Fields SHALL fit their text with margins and share the available space along the group's axis. The outer box SHALL honor node size minima. Each separator SHALL span its own group, with only the outer outline rounded for `style=rounded`.

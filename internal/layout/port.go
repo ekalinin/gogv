@@ -15,17 +15,38 @@ import (
 // port; table is set for the table's own PORT, whose box the edge meets as
 // it meets a node's outline, aimed at the center.
 type portEnd struct {
-	off, half Point
-	set       bool
-	table     bool
-	interior  bool // a cell surrounded on all four sides by other cells
+	off, half                 Point
+	set                       bool
+	table                     bool
+	above, below, left, right bool // neighboring cells in the layout orientation
+}
+
+func (p portEnd) interior() bool { return p.above && p.below && p.left && p.right }
+
+// exit returns the offset to the side facing the opposite rank. If a
+// neighboring cell blocks it, use the nearer exposed side along the rank.
+// On a tie the reference uses the right side in TB and the bottom in LR.
+func (p portEnd) exit(down, horizontal bool, dx float64) Point {
+	if !p.set || p.table {
+		return Point{}
+	}
+	if (down && p.below || !down && p.above) && !(p.left && p.right) {
+		if p.right || !p.left && (dx < 0 || dx == 0 && horizontal) {
+			return Point{-p.half.X, 0}
+		}
+		return Point{p.half.X, 0}
+	}
+	if down {
+		return Point{0, -p.half.Y}
+	}
+	return Point{0, p.half.Y}
 }
 
 // edgePorts resolves the tailport and the headport of each edge, by
 // [tail, head], into the boxes of its nodes' table labels: the table's own
 // box for its PORT, or a cell's. A loop, a name that the table does not
 // define and a compass point leave the end without a port.
-func edgePorts(g *graph.Graph, nodes []NodeResult, ends [][2]int, lr bool) [][2]portEnd {
+func edgePorts(g *graph.Graph, nodes []NodeResult, ends [][2]int, dir rankDir) [][2]portEnd {
 	out := make([][2]portEnd, len(ends))
 	for i, e := range g.Edges() {
 		if ends[i][0] == ends[i][1] {
@@ -47,10 +68,18 @@ func edgePorts(g *graph.Graph, nodes []NodeResult, ends [][2]int, lr bool) [][2]
 			dy := half(n.Label.Height) - box.Y - half(box.H)
 			pe := portEnd{
 				off: Point{dx, dy}, half: Point{half(box.W), half(box.H)},
-				set: true, table: port == n.Label.Table.Port, interior: box.Interior,
+				set: true, table: port == n.Label.Table.Port,
+				above: box.Above, below: box.Below, left: box.Left, right: box.Right,
 			}
-			if lr {
+			// Undo the final orientation. Reversing the order of the
+			// ranks reflects the offset across the rank, not the cell.
+			if dir.horizontal {
 				pe.off, pe.half = Point{dy, -dx}, Point{pe.half.Y, pe.half.X}
+				pe.above, pe.below, pe.left, pe.right = box.Left, box.Right, box.Below, box.Above
+			}
+			if dir.reverse {
+				pe.off.Y = -pe.off.Y
+				pe.above, pe.below = pe.below, pe.above
 			}
 			out[i][j] = pe
 		}
