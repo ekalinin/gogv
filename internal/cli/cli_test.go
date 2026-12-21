@@ -161,3 +161,37 @@ func TestPNG(t *testing.T) {
 		t.Fatalf("file: %v, stdout %d bytes, status %d, stderr %q", err, len(out), status, errs)
 	}
 }
+
+func TestRankDirections(t *testing.T) {
+	for _, tc := range []struct{ attr, a, b string }{
+		{"", "0.375 1.25", "0.375 0.25"},
+		{"rankdir=TB", "0.375 1.25", "0.375 0.25"},
+		{"rankdir=BT", "0.375 0.25", "0.375 1.25"},
+		{"rankdir=LR", "0.375 0.25", "1.625 0.25"},
+		{"rankdir=RL", "1.625 0.25", "0.375 0.25"},
+		{"rankdir=XX", "0.375 1.25", "0.375 0.25"},
+	} {
+		src := "digraph { graph [" + tc.attr + "]; a -> b }"
+		want, count := "", 0
+		if tc.attr == "rankdir=XX" {
+			count = 1
+			want = "Warning: graph: rankdir=XX is not supported yet, using TB\n"
+		}
+		for _, format := range []string{"plain", "canon"} {
+			out, errs, status := run(t, src, "-T"+format)
+			if status != 0 || errs != want {
+				t.Errorf("%s %s: status %d, stderr %q", tc.attr, format, status, errs)
+			}
+			data, warnings, err := gogv.Render(t.Context(), src, format)
+			if err != nil || string(data) != out || len(warnings) != count {
+				t.Errorf("%s %s: Render returned %q, %v, %v", tc.attr, format, data, warnings, err)
+			}
+			if format == "plain" && (!strings.Contains(out, "node a "+tc.a+" ") || !strings.Contains(out, "node b "+tc.b+" ")) {
+				t.Errorf("%s: unexpected positions in %s", tc.attr, out)
+			}
+			if format == "canon" && tc.attr != "" && !strings.Contains(out, tc.attr) {
+				t.Errorf("canon lost %s in %q", tc.attr, out)
+			}
+		}
+	}
+}

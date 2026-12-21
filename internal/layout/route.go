@@ -152,8 +152,8 @@ type router struct {
 	// ranksep is the separation between ranks as laid out: half of ranksep
 	// when the graph has edge labels.
 	ranksep float64
-	lr      bool
-	nodes   []NodeResult
+	rankDir
+	nodes []NodeResult
 	// tree holds the clusters, when the graph has them.
 	tree *clusterTree
 	// labelAlong is, for the ranked nodes that hold an edge label, the
@@ -225,18 +225,9 @@ func (r *router) sameTailPoint(i int, ends [][2]int) (Point, bool) {
 	return cubic(seg, boundary(seg, in, 0, 1)), true
 }
 
-// toFinal turns an offset in the layout orientation into one in the final
-// orientation.
-func (r *router) toFinal(d Point) Point {
-	if r.lr {
-		return Point{-d.Y, d.X}
-	}
-	return d
-}
-
 // inside reports whether a layout point is inside a real node.
 func (r *router) inside(real int, center, p Point) bool {
-	return insideShape(&r.nodes[real], r.toFinal(sub(p, center)))
+	return insideShape(&r.nodes[real], r.orient(sub(p, center), 0))
 }
 
 // crossesNear reports whether two chains exchange their left-to-right
@@ -1182,7 +1173,7 @@ func (r *router) labeledFlatFromPorts(i, t, h int, label flatLabel, polyline boo
 	a, b := r.end(i, 0, t), r.end(i, 1, h)
 	rank := r.pos[t].Y
 	axis := 1.0
-	if r.lr {
+	if r.horizontal {
 		axis = -1
 	}
 	a.Y, b.Y = (a.Y-rank)*axis, (b.Y-rank)*axis
@@ -1192,7 +1183,7 @@ func (r *router) labeledFlatFromPorts(i, t, h int, label flatLabel, polyline boo
 	}
 	gap := math.Floor(half(math.Round(r.nodesep)))
 	y, side := gap+2, 1.0
-	if a.Y < 0 || b.Y < 0 || (r.lr && a.Y == 0 && b.Y == 0) {
+	if a.Y < 0 || b.Y < 0 || (r.horizontal && a.Y == 0 && b.Y == 0) {
 		// Below the rank the whole label lies inside the bend.
 		// The additional clearance grows with its height up to a
 		// quarter of nodesep plus one point.
@@ -1365,14 +1356,14 @@ func flatLevel(k int) (sign float64, level int) {
 }
 
 // loop returns a loop from a node to itself beyond its right side in the
-// layout orientation, as the reference draws it: right of the node with
-// rankdir=TB, above it with rankdir=LR. It leaves a third of the node's
+// layout orientation: right of the node in TB and BT, above it in LR
+// and RL. It leaves a third of the node's
 // half height off the center, reaches nodesep beyond the node, and comes
 // back on the other side. A loop around others reaches inner further.
 func (r *router) loop(v int, inner float64) []Point {
 	n := &r.nodes[r.g.nodes[v].real]
 	hw, hh := half(n.W), half(n.H)
-	if r.lr {
+	if r.horizontal {
 		hw, hh = hh, hw
 	}
 	dy := hh / 3

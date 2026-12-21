@@ -2,8 +2,8 @@
 
 ## 1. Direction and geometry
 
-- [ ] 1.1 Add BT and RL to the supported rank directions and distinguish horizontal flow from reverse flow in layout. Update the README and test the four directions, the default and an unknown value in the attribute checker, CLI and Go API, including warnings and canon.
-- [ ] 1.2 Apply the direction to node centers, rank order, curves, arrowheads and bounds. Check a single edge, a fork with source and sink, a flat edge spanning a node and distinct arrowheads at both ends in all four directions against the pinned image.
+- [x] 1.1 Add BT and RL to the supported rank directions and distinguish horizontal flow from reverse flow in layout. Update the README and test the four directions, the default and an unknown value in the attribute checker, CLI and Go API, including warnings and canon.
+- [x] 1.2 Apply the direction to node centers, rank order, curves, arrowheads and bounds. Check a single edge, a fork with source and sink, a flat edge spanning a node and distinct arrowheads at both ends in all four directions against the pinned image.
 - [ ] 1.3 Use the rank axis for record sizing and the inverse direction for table ports. Check nested record rectangles, field order and separators, then test incoming and outgoing edges at unequal cells, including a port offset along the direction of travel. Compare plain-ext endpoints and the cell boxes in SVG.
 
 ## 2. Labels and clusters
