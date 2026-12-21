@@ -314,3 +314,55 @@ func TestRecordDrawing(t *testing.T) {
 		}
 	}
 }
+
+func TestSVGCommonStyles(t *testing.T) {
+	svg := renderResolved(t, `digraph {
+		node [style="filled,dashed", penwidth=3]
+		subgraph cluster_a { style=filled; a }
+		subgraph cluster_b { style="bold,filled,dotted"; color=red; b [shape=box3d] }
+		subgraph cluster_c { style=filled; color=blue; fillcolor=yellow; c [shape=record, label="a|b"] }
+		a -> b [style="bold,dashed"]
+		d [style="dashed,solid,bold", penwidth=0.5]
+		e [shape=point, style="bold,dashed", penwidth=1]
+		f [shape=diamond, style="rounded,dashed"]
+	}`, SVG)
+	for _, want := range []string{
+		`<polygon fill="lightgrey" stroke="black" points=`,
+		`<polygon fill="red" stroke="red" stroke-width="2" stroke-dasharray="1,5"`,
+		`<polygon fill="yellow" stroke="blue" points=`,
+		`<ellipse fill="lightgrey" stroke="black" stroke-width="3" stroke-dasharray="5,2"`,
+		`<polygon fill="lightgrey" stroke="black" stroke-width="3" stroke-dasharray="5,2"`,
+		`<path fill="none" stroke="black" stroke-width="2" stroke-dasharray="5,2"`,
+		`<polygon fill="black" stroke="black" stroke-width="2" points=`,
+		`<ellipse fill="none" stroke="black" stroke-width="0.5" cx=`,
+		`<ellipse fill="black" stroke="black" cx=`,
+		`<path fill="none" stroke="black" stroke-width="3" stroke-dasharray="5,2"`,
+	} {
+		if !strings.Contains(svg, want) {
+			t.Errorf("SVG lacks %q:\n%s", want, svg)
+		}
+	}
+	if strings.Count(svg, `<polyline fill="none" stroke="black" stroke-width="3" stroke-dasharray="5,2"`) != 4 {
+		t.Errorf("expected three depth lines and one record divider:\n%s", svg)
+	}
+}
+
+const invisibleObjects = `digraph {
+	subgraph cluster_x {
+		style=invis; label="hidden group";
+		a [style=invis, label="hidden node", tooltip="hidden tip", xlabel="hidden xlabel"]
+		a -> b [label="visible"]
+	}
+}`
+
+func TestSVGInvisibleObjects(t *testing.T) {
+	svg := renderResolved(t, invisibleObjects, SVG)
+	for _, want := range []string{"<title>cluster_x</title>\n</g>", "<!-- a -->", `id="node2"`, `class="edge"`, ">visible</text>"} {
+		if !strings.Contains(svg, want) {
+			t.Errorf("SVG lacks %q:\n%s", want, svg)
+		}
+	}
+	if strings.Contains(svg, "hidden") || strings.Contains(svg, `id="node1"`) {
+		t.Errorf("invisible label, tooltip or node drawn:\n%s", svg)
+	}
+}

@@ -283,7 +283,7 @@ func writeJSON(g *graph.Graph, laidOut bool) []byte {
 	graphKeep := func(sg *graph.Graph) func(*graph.Symbol, graph.Value) bool {
 		return func(s *graph.Symbol, v graph.Value) bool {
 			if laidOut && laidOutGraphAttr[s.Name] {
-				return sg.AttrSetHere(s)
+				return sg.AttrSetHere(s) && (!drawAttr[s.Name] || present(v))
 			}
 			// A declared label is listed even when it is empty.
 			return s.Name == "label" || present(v)

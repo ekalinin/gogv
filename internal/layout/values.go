@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
 // Provenance: doc https://graphviz.org/doc/info/attrs.html
 // Provenance: doc https://graphviz.org/docs/attr-types/bool/
+// Provenance: observed dot 16.1.0
 
 package layout
 
 import (
+	"cmp"
 	"strconv"
 	"strings"
 
@@ -98,3 +100,68 @@ func graphValue(g *graph.Graph, name string) graph.Value {
 
 // isSet reports whether an attribute has a value.
 func isSet(v graph.Value) bool { return v.S != "" }
+
+// DrawingStyle holds the attributes used to draw an object. Plain keeps
+// the style list as written, xdot emits the explicit line styles in order.
+type DrawingStyle struct {
+	Style                      string
+	LineStyles                 []string
+	Invisible, Filled, Rounded bool
+	Color, FillColor           string
+	PenWidth                   float64 // drawing width in points
+	colorSet, widthSet         bool
+}
+
+func drawingStyle(k graph.Kind, value func(string) graph.Value) DrawingStyle {
+	color := supported(k, "color", value("color"), "")
+	style := supported(k, "style", value("style"), "")
+	s := DrawingStyle{
+		Style: cmp.Or(style, "solid"),
+		Color: cmp.Or(color, "black"), colorSet: color != "",
+		PenWidth: 1,
+	}
+	if k != graph.EdgeKind {
+		s.FillColor = supported(k, "fillcolor", value("fillcolor"), "")
+	}
+	if style != "" {
+		for _, v := range attrs.Styles(style) {
+			switch v {
+			case "solid", "dashed", "dotted":
+				s.LineStyles = append(s.LineStyles, v)
+			case "invis":
+				s.Invisible = true
+			case "filled":
+				s.Filled = true
+			case "rounded":
+				s.Rounded = true
+			case "bold":
+				s.PenWidth = 2
+			}
+		}
+	}
+	if v := supported(k, "penwidth", value("penwidth"), ""); v != "" {
+		s.PenWidth, _ = strconv.ParseFloat(strings.TrimSpace(v), 64)
+		s.widthSet = true
+	}
+	return s
+}
+
+// Only an explicit penwidth changes clipping and the curve length.
+func (s *DrawingStyle) layoutWidth() float64 {
+	if s.widthSet {
+		return s.PenWidth
+	}
+	return 1
+}
+
+// Fill returns the fill color for a node or cluster. An explicit color,
+// even black, replaces the default lightgrey when fillcolor is absent.
+func (s *DrawingStyle) Fill() string {
+	if s.FillColor != "" {
+		return s.FillColor
+	}
+	if s.colorSet {
+		return s.Color
+	}
+	return "lightgrey"
+}

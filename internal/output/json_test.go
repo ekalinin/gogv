@@ -162,3 +162,26 @@ func TestJSONScenarios(t *testing.T) {
 		t.Errorf("several graphs: %v", names)
 	}
 }
+
+func TestJSONDrawingStyles(t *testing.T) {
+	v := decode(t, renderResolved(t, styledObjects, jsonDraw))
+	objects := v["objects"].([]any)
+	cl := objects[0].(map[string]any)["_draw_"].([]any)
+	if len(cl) != 5 || cl[3].(map[string]any)["color"] != "#ffff00" || cl[4].(map[string]any)["op"] != "P" {
+		t.Errorf("filled cluster: %v", cl)
+	}
+	node := objects[1].(map[string]any)["_draw_"].([]any)
+	for i, want := range []string{"setlinewidth(0.5)", "dashed", "solid"} {
+		if i >= len(node) || node[i].(map[string]any)["style"] != want {
+			t.Errorf("style %d, want %q in %v", i, want, node)
+		}
+	}
+	v = decode(t, renderResolved(t, invisibleObjects, jsonDraw))
+	for _, obj := range v["objects"].([]any) {
+		o := obj.(map[string]any)
+		visible := o["name"] == "b"
+		if (o["_draw_"] != nil) != visible || (o["_ldraw_"] != nil) != visible {
+			t.Errorf("unexpected drawings for %v", o)
+		}
+	}
+}

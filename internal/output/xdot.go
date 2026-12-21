@@ -76,6 +76,7 @@ func (d *xdraw) points(op string, pts []layout.Point) {
 }
 
 func (d *xdraw) nodeLine(n *layout.NodeResult, l [2]layout.Point) {
+	d.lineStyles(n.LineStyles)
 	d.pen(n.Color)
 	d.points("L", []layout.Point{nodePoint(n, l[0]), nodePoint(n, l[1])})
 }
@@ -122,25 +123,16 @@ func (d *xdraw) label(t layout.Text, c layout.Point, pen string) {
 	}
 }
 
-// solid writes the solid style of an object that sets it explicitly, as the
-// reference writes it before the object's outline.
-func solid(d *xdraw, v graph.Value) {
-	if v.S == "solid" {
-		d.style("solid")
-	}
+// The first outline sets the width. Each line repeats the explicit
+// line styles in order, including any return to solid.
+func (d *xdraw) stroke(s *layout.DrawingStyle) {
+	d.penWidth(s.PenWidth)
+	d.lineStyles(s.LineStyles)
 }
 
-// lineStyles writes the line styles that an object sets explicitly, solid
-// and dotted, in the order of its style list, as the reference writes them
-// before the object's outline.
-func lineStyles(d *xdraw, k graph.Kind, v graph.Value) {
-	if v.S == "" || !attrs.IsSupported(k, "style", v.S) {
-		return
-	}
-	for _, st := range attrs.Styles(v.S) {
-		if st == "solid" || st == "dotted" {
-			d.style(st)
-		}
+func (d *xdraw) lineStyles(styles []string) {
+	for _, st := range styles {
+		d.style(st)
 	}
 }
 
@@ -173,12 +165,24 @@ func setDrawAttrs(res *layout.Result, version string) {
 	}
 	g.SetAttr("xdotversion", graph.Str(version))
 
-	for _, c := range res.Clusters {
+	for i := range res.Clusters {
+		c := &res.Clusters[i]
+		if c.Invisible {
+			c.Graph.SetAttr("_draw_", graph.Str(""))
+			if c.Label.Present() {
+				c.Graph.SetAttr("_ldraw_", graph.Str(""))
+			}
+			continue
+		}
 		d := newXdraw()
-		v, _ := c.Graph.Attr("style")
-		solid(d, v)
+		d.stroke(&c.DrawingStyle)
 		d.pen(c.Color)
-		d.box("p", c.X0, c.Y0, c.X1, c.Y1)
+		op := "p"
+		if c.Filled {
+			d.fill(c.Fill())
+			op = "P"
+		}
+		d.box(op, c.X0, c.Y0, c.X1, c.Y1)
 		c.Graph.SetAttr("_draw_", graph.Str(d.String()))
 		if c.Label.Present() {
 			d := newXdraw()
@@ -189,8 +193,13 @@ func setDrawAttrs(res *layout.Result, version string) {
 
 	for i := range res.Nodes {
 		n := &res.Nodes[i]
+		if n.Invisible {
+			continue
+		}
 		d := newXdraw()
-		v, _ := n.Node.Attr(g, "style")
+		if n.Shape != "plaintext" || n.Filled {
+			d.stroke(&n.DrawingStyle)
+		}
 		// A filled outline sets its fill color and uses the filled
 		// operation, written in upper case but for a Bezier curve.
 		filled := func(op string) string {
@@ -218,16 +227,13 @@ func setDrawAttrs(res *layout.Result, version string) {
 				d.points(filled("p"), vertices())
 			}
 		case "ellipse", "oval", "circle":
-			lineStyles(d, graph.NodeKind, v)
 			d.pen(n.Color)
 			d.op(filled("e"), svgNumber(n.X), svgNumber(n.Y), svgNumber(n.W/2), svgNumber(n.H/2))
 		case "point":
-			lineStyles(d, graph.NodeKind, v)
 			d.pen(n.Color)
 			d.fill(cmp.Or(n.FillColor, n.Color))
 			d.op("E", svgNumber(n.X), svgNumber(n.Y), svgNumber(n.W/2), svgNumber(n.H/2))
 		default:
-			lineStyles(d, graph.NodeKind, v)
 			d.pen(n.Color)
 			if n.Rounded {
 				var pts []layout.Point
@@ -272,9 +278,7 @@ func setDrawAttrs(res *layout.Result, version string) {
 		}
 		d := newXdraw()
 		if len(e.Points) > 0 {
-			v, _ := e.Edge.Attr(g, "style")
-			d.penWidth(e.PenWidth)
-			lineStyles(d, graph.EdgeKind, v)
+			d.stroke(&e.DrawingStyle)
 			d.pen(e.Color)
 			d.points("B", e.Points)
 		}

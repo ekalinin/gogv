@@ -43,10 +43,11 @@ const pixelsPerPoint = 96.0 / 72
 var drawingAttrs = map[string]string{
 	"svg": "width height viewBox xmlns xlink",
 	"g":   "id class transform", "a": "title", "title": "",
-	"polygon": "points fill stroke stroke-width", "polyline": "points fill stroke stroke-width",
-	"ellipse": "cx cy rx ry fill stroke stroke-width",
-	"path":    "d fill stroke stroke-width stroke-dasharray",
-	"text":    "space text-anchor x y font-family font-weight font-style font-stretch font-size fill",
+	"polygon":  "points fill stroke stroke-width stroke-dasharray",
+	"polyline": "points fill stroke stroke-width stroke-dasharray",
+	"ellipse":  "cx cy rx ry fill stroke stroke-width stroke-dasharray",
+	"path":     "d fill stroke stroke-width stroke-dasharray",
+	"text":     "space text-anchor x y font-family font-weight font-style font-stretch font-size fill",
 }
 
 type svgCanvas struct {

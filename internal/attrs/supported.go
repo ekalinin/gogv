@@ -6,6 +6,7 @@
 package attrs
 
 import (
+	"math"
 	"regexp"
 	"slices"
 	"strconv"
@@ -34,7 +35,7 @@ func listOf(def string, values ...string) spec { return spec{values: values, lis
 // atLeastZero accepts a number of 0 or more, as penwidth takes it.
 var atLeastZero = spec{valid: func(v string) bool {
 	f, err := strconv.ParseFloat(strings.TrimSpace(v), 64)
-	return err == nil && f >= 0
+	return err == nil && f >= 0 && !math.IsInf(f, 1)
 }}
 
 // wholeNumber accepts a whole number of 0 or more, as weight takes it.
@@ -70,8 +71,10 @@ var supported = [3]map[string]spec{
 		"fontsize":   anyValue,
 		"fontcolor":  colorValue,
 		"labeljust":  oneOf("c", "c", "l", "r"),
-		"style":      oneOf("solid", "solid"),
+		"style":      listOf("solid", "solid", "dashed", "dotted", "bold", "invis", "filled"),
 		"color":      colorValue,
+		"fillcolor":  spec{color: true, def: "lightgrey"},
+		"penwidth":   atLeastZero,
 		"rank":       oneOf("", "same", "min", "max", "source", "sink"),
 		"nodesep":    anyValue,
 		"ranksep":    anyValue,
@@ -91,7 +94,8 @@ var supported = [3]map[string]spec{
 		"height":    anyValue,
 		"color":     colorValue,
 		"fillcolor": spec{color: true, def: "lightgrey"},
-		"style":     listOf("solid", "solid", "filled", "rounded"),
+		"penwidth":  atLeastZero,
+		"style":     listOf("solid", "solid", "dashed", "dotted", "bold", "invis", "filled", "rounded"),
 		"tooltip":   anyValue,
 		"id":        anyValue,
 	},
@@ -108,7 +112,7 @@ var supported = [3]map[string]spec{
 		"headport":     anyValue,
 		"minlen":       anyValue,
 		"color":        colorValue,
-		"style":        listOf("solid", "solid", "invis", "dotted"),
+		"style":        listOf("solid", "solid", "dashed", "dotted", "bold", "invis"),
 		"penwidth":     atLeastZero,
 		"weight":       wholeNumber,
 		"constraint":   anyValue,

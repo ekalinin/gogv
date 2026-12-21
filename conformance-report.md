@@ -13,7 +13,7 @@
 | cli | 14 | 12 | 0 | 2 | 0 |
 | description-diagram | 11 | 11 | 0 | 0 | 0 |
 | diagram-source | 4 | 4 | 0 | 0 | 0 |
-| dot-language | 107 | 85 | 2 | 20 | 0 |
+| dot-language | 107 | 87 | 2 | 18 | 0 |
 | dot-layout | 159 | 150 | 8 | 1 | 0 |
 | gopuml-clusters | 36 | 36 | 0 | 0 | 0 |
 | graph-layout | 1 | 1 | 0 | 0 | 0 |
@@ -36,21 +36,21 @@
 
 | Name | Cases | Passed | Known differences | Not supported yet | Failed |
 |---|---|---|---|---|---|
-| canon | 596 | 575 | 0 | 21 | 0 |
-| plain | 596 | 570 | 5 | 21 | 0 |
+| canon | 596 | 577 | 0 | 19 | 0 |
+| plain | 596 | 572 | 5 | 19 | 0 |
 | plain-ext | 27 | 27 | 0 | 0 | 0 |
-| svg | 596 | 559 | 16 | 21 | 0 |
+| svg | 596 | 561 | 16 | 19 | 0 |
 | svg_inline | 27 | 27 | 0 | 0 | 0 |
-| dot | 300 | 275 | 4 | 21 | 0 |
+| dot | 300 | 277 | 4 | 19 | 0 |
 | gv | 27 | 27 | 0 | 0 | 0 |
-| xdot | 300 | 275 | 4 | 21 | 0 |
+| xdot | 300 | 277 | 4 | 19 | 0 |
 | xdot1.2 | 27 | 27 | 0 | 0 | 0 |
 | xdot1.4 | 27 | 27 | 0 | 0 | 0 |
-| json | 300 | 275 | 4 | 21 | 0 |
+| json | 300 | 277 | 4 | 19 | 0 |
 | json0 | 27 | 27 | 0 | 0 | 0 |
 | dot_json | 27 | 27 | 0 | 0 | 0 |
 | xdot_json | 27 | 27 | 0 | 0 | 0 |
-| png | 596 | 559 | 16 | 21 | 0 |
+| png | 596 | 561 | 16 | 19 | 0 |
 
 ## gopuml contract proxy
 
@@ -80,14 +80,12 @@
 | dot-language/canon-canon5-N12 | not supported yet |  |
 | dot-language/canon-canon5-N3 | not supported yet |  |
 | dot-language/cluster-html-label | not supported yet |  |
-| dot-language/cluster-style-filled | not supported yet |  |
 | dot-language/compass-point | not supported yet |  |
 | dot-language/grammar-all | not supported yet |  |
 | dot-language/grammar-several-graphs | not supported yet |  |
 | dot-language/head-label-angle | not supported yet |  |
 | dot-language/node-lists | known difference | svg: SSIM 0.7568 is below 0.90; png: SSIM 0.7937 is below 0.90 |
 | dot-language/port-loop | not supported yet |  |
-| dot-language/style-list-unsupported | not supported yet |  |
 | dot-language/table-bad-values | not supported yet |  |
 | dot-language/table-label-forms | not supported yet |  |
 | dot-language/table-row-span | not supported yet |  |

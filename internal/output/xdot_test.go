@@ -135,3 +135,33 @@ func TestRecordOperations(t *testing.T) {
 		}
 	}
 }
+
+const styledObjects = `digraph {
+	subgraph cluster_x {
+		style="filled,bold,dashed"; color=blue; fillcolor=yellow
+		a [style="dashed,solid,bold", penwidth=0.5]
+		b [shape=record, label="x|y", style=dotted, penwidth=3]
+		a -> b [style="bold,dashed"]
+	}
+}`
+
+func TestXdotDrawingStyles(t *testing.T) {
+	x := strings.ReplaceAll(renderResolved(t, styledObjects, xdotOf("1.7")), "\\\n", "")
+	for _, want := range []string{
+		`graph [_draw_="S 15 -setlinewidth(2) S 6 -dashed c 7 -#0000ff C 7 -#ffff00 P 4 `,
+		`_draw_="S 17 -setlinewidth(0.5) S 6 -dashed S 5 -solid c 7 -#000000 e `,
+		`_draw_="S 15 -setlinewidth(3) S 6 -dotted c 7 -#000000 p 4 `,
+		`S 6 -dotted c 7 -#000000 L 2 `,
+		`_draw_="S 15 -setlinewidth(2) S 6 -dashed c 7 -#000000 B 4 `,
+		`_hdraw_="S 15 -setlinewidth(2) S 5 -solid c 7 -#000000 C 7 -#000000 P 3 `,
+	} {
+		if !strings.Contains(x, want) {
+			t.Errorf("xdot lacks %q:\n%s", want, x)
+		}
+	}
+	x = renderResolved(t, invisibleObjects, xdotOf("1.7"))
+	if !strings.Contains(x, `graph [_draw_=""`) || !strings.Contains(x, `_ldraw_=""`) ||
+		strings.Contains(attrsOf(t, x, "a"), "draw_") || !strings.Contains(attrsOf(t, x, "b"), "_draw_") {
+		t.Errorf("invisible cluster or node in xdot:\n%s", x)
+	}
+}

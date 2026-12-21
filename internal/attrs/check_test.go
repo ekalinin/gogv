@@ -73,7 +73,14 @@ func TestSupportedValues(t *testing.T) {
 		{graph.EdgeKind, "arrowhead", "empty", true},
 		{graph.EdgeKind, "arrowhead", "vee", false},
 		{graph.EdgeKind, "style", "invis", true},
-		{graph.EdgeKind, "style", "dashed", false},
+		{graph.EdgeKind, "style", "dashed,bold", true},
+		{graph.NodeKind, "style", "filled,dashed", true},
+		{graph.GraphKind, "style", "filled, dotted, bold", true},
+		{graph.NodeKind, "penwidth", "0", true},
+		{graph.GraphKind, "penwidth", "1.5", true},
+		{graph.NodeKind, "penwidth", "-1", false},
+		{graph.GraphKind, "penwidth", "Inf", false},
+		{graph.EdgeKind, "style", "filled", false},
 		{graph.EdgeKind, "label", "x", true},
 		{graph.EdgeKind, "labelangle", "30", false},
 	} {
@@ -150,7 +157,7 @@ func TestNotSupportedYetWarnings(t *testing.T) {
 		{`digraph { node [shape=record]; a [label="{x|y"] }`, "node a: malformed record labels are not supported yet, using ellipse"},
 		{`digraph { a [shape=record, label=<<TABLE><TR><TD></TD></TR></TABLE>>] }`, "node a: HTML record labels are not supported yet, using ellipse"},
 		{"digraph { a [shape=Mrecord] }", "node a: shape=Mrecord is not supported yet, using ellipse"},
-		{"digraph { subgraph cluster_x { style=filled; a } }", "subgraph cluster_x: style=filled is not supported yet, using solid"},
+		{"digraph { subgraph cluster_x { style=rounded; a } }", "subgraph cluster_x: style=rounded is not supported yet, using solid"},
 		{"digraph { subgraph cluster_x { label=<<b>x</b>>; a } }", "subgraph cluster_x: HTML labels are not supported yet"},
 		{`digraph { subgraph s { pencolor="#ff0000"; subgraph cluster_x { a } } }`, "subgraph cluster_x: pencolor=#ff0000 is not supported yet"},
 		{"digraph { { rank=first; a b } }", "subgraph: rank=first is not supported yet"},
@@ -167,8 +174,8 @@ func TestNotSupportedYetWarnings(t *testing.T) {
 		{`digraph { a -> b [labelangle=30, headlabel="H"] }`, "edge a->b: labelangle=30 is not supported yet"},
 		{"digraph { a -> b [label=<<TABLE><TR><TD>x</TD></TR></TABLE>>] }", "edge a->b: HTML labels are not supported yet"},
 		{`digraph { label=<<TABLE WIDTH="10"><TR><TD></TD></TR></TABLE>>; a }`, "graph: HTML labels are not supported yet"},
-		{"digraph { a [style=dashed] }", "node a: style=dashed is not supported yet, using solid"},
-		{`digraph { a [style="filled,dashed"] }`, "node a: style=filled,dashed is not supported yet, using solid"},
+		{"digraph { a [style=striped] }", "node a: style=striped is not supported yet, using solid"},
+		{`digraph { a [style="filled,striped"] }`, "node a: style=filled,striped is not supported yet, using solid"},
 		{"digraph { a -> b [weight=1.5] }", "edge a->b: weight=1.5 is not supported yet"},
 		{"digraph { a -> b [penwidth=-1] }", "edge a->b: penwidth=-1 is not supported yet"},
 		{"digraph { a [shape=hexagon, style=\"filled,rounded\"] }", "node a: style=rounded with shape=hexagon is not supported yet, using solid"},
@@ -235,10 +242,12 @@ func TestUnknownPorts(t *testing.T) {
 	}
 }
 
-func TestPprofAttributesGiveNoWarning(t *testing.T) {
+func TestPprofAndDrawingAttributesGiveNoWarning(t *testing.T) {
 	for _, src := range []string{
 		`digraph { node [style=filled fillcolor="#f8f8f8"]; N1 [label="main" id="node1" shape=box tooltip="main (10ms)" color="#b20e00" fillcolor="#edd7d5"]; N1_0 [label="work:hash" id="N1_0" shape=box3d tooltip="10ms"]; N1 -> N1_0 [label=" 10ms" weight=100 penwidth=2 tooltip="10ms" labeltooltip="10ms"]; N1_0 -> N1 [weight=2 style="dotted"] }`,
 		`digraph { a [shape=box, style="filled,rounded"]; b [style="solid, filled"]; a -> b [style="solid,dotted", penwidth=0.5, weight=0] }`,
+		`digraph { node [style="filled,dashed", penwidth=3]; subgraph cluster_a { style=filled; fillcolor=yellow; a; b [style=bold] } a -> b [style="dashed,bold"] }`,
+		`digraph { graph [style="filled,dashed", fillcolor=red, penwidth=2]; subgraph cluster_x { a [style=invis] } subgraph cluster_y { style=invis; b } }`,
 	} {
 		if w := check(t, src); len(w) != 0 {
 			t.Errorf("%s: warnings %q", src, w)
