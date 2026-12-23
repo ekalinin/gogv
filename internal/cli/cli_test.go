@@ -195,3 +195,31 @@ func TestRankDirections(t *testing.T) {
 		}
 	}
 }
+
+func TestMixedRankDirections(t *testing.T) {
+	graphs := []string{
+		`digraph up { rankdir=BT; subgraph cluster_a { label="Group"; a -> b } }`,
+		`digraph left { rankdir=RL; a [shape=record, label="A|{B|C}"]; a -> b [label="edge"] }`,
+		`digraph down { a -> b }`,
+		`digraph right { rankdir=LR; a [xlabel="X"]; a -> b }`,
+	}
+	for _, format := range []string{"plain", "svg", "json"} {
+		var want bytes.Buffer
+		for _, graph := range graphs {
+			data, warnings, err := gogv.Render(t.Context(), graph, format)
+			if err != nil || len(warnings) != 0 {
+				t.Fatalf("%s %s: warnings %v, error %v", format, graph, warnings, err)
+			}
+			want.Write(data)
+		}
+		src := strings.Join(graphs, "\n")
+		out, errs, status := run(t, src, "-T"+format)
+		if status != 0 || errs != "" || out != want.String() {
+			t.Errorf("%s: mixed CLI output differs from individual graphs, status %d, stderr %q", format, status, errs)
+		}
+		data, warnings, err := gogv.Render(t.Context(), src, format)
+		if err != nil || len(warnings) != 0 || !bytes.Equal(data, want.Bytes()) {
+			t.Errorf("%s: mixed Render output differs from individual graphs, warnings %v, error %v", format, warnings, err)
+		}
+	}
+}

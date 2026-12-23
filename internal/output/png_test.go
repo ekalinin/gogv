@@ -127,6 +127,8 @@ func TestPNGQuality(t *testing.T) {
 	graph.WriteString(`tbl [label=<<TABLE><TR><TD WIDTH="12"></TD></TR></TABLE>>]; n0 -> n1 [style=dotted label="dotted"]; n1 -> tbl [penwidth=3 label="wide"] } }`)
 	for _, tc := range []struct{ name, src string }{
 		{"record", filledRecord},
+		{"BT", `digraph { rankdir=BT; subgraph cluster_a { label="Group"; a -> b [label="edge"] } }`},
+		{"RL", `digraph { rankdir=RL; a [shape=record, label="A|{B|C}"]; a -> b [dir=both, arrowtail=empty] }`},
 		{"strokes", `digraph {
 			subgraph cluster_a {
 				style="filled,dashed"; fillcolor=yellow; penwidth=2

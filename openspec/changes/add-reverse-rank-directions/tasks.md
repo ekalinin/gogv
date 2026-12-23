@@ -14,9 +14,9 @@
 
 ## 3. Integration
 
-- [ ] 3.1 Render matching inputs through the CLI and Go API. Compare plain, SVG and JSON coordinates with the pinned image, then check PNG against SVG and verify that mixed directions in one input stay independent.
-- [ ] 3.2 Run `make conformance-full` on the same 610 cases and review the report against main, including the gopuml proxy. Check for regressions against the baseline of 573 passes, 16 known differences and 21 unsupported cases.
-- [ ] 3.3 Run `make lint test provenance`, `make perf` and `openspec validate add-reverse-rank-directions --no-interactive`. Verify that the checks pass and that no new specification warnings or unrelated files enter the diff.
+- [x] 3.1 Render matching inputs through the CLI and Go API. Compare plain, SVG and JSON coordinates with the pinned image, then check PNG against SVG and verify that mixed directions in one input stay independent.
+- [x] 3.2 Run `make conformance-full` on the same 610 cases and review the report against main, including the gopuml proxy. Check for regressions against the baseline of 573 passes, 16 known differences and 21 unsupported cases.
+- [x] 3.3 Run `make lint test provenance`, `make perf` and `openspec validate add-reverse-rank-directions --no-interactive`. Verify that the checks pass and that no new specification warnings or unrelated files enter the diff.
 
 ## Workflow follow-up
 
