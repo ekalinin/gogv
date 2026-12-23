@@ -349,3 +349,41 @@ func TestClusterBoxHeights(t *testing.T) {
 		}
 	}
 }
+
+func TestClusterTitleDirections(t *testing.T) {
+	res := layoutResolved(t, `digraph { rankdir=BT; label="Root"
+		subgraph cluster_a { label="Outer"; labeljust=l
+			subgraph cluster_b { label="Inner"; labeljust=r; a -> b }
+		}
+	}`)
+	outer, inner := clusterOf(t, res, "cluster_a"), clusterOf(t, res, "cluster_b")
+	if !contains(outer, inner) || res.LabelPos.Y >= outer.Y0 || outer.LabelPos.Y >= inner.Y0 {
+		t.Errorf("BT: root at %v, outer at %v, boxes start at %g and %g", res.LabelPos, outer.LabelPos, outer.Y0, inner.Y0)
+	}
+	for _, c := range res.Clusters {
+		if !approx(c.LabelPos.Y-c.Y0, (c.Label.Height+labelMarginY)/2) {
+			t.Errorf("BT: %s title at %v, bottom %g", c.Graph.Name, c.LabelPos, c.Y0)
+		}
+	}
+	for _, n := range res.Nodes {
+		if !inside(inner, n.X, n.Y) || n.Y-n.H/2 < inner.LabelPos.Y+inner.Label.Height/2 {
+			t.Errorf("BT: %s at %g,%g, inner title at %v", n.Node.Name, n.X, n.Y, inner.LabelPos)
+		}
+	}
+
+	for _, just := range []string{"l", "r"} {
+		res := layoutResolved(t, `digraph { rankdir=RL; label="G"; labeljust=`+just+`; subgraph cluster_a { label="C"; a -> b } }`)
+		c := clusterOf(t, res, "cluster_a")
+		rootX, clusterX := (res.Label.Width+labelMarginX)/2, (c.Label.Width+labelMarginX)/2
+		if just == "l" {
+			clusterX = c.X1 - clusterX
+		} else {
+			rootX = res.Width - rootX
+			clusterX += c.X0
+		}
+		if !approx(res.LabelPos.X, rootX) || !approx(c.LabelPos.X, clusterX) || res.LabelPos.Y >= c.Y0 ||
+			!approx(c.Y1-c.LabelPos.Y, (c.Label.Height+labelMarginY)/2) {
+			t.Errorf("RL labeljust=%s: root at %v, cluster title at %v", just, res.LabelPos, c.LabelPos)
+		}
+	}
+}

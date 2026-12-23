@@ -145,17 +145,17 @@ func nodeLabelText(v graph.Value) string {
 }
 
 // size sets the label and dimensions before the layout changes orientation.
-func (n *NodeResult) size(g *graph.Graph, lr bool) {
+func (n *NodeResult) size(g *graph.Graph, horizontal bool) {
 	attr := func(name string) graph.Value { return nodeValue(g, n.Node, name) }
 	obj := label.Object{Graph: g.Name, Node: n.Node.Name}
 	v := attr("label")
 	font, color, size := attr("fontname"), attr("fontcolor"), attr("fontsize")
 	if n.Shape == "record" {
 		if r, feature := attrs.RecordLabel(v); feature == "" {
-			tree := measureRecord(r, !lr, func(s string) Text { return makeText(s, obj, font, color, size) })
+			tree := measureRecord(r, !horizontal, func(s string) Text { return makeText(s, obj, font, color, size) })
 			w, h := nodeSize(n.Shape, Text{}, attr("width"), attr("height"))
 			w, h = max(w, tree.w), max(h, tree.h)
-			n.Fields = tree.place(nil, -w/2, h/2, w, h, !lr)
+			n.Fields = tree.place(nil, -w/2, h/2, w, h, !horizontal)
 			n.W, n.H = w, h+1 // Half a point outside each horizontal border.
 			n.LabelText = v.S
 			return

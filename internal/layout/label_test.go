@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Provenance: original
+// Provenance: observed dot 16.1.0
 
 package layout
 
@@ -255,6 +255,80 @@ func TestRecordDirections(t *testing.T) {
 		a, b, c := r[0].Center(), r[1].Center(), r[2].Center()
 		if pair[1] == "BT" && !(a.X < b.X && b.Y > c.Y) || pair[1] == "RL" && !(a.Y > b.Y && b.X < c.X) {
 			t.Errorf("%s: fields at %v, %v, %v", pair[1], a, b, c)
+		}
+	}
+}
+
+func TestEdgeLabelDirections(t *testing.T) {
+	// Centers and drawing sizes from the reference, in points. Flat
+	// labels can extend outside the box, which stays the size of the rank.
+	for _, tt := range []struct {
+		dir, edge string
+		pos, size Point
+	}{
+		{"TB", `a -> b [label="edge"]`, Point{40.214, 62.4}, Point{54, 124.8}},
+		{"BT", `a -> b [label="edge"]`, Point{40.214, 62.4}, Point{54, 124.8}},
+		{"LR", `a -> b [label="edge"]`, Point{85.214, 26.4}, Point{170.43, 36}},
+		{"RL", `a -> b [label="edge"]`, Point{85.214, 26.4}, Point{170.43, 36}},
+		{"TB", `a -> b [minlen=0, label="flat"]`, Point{72.5, 29.4}, Point{145, 36}},
+		{"BT", `a -> b [minlen=0, label="flat"]`, Point{72.5, 6.6}, Point{145, 36}},
+		{"LR", `a -> b [minlen=0, label="flat"]`, Point{15.6, 53.5}, Point{54, 107}},
+		{"RL", `a -> b [minlen=0, label="flat"]`, Point{38.4, 53.5}, Point{54, 107}},
+		{"TB", `a -> a [label="loop"]`, Point{84.445, 18}, Point{96.89, 36}},
+		{"BT", `a -> a [label="loop"]`, Point{84.445, 18}, Point{96.89, 36}},
+		{"LR", `a -> a [label="loop"]`, Point{27, 62.4}, Point{54, 70.8}},
+		{"RL", `a -> a [label="loop"]`, Point{27, 62.4}, Point{54, 70.8}},
+	} {
+		res := layoutResolved(t, "digraph { rankdir="+tt.dir+"; "+tt.edge+" }")
+		pos, size := res.Edges[0].LabelPos, Point{res.Width, res.Height}
+		if dist(pos, tt.pos) > 0.01 || dist(size, tt.size) > 0.01 {
+			t.Errorf("%s %s: label at %v in %v, want %v in %v", tt.dir, tt.edge, pos, size, tt.pos, tt.size)
+		}
+	}
+}
+
+func TestExternalLabelDirections(t *testing.T) {
+	for _, tt := range []struct {
+		dir  string
+		x, y float64 // preferred corner relative to the anchor
+	}{
+		{"TB", -1, 1}, {"BT", -1, -1}, {"LR", -1, -1}, {"RL", 1, -1},
+	} {
+		layout := func(body string) *Result {
+			return layoutResolved(t, "digraph { rankdir="+tt.dir+"; "+body+" }")
+		}
+		res := layout(`a [xlabel="X"]`)
+		a := res.Nodes[0]
+		want := Point{a.X + tt.x*(a.W+a.XLabel.Width)/2, a.Y + tt.y*(a.H+a.XLabel.Height)/2}
+		if dist(a.XLabelPos, want) > 0.01 || !approx(res.Width, a.W+a.XLabel.Width) || !approx(res.Height, a.H+a.XLabel.Height) {
+			t.Errorf("%s: node xlabel at %v in %g by %g, want %v", tt.dir, a.XLabelPos, res.Width, res.Height, want)
+		}
+
+		e := layout(`a -> b [xlabel="ext"]`).Edges[0]
+		want = add(e.middle, Point{tt.x * e.XLabel.Width / 2, tt.y * e.XLabel.Height / 2})
+		if dist(e.XLabelPos, want) > 0.01 {
+			t.Errorf("%s: edge xlabel at %v, want %v", tt.dir, e.XLabelPos, want)
+		}
+
+		ends := layout(`a -> b [headlabel="hh", taillabel="tt"]`).Edges[0]
+		if dist(ends.HeadLabelPos, ends.headEnd) >= dist(ends.HeadLabelPos, ends.tailEnd) ||
+			dist(ends.TailLabelPos, ends.tailEnd) >= dist(ends.TailLabelPos, ends.headEnd) {
+			t.Errorf("%s: head at %v, tail at %v", tt.dir, ends.HeadLabelPos, ends.TailLabelPos)
+		}
+
+		// With all three labels the first corner at the midpoint is
+		// taken. The xlabel moves to the other side of the edge.
+		res = layout(`a -> b [headlabel="hh", taillabel="tt", xlabel="ext"]`)
+		e = res.Edges[0]
+		box := centered(e.XLabelPos, e.XLabel)
+		moved := e.XLabelPos.X > e.middle.X
+		if tt.dir == "LR" || tt.dir == "RL" {
+			moved = e.XLabelPos.Y > e.middle.Y
+		}
+		if !moved || e.HeadLabelPos != ends.HeadLabelPos || e.TailLabelPos != ends.TailLabelPos ||
+			box.overlaps(centered(e.HeadLabelPos, e.HeadLabel)) || box.overlaps(centered(e.TailLabelPos, e.TailLabel)) ||
+			overlapsNode(res, box) {
+			t.Errorf("%s: head at %v, tail at %v, xlabel at %v", tt.dir, e.HeadLabelPos, e.TailLabelPos, e.XLabelPos)
 		}
 	}
 }

@@ -8,9 +8,9 @@
 
 ## 2. Labels and clusters
 
-- [ ] 2.1 Place cluster boxes and titles in the final orientation. Verify nested containment, the lower title in BT and both justifications in RL with a separate root title. Compare label positions and bounding boxes in JSON with the reference.
-- [ ] 2.2 Check ordinary, flat and loop labels under reversal. Verify their side of the curve, text orientation and drawing bounds in layout tests and SVG for all four directions.
-- [ ] 2.3 Orient external label anchors and candidate positions. Test isolated node and edge xlabels, head and tail labels and overlap avoidance. Compare the LR correction with the reference and verify that the default TB cases still pass.
+- [x] 2.1 Place cluster boxes and titles in the final orientation. Verify nested containment, the lower title in BT and both justifications in RL with a separate root title. Compare label positions and bounding boxes in JSON with the reference.
+- [x] 2.2 Check ordinary, flat and loop labels under reversal. Verify their side of the curve, text orientation and drawing bounds in layout tests and SVG for all four directions.
+- [x] 2.3 Orient external label anchors and candidate positions. Test isolated node and edge xlabels, head and tail labels and overlap avoidance. Compare the LR correction with the reference and verify that the default TB cases still pass.
 
 ## 3. Integration
 

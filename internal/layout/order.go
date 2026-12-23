@@ -206,7 +206,7 @@ func (g *ranked) order(ctx context.Context, maxIter int, mirror bool) error {
 		}
 		for r, nodes := range best {
 			if mirror {
-				// With rankdir=LR the reference mirrors each component, so
+				// In LR and RL the reference mirrors each component, so
 				// that the first node of a rank ends up at the top.
 				slices.Reverse(nodes)
 			}

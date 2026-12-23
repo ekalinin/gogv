@@ -194,6 +194,11 @@ The `xlabel` of nodes and edges, and the `headlabel` and `taillabel` of edges, S
 - **WHEN** the graph has `a -> b [headlabel="hh", taillabel="tt"]`
 - **THEN** the head label is near `b` and above the tail label in BT and to its left in RL. The tail label remains near `a`
 
+#### Scenario: Three labels on a short edge
+
+- **WHEN** the edge above also has `xlabel="ext"`
+- **THEN** the two end labels keep their positions. The external label at the midpoint moves to the right of the edge in TB and BT and above it in LR and RL, clear of both end labels
+
 ### Requirement: Node ports
 
 An edge between ranks or a flat edge attached to a port SHALL leave or reach the box of the port's cell, aimed at the cell's center; a flat edge between neighbors SHALL go straight from one port to the other. The length of an edge in the x positioning SHALL include the offsets of its ports from the centers of their nodes along the rank, as section 4 of Gansner et al. describes, so that, when nothing else pulls, the node at the other end lies in line with the port. The order of the nodes within a rank SHALL follow the order of the ports that their edges attach to. In LR and RL the offset along the rank is the port's vertical offset. The positions of the cells within the node SHALL stay fixed when the rank direction reverses on the same axis.

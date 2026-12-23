@@ -61,7 +61,10 @@ and general improvements to clipping for separate changes.
    candidate offsets in `placeExternalLabels`. Keep the overlap checks
    and the expansion of the final bounds. An unconditional upper-left
    preference already puts an isolated LR node's `xlabel` on the wrong
-   side. Compare both node and edge labels with the reference.
+   side. Place the end labels before the edge's `xlabel` so that they
+   keep their positions when the three labels compete for space.
+   For a flat edge, the reference uses half the label's height plus
+   three points for the first offset even in horizontal flow.
 5. Use the existing scenario tests and the same four inputs per example.
    Keep the full conformance corpus fixed so changes to already covered
    layouts remain visible. Its current inputs alone do not test reversal.

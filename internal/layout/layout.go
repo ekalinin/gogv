@@ -501,10 +501,10 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 				}
 				continue
 			}
-			// The first label is above the edge; the next ones alternate
-			// below and above, a label's height plus 6 points further at
-			// each level.
-			dy := half(across) + flatLabelLift
+			// The reference lifts the first label by half its text height
+			// plus the gap, even in LR and RL. Further labels alternate
+			// below and above the edge.
+			dy := half(elabels[i].Height) + flatLabelLift
 			if k := flatLabels[[2]int{l, r}]; k > 0 {
 				sign, level := flatLevel(k)
 				if sign < 0 {
@@ -587,11 +587,19 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 		}
 		if cl.label.Present() {
 			cr.LabelPos = Point{half(cr.X0 + cr.X1), cr.Y1 - half(cl.labelH)}
+			left, right := cr.X0+half(cl.labelW), cr.X1-half(cl.labelW)
+			if p.reverse {
+				if p.horizontal {
+					left, right = right, left
+				} else {
+					cr.LabelPos.Y = cr.Y0 + half(cl.labelH)
+				}
+			}
 			switch cl.labelJust {
 			case "l":
-				cr.LabelPos.X = cr.X0 + half(cl.labelW)
+				cr.LabelPos.X = left
 			case "r":
-				cr.LabelPos.X = cr.X1 - half(cl.labelW)
+				cr.LabelPos.X = right
 			}
 		}
 		res.Clusters = append(res.Clusters, cr)
@@ -600,7 +608,7 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 	if p.horizontal {
 		res.Width, res.Height = layoutH, layoutW
 	}
-	placeExternalLabels(g, res, chains)
+	placeExternalLabels(g, res, chains, p.rankDir)
 	placeGraphLabel(g, res)
 	return res, nil
 }
