@@ -357,11 +357,11 @@ func (t *Table) layout() {
 // Size returns the size of the laid out table.
 func (t Table) Size() (w, h float64) { return t.w, t.h }
 
-// Port is a table or cell box. Interior cells have a row above and below
-// and a cell on each side, even when one of those cells is zero-width.
+// Port is a table or cell box. A neighboring row or cell blocks that
+// side of the box, even when the neighbor is zero-width.
 type Port struct {
 	Box
-	Interior bool
+	Above, Below, Left, Right bool
 }
 
 // PortBox returns the port called name: the whole table for the table's
@@ -373,7 +373,10 @@ func (t Table) PortBox(name string) (Port, bool) {
 	for i, row := range t.Rows {
 		for j, c := range row {
 			if c.Port == name && name != "" {
-				return Port{Box: c.Box, Interior: i > 0 && i+1 < len(t.Rows) && j > 0 && j+1 < len(row)}, true
+				return Port{
+					Box: c.Box, Above: i > 0, Below: i+1 < len(t.Rows),
+					Left: j > 0, Right: j+1 < len(row),
+				}, true
 			}
 		}
 	}

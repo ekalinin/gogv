@@ -24,16 +24,25 @@ func (r rect) overlaps(o rect) bool {
 	return r.x0 < o.x1-eps && o.x0 < r.x1-eps && r.y0 < o.y1-eps && o.y0 < r.y1-eps
 }
 
-// placeExternalLabels places the xlabel of nodes and edges and the
-// headlabel and taillabel of edges once the layout is done, without moving
-// anything, as the reference places them when labelangle and labeldistance
-// are not set. Each label has an anchor: the upper left corner of its
-// node's box, the middle of its edge, or where the edge meets its head or
-// its tail. It takes the first of the corners around its anchor, upper
-// left, upper right, lower left, lower right, where it overlaps no node,
-// edge label or label placed before; when every corner does, the first one.
-// The drawing grows to hold the labels.
-func placeExternalLabels(g *graph.Graph, res *Result, chains [][]int) {
+// corners returns offsets in the reference's search order. In TB it
+// tries upper left, upper right, lower left, then lower right. The order
+// follows the layout while the box stays upright.
+func (d rankDir) corners(w, h float64) [4]Point {
+	if d.horizontal {
+		w, h = h, w
+	}
+	x, y := half(w), half(h)
+	return [4]Point{
+		d.orient(Point{-x, y}, 0), d.orient(Point{x, y}, 0),
+		d.orient(Point{-x, -y}, 0), d.orient(Point{x, -y}, 0),
+	}
+}
+
+// placeExternalLabels tries each corner around the node's first corner,
+// the middle of the edge or its ends. It takes the first position clear
+// of nodes and earlier labels, falling back to the first corner when all
+// are taken. The drawing grows to hold the labels.
+func placeExternalLabels(g *graph.Graph, res *Result, chains [][]int, dir rankDir) {
 	var taken []rect
 	for i, e := range res.Edges {
 		if e.Label.Present() && len(chains[i]) != 2 {
@@ -42,15 +51,10 @@ func placeExternalLabels(g *graph.Graph, res *Result, chains [][]int) {
 	}
 	var placed []rect
 	place := func(t Text, anchor Point) Point {
-		w, h := t.Width, t.Height
-		corners := []Point{
-			{anchor.X - half(w), anchor.Y + half(h)},
-			{anchor.X + half(w), anchor.Y + half(h)},
-			{anchor.X - half(w), anchor.Y - half(h)},
-			{anchor.X + half(w), anchor.Y - half(h)},
-		}
-		pick := corners[0]
-		for _, c := range corners {
+		corners := dir.corners(t.Width, t.Height)
+		pick := add(anchor, corners[0])
+		for _, offset := range corners {
+			c := add(anchor, offset)
 			b := centered(c, t)
 			if !slices.ContainsFunc(taken, b.overlaps) && !overlapsNode(res, b) {
 				pick = c
@@ -68,7 +72,7 @@ func placeExternalLabels(g *graph.Graph, res *Result, chains [][]int) {
 		t := labelOf(nodeValue(g, n.Node, "xlabel"), "", obj, nodeValue(g, n.Node, "fontname"), nodeValue(g, n.Node, "fontcolor"), nodeValue(g, n.Node, "fontsize"))
 		if t.Present() {
 			n.XLabel = t
-			n.XLabelPos = place(t, Point{n.X - half(n.W), n.Y + half(n.H)})
+			n.XLabelPos = place(t, add(Point{n.X, n.Y}, dir.corners(n.W, n.H)[0]))
 		}
 	}
 	for i := range res.Edges {
@@ -81,14 +85,15 @@ func placeExternalLabels(g *graph.Graph, res *Result, chains [][]int) {
 		text := func(name string) Text {
 			return labelOf(edgeValue(g, ed, name), "", obj, edgeValue(g, ed, "fontname"), edgeValue(g, ed, "fontcolor"), edgeValue(g, ed, "fontsize"))
 		}
-		if t := text("xlabel"); t.Present() {
-			e.XLabel, e.XLabelPos = t, place(t, e.middle)
-		}
+		// When the labels compete for a corner, the ends take priority.
 		if t := text("headlabel"); t.Present() {
 			e.HeadLabel, e.HeadLabelPos = t, place(t, e.headEnd)
 		}
 		if t := text("taillabel"); t.Present() {
 			e.TailLabel, e.TailLabelPos = t, place(t, e.tailEnd)
+		}
+		if t := text("xlabel"); t.Present() {
+			e.XLabel, e.XLabelPos = t, place(t, e.middle)
 		}
 	}
 

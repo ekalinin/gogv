@@ -711,3 +711,49 @@ func TestStrokeGeometry(t *testing.T) {
 		}
 	}
 }
+
+func TestRankDirectionScenarios(t *testing.T) {
+	for _, tc := range []struct {
+		dir                string
+		source, sink, a, b Point
+	}{
+		{"TB", Point{63, 162}, Point{63, 18}, Point{27, 90}, Point{99, 90}},
+		{"BT", Point{63, 18}, Point{63, 162}, Point{27, 90}, Point{99, 90}},
+		{"LR", Point{27, 45}, Point{207, 45}, Point{117, 72}, Point{117, 18}},
+		{"RL", Point{207, 45}, Point{27, 45}, Point{117, 72}, Point{117, 18}},
+	} {
+		t.Run(tc.dir, func(t *testing.T) {
+			draw := func(body string) *Result {
+				return layoutResolved(t, "digraph { rankdir="+tc.dir+"; "+body+" }")
+			}
+			fork := draw("{rank=source; s} {rank=sink; t} s -> a; s -> b; a -> t; b -> t")
+			nodes := nodesOf(fork)
+			for name, want := range map[string]Point{"s": tc.source, "t": tc.sink, "a": tc.a, "b": tc.b} {
+				n := nodes[name]
+				if !approx(n.X, want.X) || !approx(n.Y, want.Y) {
+					t.Errorf("%s at %g,%g, want %v", name, n.X, n.Y, want)
+				}
+			}
+
+			res := draw(`a -> b [dir=both, arrowtail=empty, label="ab"]`)
+			e := res.Edges[0]
+			flow := normalize(sub(tc.sink, tc.source))
+			if e.Tail.Shape != "empty" || e.Head.Shape != "normal" ||
+				dist(normalize(sub(e.Head.Tip, e.Head.Base)), flow) > 0.01 ||
+				dist(normalize(sub(e.Tail.Base, e.Tail.Tip)), flow) > 0.01 ||
+				len(e.Points) == 0 || e.Points[0] != e.Tail.Base || e.Points[len(e.Points)-1] != e.Head.Base {
+				t.Errorf("arrowheads %v %v, curve %v", e.Tail, e.Head, e.Points)
+			}
+
+			flat := draw("{rank=same; a; b; c} a -> b; b -> c; a -> c")
+			b := nodesOf(flat)["b"]
+			m := edgeOf(t, flat, "a", "c").middle
+			if flow.Y != 0 && (b.Y-m.Y)*flow.Y < b.H/2 || flow.X != 0 && (b.X-m.X)*flow.X < b.W/2 {
+				t.Errorf("flat edge at %v should clear node b at %g,%g", m, b.X, b.Y)
+			}
+			if m.X < 0 || m.Y < 0 || m.X > flat.Width || m.Y > flat.Height {
+				t.Errorf("flat edge at %v outside %g x %g", m, flat.Width, flat.Height)
+			}
+		})
+	}
+}

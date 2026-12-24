@@ -118,19 +118,40 @@ const (
 	flatPortBelow = 14
 )
 
+// rankDir separates the rank axis from the order along it. The layout
+// always starts at the top, with y growing upward.
+type rankDir struct {
+	horizontal bool // LR or RL
+	reverse    bool // BT or RL
+}
+
+// orient maps a point in the layout box to the drawing. For an offset
+// from a center, the height is zero.
+func (d rankDir) orient(q Point, height float64) Point {
+	// BT reflects y. LR turns decreasing y into increasing x.
+	if d.horizontal != d.reverse {
+		q.Y = height - q.Y
+	}
+	if d.horizontal {
+		return Point{q.Y, q.X}
+	}
+	return q
+}
+
 // params are the graph attributes the layout reads.
 type params struct {
+	rankDir
 	nodesep, ranksep float64
-	lr               bool
 	polyline         bool
 	search           int
 }
 
 func readParams(g *graph.Graph) params {
+	dir := supported(graph.GraphKind, "rankdir", graphValue(g, "rankdir"), "TB")
 	return params{
+		rankDir:  rankDir{horizontal: dir == "LR" || dir == "RL", reverse: dir == "BT" || dir == "RL"},
 		nodesep:  number(graphValue(g, "nodesep"), 0.25, 0.02) * pointsPerInch,
 		ranksep:  number(graphValue(g, "ranksep"), 0.5, 0.02) * pointsPerInch,
-		lr:       supported(graph.GraphKind, "rankdir", graphValue(g, "rankdir"), "TB") == "LR",
 		polyline: supported(graph.GraphKind, "splines", graphValue(g, "splines"), "spline") == "polyline",
 		search:   int(number(graphValue(g, "searchsize"), 30, 0)),
 	}
@@ -149,7 +170,7 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 	for i, n := range nodes {
 		index[n] = i
 		node := NodeResult{Node: n, Shape: nodeShape(nodeValue(g, n, "shape"))}
-		node.size(g, p.lr)
+		node.size(g, p.horizontal)
 		node.DrawingStyle = drawingStyle(graph.NodeKind, func(name string) graph.Value { return nodeValue(g, n, name) })
 		node.Rounded = node.Rounded && canRound(node.Shape)
 		if node.Shape == "point" {
@@ -158,7 +179,7 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 		}
 		res.Nodes = append(res.Nodes, node)
 		lw[i], lh[i] = node.W, node.H
-		if p.lr {
+		if p.horizontal {
 			lw[i], lh[i] = node.H, node.W
 		}
 	}
@@ -216,13 +237,13 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 
 	// Edges with ports get chains of their own, as labeled edges do, whose
 	// ends carry the ports.
-	ports := edgePorts(g, res.Nodes, ends, p.lr)
+	ports := edgePorts(g, res.Nodes, ends, p.rankDir)
 	ownChain := make([]bool, len(own))
 	for i := range own {
 		ownChain[i] = own[i] || hasPort(ports[i])
 	}
 	rg, chains := buildRanked(ranks, ends, ownChain, weights)
-	rg.setPorts(chains, ends, ports, lw, p.lr)
+	rg.setPorts(chains, ends, ports, lw, p.horizontal)
 	// The label of an edge belongs to the virtual node halfway along its
 	// chain.
 	labelNode := make([]int, len(g.Edges()))
@@ -236,14 +257,14 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 	}
 	rg.joins = tree.joins()
 	if tree.drawn() {
-		err = rg.orderClusters(ctx, tree, 24, p.lr)
+		err = rg.orderClusters(ctx, tree, 24, p.horizontal)
 	} else {
-		err = rg.order(ctx, 24, p.lr)
+		err = rg.order(ctx, 24, p.horizontal)
 	}
 	if err != nil {
 		return nil, err
 	}
-	if tree.drawn() && doubled && !p.lr {
+	if tree.drawn() && doubled && !p.horizontal {
 		rg.raiseFlatLabels(tree, own, ports)
 	}
 	// How far each ranked node reaches left and right of its x, and its
@@ -253,7 +274,7 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 	height := make([]float64, len(rg.nodes))
 	labelSize := func(t Text) (along, across float64) {
 		// The extent of a label along the ranks' order and across it.
-		if p.lr {
+		if p.horizontal {
 			return t.Height, t.Width
 		}
 		return t.Width, t.Height
@@ -341,7 +362,7 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 	var extra func(next int) ([]nsEdge, int)
 	if tree.drawn() {
 		tree.readLabels()
-		extra = func(next int) ([]nsEdge, int) { return tree.xEdges(rg, left, right, next, p.lr) }
+		extra = func(next int) ([]nsEdge, int) { return tree.xEdges(rg, left, right, next, p.horizontal) }
 	}
 	xs, err := rg.placeX(ctx, left, right, p.nodesep, doubled, p.search, extra)
 	if err != nil {
@@ -349,11 +370,11 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 	}
 	var gaps []float64
 	if tree.drawn() {
-		gaps = tree.yGaps(rg, height, p.lr)
+		gaps = tree.yGaps(rg, height, p.horizontal)
 	}
 	ys := rg.placeY(height, ranksep, gaps)
 	if tree.drawn() {
-		tree.boxes(xs, ys, p.lr)
+		tree.boxes(xs, ys, p.horizontal)
 	}
 
 	// The drawing in the layout orientation: positions of the ranked nodes.
@@ -361,7 +382,7 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 	for v, rn := range rg.nodes {
 		pos[v] = Point{xs[v], ys[rn.rank]}
 	}
-	rt := &router{g: rg, pos: pos, left: left, right: right, ys: ys, nodesep: p.nodesep, ranksep: ranksep, lr: p.lr, nodes: res.Nodes, labelAlong: map[int]float64{}, ports: ports}
+	rt := &router{g: rg, pos: pos, left: left, right: right, ys: ys, nodesep: p.nodesep, ranksep: ranksep, rankDir: p.rankDir, nodes: res.Nodes, labelAlong: map[int]float64{}, ports: ports}
 	for v, i := range labelEdge {
 		rt.labelAlong[v], _ = labelSize(elabels[i])
 	}
@@ -480,10 +501,10 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 				}
 				continue
 			}
-			// The first label is above the edge; the next ones alternate
-			// below and above, a label's height plus 6 points further at
-			// each level.
-			dy := half(across) + flatLabelLift
+			// The reference lifts the first label by half its text height
+			// plus the gap, even in LR and RL. Further labels alternate
+			// below and above the edge.
+			dy := half(elabels[i].Height) + flatLabelLift
 			if k := flatLabels[[2]int{l, r}]; k > 0 {
 				sign, level := flatLevel(k)
 				if sign < 0 {
@@ -538,11 +559,7 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 	}
 	layoutW, layoutH := maxP.X-minP.X, maxP.Y-minP.Y
 	final := func(q Point) Point {
-		q = sub(q, minP)
-		if p.lr {
-			return Point{layoutH - q.Y, q.X}
-		}
-		return q
+		return p.orient(sub(q, minP), layoutH)
 	}
 	for i := range nodes {
 		c := final(pos[i])
@@ -570,20 +587,28 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 		}
 		if cl.label.Present() {
 			cr.LabelPos = Point{half(cr.X0 + cr.X1), cr.Y1 - half(cl.labelH)}
+			left, right := cr.X0+half(cl.labelW), cr.X1-half(cl.labelW)
+			if p.reverse {
+				if p.horizontal {
+					left, right = right, left
+				} else {
+					cr.LabelPos.Y = cr.Y0 + half(cl.labelH)
+				}
+			}
 			switch cl.labelJust {
 			case "l":
-				cr.LabelPos.X = cr.X0 + half(cl.labelW)
+				cr.LabelPos.X = left
 			case "r":
-				cr.LabelPos.X = cr.X1 - half(cl.labelW)
+				cr.LabelPos.X = right
 			}
 		}
 		res.Clusters = append(res.Clusters, cr)
 	}
 	res.Width, res.Height = layoutW, layoutH
-	if p.lr {
+	if p.horizontal {
 		res.Width, res.Height = layoutH, layoutW
 	}
-	placeExternalLabels(g, res, chains)
+	placeExternalLabels(g, res, chains, p.rankDir)
 	placeGraphLabel(g, res)
 	return res, nil
 }

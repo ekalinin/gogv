@@ -78,7 +78,7 @@ var supported = [3]map[string]spec{
 		"rank":       oneOf("", "same", "min", "max", "source", "sink"),
 		"nodesep":    anyValue,
 		"ranksep":    anyValue,
-		"rankdir":    oneOf("TB", "TB", "LR"),
+		"rankdir":    oneOf("TB", "TB", "BT", "LR", "RL"),
 		"splines":    oneOf("spline", "spline", "true", "polyline"),
 		"remincross": anyValue,
 		"searchsize": anyValue,

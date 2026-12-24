@@ -177,7 +177,7 @@ func TestPortBox(t *testing.T) {
 		{"x", Box{}, false},
 		{"", Box{}, false},
 	} {
-		want := Port{Box: tt.box}
+		want := Port{Box: tt.box, Left: tt.port == "r", Right: tt.port == "l"}
 		if box, ok := tb.PortBox(tt.port); box != want || ok != tt.ok {
 			t.Errorf("PortBox(%q) = %+v, %v; want %+v, %v", tt.port, box, ok, want, tt.ok)
 		}

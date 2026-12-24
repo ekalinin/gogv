@@ -158,7 +158,7 @@ func (t *clusterTree) childToward(c, d int) int {
 }
 
 // readLabels reads the label and its justification for every
-// cluster. In rankdir=LR the label box lies across the ranks.
+// cluster. In LR and RL the label box lies across the ranks.
 func (t *clusterTree) readLabels() {
 	for i := range t.clusters[1:] {
 		c := &t.clusters[i+1]
@@ -437,10 +437,10 @@ const clusterCompactness = 2
 // numbered from next on. Its nodes are clusterMargin inside the borders,
 // its child clusters too, and its label fits between them. On each rank, a
 // node next to a cluster that it is not in keeps clusterMargin from its
-// border, and so do two neighboring clusters. In rankdir=LR the label lies
+// border, and so do two neighboring clusters. In LR and RL the label lies
 // at the right, beyond the nodes. It returns the edges and the next free
 // node number.
-func (t *clusterTree) xEdges(g *ranked, left, right []float64, next int, lr bool) ([]nsEdge, int) {
+func (t *clusterTree) xEdges(g *ranked, left, right []float64, next int, horizontal bool) ([]nsEdge, int) {
 	var es []nsEdge
 	sep := func(d float64) int { return int(math.Round(d)) }
 	for c := 1; c < len(t.clusters); c++ {
@@ -448,7 +448,7 @@ func (t *clusterTree) xEdges(g *ranked, left, right []float64, next int, lr bool
 		next += 2
 	}
 	labelSide := func(c int) float64 {
-		if lr {
+		if horizontal {
 			return t.clusters[c].labelH
 		}
 		return 0
@@ -456,7 +456,7 @@ func (t *clusterTree) xEdges(g *ranked, left, right []float64, next int, lr bool
 	for c := 1; c < len(t.clusters); c++ {
 		cl := t.clusters[c]
 		inner := 0.0
-		if !lr {
+		if !horizontal {
 			inner = cl.labelW
 		}
 		es = append(es, nsEdge{tail: cl.ln, head: cl.rn, minlen: int(math.Ceil(inner)), weight: clusterCompactness})
@@ -504,7 +504,7 @@ func (t *clusterTree) xEdges(g *ranked, left, right []float64, next int, lr bool
 // above the next one (its nodes, and the boxes and labels of the clusters
 // that start on it), with clusterMargin between them. It also sets how far
 // each box reaches above its first rank and below its last one.
-func (t *clusterTree) yGaps(g *ranked, height []float64, lr bool) []float64 {
+func (t *clusterTree) yGaps(g *ranked, height []float64, horizontal bool) []float64 {
 	nodeHalf := make([]float64, len(g.ranks))
 	for v, rn := range g.nodes {
 		nodeHalf[rn.rank] = max(nodeHalf[rn.rank], half(height[v]))
@@ -538,7 +538,7 @@ func (t *clusterTree) yGaps(g *ranked, height []float64, lr bool) []float64 {
 		}
 		cl.above += clusterMargin
 		cl.below += clusterMargin
-		if !lr {
+		if !horizontal {
 			cl.above += cl.labelH
 		}
 	}
@@ -557,13 +557,13 @@ func (t *clusterTree) yGaps(g *ranked, height []float64, lr bool) []float64 {
 
 // boxes sets the box of every cluster in the layout orientation, from the x
 // of its border nodes and the y of its first and last ranks. In
-// rankdir=LR a box grows along the ranks, on both sides, to be as long as
+// LR and RL a box grows along the ranks, on both sides, to be as long as
 // its label is wide.
-func (t *clusterTree) boxes(xs, ys []float64, lr bool) {
+func (t *clusterTree) boxes(xs, ys []float64, horizontal bool) {
 	for c := 1; c < len(t.clusters); c++ {
 		cl := &t.clusters[c]
 		cl.box = [2]Point{{xs[cl.ln], ys[cl.maxRank] - cl.below}, {xs[cl.rn], ys[cl.minRank] + cl.above}}
-		if lr {
+		if horizontal {
 			if d := cl.labelW - (cl.box[1].Y - cl.box[0].Y); d > 0 {
 				cl.box[0].Y -= half(d)
 				cl.box[1].Y += half(d)

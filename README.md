@@ -55,7 +55,7 @@ gogv supports:
   `tooltip` and `id` on nodes; `minlen`, `weight`,
   `constraint`, `arrowhead` and `arrowtail`
   (`normal`, `empty`, `none`), `dir`, `arrowsize`, `tooltip` and
-  `labeltooltip` on edges; `nodesep`, `ranksep`, `rankdir=LR`,
+  `labeltooltip` on edges; `nodesep`, `ranksep`, `rankdir=TB|BT|LR|RL`,
   `splines=spline|polyline`, a graph label placed by `labeljust`
 - clusters, nested, with a plain-text label placed by `labeljust` (`c`, `l`,
   `r`), and `color`; `rank=same|min|max|source|sink` on
@@ -85,8 +85,7 @@ Not supported yet, among others:
 - `style=striped`, `style=rounded` on clusters, `peripheries`
 - port declarations and HTML labels on records, other shapes such as
   `Mrecord`, and other arrow types such as `vee`
-- `rankdir=BT` and `rankdir=RL`; `splines` other than `spline` and
-  `polyline`, such as `ortho`
+- `splines` other than `spline` and `polyline`, such as `ortho`
 - compass points (`a:n -> b`), `compound` with `lhead` and `ltail`,
   `concentrate`
 - HTML-like labels other than tables of empty cells: text in cells, and text

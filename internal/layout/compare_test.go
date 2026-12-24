@@ -121,7 +121,7 @@ func TestCompareNodePositions(t *testing.T) {
 			if len(attrs.Check(g)) > 0 && os.Getenv("ALLCASES") == "" {
 				continue // not supported yet: a later slice
 			}
-			lr := readParams(g).lr
+			lr := readParams(g).horizontal
 			res, err := Layout(context.Background(), g)
 			if err != nil {
 				t.Fatalf("%s: %v", cs.ID, err)
@@ -280,7 +280,7 @@ func countOrders(t *testing.T, random bool) int {
 			return
 		}
 		ref := readPlainNodes(plain)
-		lr := readParams(g).lr
+		lr := readParams(g).horizontal
 		ours := map[string][2]float64{}
 		theirs := map[string][2]float64{}
 		for _, n := range res.Nodes {
