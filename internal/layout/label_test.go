@@ -311,8 +311,8 @@ func TestExternalLabelDirections(t *testing.T) {
 		}
 
 		ends := layout(`a -> b [headlabel="hh", taillabel="tt"]`).Edges[0]
-		if dist(ends.HeadLabelPos, ends.headEnd) >= dist(ends.HeadLabelPos, ends.tailEnd) ||
-			dist(ends.TailLabelPos, ends.tailEnd) >= dist(ends.TailLabelPos, ends.headEnd) {
+		if dist(ends.HeadLabelPos, ends.HeadEnd) >= dist(ends.HeadLabelPos, ends.TailEnd) ||
+			dist(ends.TailLabelPos, ends.TailEnd) >= dist(ends.TailLabelPos, ends.HeadEnd) {
 			t.Errorf("%s: head at %v, tail at %v", tt.dir, ends.HeadLabelPos, ends.TailLabelPos)
 		}
 

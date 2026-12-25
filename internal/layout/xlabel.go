@@ -87,10 +87,10 @@ func placeExternalLabels(g *graph.Graph, res *Result, chains [][]int, dir rankDi
 		}
 		// When the labels compete for a corner, the ends take priority.
 		if t := text("headlabel"); t.Present() {
-			e.HeadLabel, e.HeadLabelPos = t, place(t, e.headEnd)
+			e.HeadLabel, e.HeadLabelPos = t, place(t, e.HeadEnd)
 		}
 		if t := text("taillabel"); t.Present() {
-			e.TailLabel, e.TailLabelPos = t, place(t, e.tailEnd)
+			e.TailLabel, e.TailLabelPos = t, place(t, e.TailEnd)
 		}
 		if t := text("xlabel"); t.Present() {
 			e.XLabel, e.XLabelPos = t, place(t, e.middle)

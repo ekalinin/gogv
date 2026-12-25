@@ -86,10 +86,10 @@ func setLayoutAttrs(res *layout.Result) {
 	for _, e := range res.Edges {
 		var parts []string
 		if e.Tail.Shape != "" {
-			parts = append(parts, "s,"+layoutPoint(e.Tail.Tip))
+			parts = append(parts, "s,"+layoutPoint(e.TailEnd))
 		}
 		if e.Head.Shape != "" {
-			parts = append(parts, "e,"+layoutPoint(e.Head.Tip))
+			parts = append(parts, "e,"+layoutPoint(e.HeadEnd))
 		}
 		for _, p := range e.Points {
 			parts = append(parts, layoutPoint(p))

@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"math"
 	"math/rand/v2"
+	"os"
 	"slices"
 	"strings"
 	"sync"
@@ -505,6 +506,10 @@ func TestNodeClipping(t *testing.T) {
 	}
 	_, es := edgesOf(t, "digraph { a -> b [minlen=0, dir=none] }")
 	checkCubic(t, es[0].Points, [4]Point{{54.281, 18}, {60.104, 18}, {65.927, 18}, {71.75, 18}})
+	_, es = edgesOf(t, "digraph { rankdir=LR; a -> b [minlen=0, dir=none] }")
+	checkCubic(t, es[0].Points, [4]Point{{27, 53.51}, {27, 47.72}, {27, 41.93}, {27, 36.141}})
+	_, es = edgesOf(t, "digraph { a -> b; b -> a }")
+	checkCubic(t, es[1].Points, [4]Point{{32.862, 35.789}, {33.663, 43.248}, {33.922, 52.237}, {33.639, 60.686}})
 }
 
 func TestLongEdgeWithAlignedVirtualNodes(t *testing.T) {
@@ -591,10 +596,51 @@ func TestArrowScenarios(t *testing.T) {
 	if l := dist(es[2].Head.Base, es[2].Head.Tip); !approx(l, 2*arrowLength) {
 		t.Errorf("arrowsize=2: length %v", l)
 	}
-	// The curve ends where its arrowhead begins.
-	if last := es[0].Points[len(es[0].Points)-1]; dist(last, es[0].Head.Base) > 0.01 {
-		t.Errorf("curve ends at %v, arrow base %v", last, es[0].Head.Base)
+}
+
+func TestArrowClipping(t *testing.T) {
+	for _, tt := range []struct {
+		attrs          string
+		end, base, tip float64
+	}{
+		{"arrowhead=normal", 47.536, 47.62, 37.62},
+		{"arrowhead=empty", 47.536, 47.62, 37.62},
+		{"style=bold", 47.536, 49.13, 39.13},
+		{"penwidth=3", 50.41, 50.64, 40.64},
+		{"penwidth=5", 52.146, 52.34, 42.34},
+		{"arrowsize=2", 57.364, 57.62, 37.62},
+		{"arrowsize=0, penwidth=2", 36.104, 36.104, 36.104},
+	} {
+		res := layoutResolved(t, "digraph { a -> b ["+tt.attrs+"] }")
+		e := res.Edges[0]
+		p := ArrowPolygon(e.Head)
+		if !approx(e.Points[len(e.Points)-1].Y, tt.end) || !approx(p[0].Y, tt.base) || !approx(p[1].Y, tt.tip) {
+			t.Errorf("%s: curve %v, polygon %v", tt.attrs, e.Points, p)
+		}
 	}
+
+	_, es := edgesOf(t, "digraph { a -> b [dir=both] }")
+	checkCubic(t, es[0].Points, [4]Point{{27, 60.24}, {27, 56.012}, {27, 51.659}, {27, 47.438}})
+	_, es = edgesOf(t, "digraph { rankdir=RL; a -> b [dir=both] }")
+	checkCubic(t, es[0].Points, [4]Point{{78.179, 18}, {74.045, 18}, {69.837, 18}, {65.705, 18}})
+	_, es = edgesOf(t, "digraph { a -> b [dir=both, arrowsize=4] }")
+	checkCubic(t, es[0].Points, [4]Point{{27, 36.358}, {27, 36.316}, {27, 36.274}, {27, 36.231}})
+	if !approx(es[0].Tail.Tip.Y, 70.18) || !approx(es[0].Head.Tip.Y, 37.62) {
+		t.Errorf("oversized arrows: %v, %v", es[0].Tail, es[0].Head)
+	}
+}
+
+func TestDocumentationStylesClipping(t *testing.T) {
+	src, err := os.ReadFile("../../testdata/conformance/cases/output-formats/documentation-styles.gv")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res, es := edgesOf(t, string(src))
+	if !approx(res.Width, 97.967) || !approx(res.Height, 219.4) {
+		t.Errorf("drawing size %g by %g", res.Width, res.Height)
+	}
+	checkCubic(t, es[0].Points, [4]Point{{48.984, 183.1}, {48.984, 175.81}, {48.984, 167.13}, {48.984, 158.94}})
+	checkCubic(t, es[1].Points, [4]Point{{48.984, 111.1}, {48.984, 104.03}, {48.984, 95.45}, {48.984, 86.714}})
 }
 
 func TestInvisibleEdgeAndGraphLabel(t *testing.T) {
@@ -771,7 +817,7 @@ func TestRankDirectionScenarios(t *testing.T) {
 			if e.Tail.Shape != "empty" || e.Head.Shape != "normal" ||
 				dist(normalize(sub(e.Head.Tip, e.Head.Base)), flow) > 0.01 ||
 				dist(normalize(sub(e.Tail.Base, e.Tail.Tip)), flow) > 0.01 ||
-				len(e.Points) == 0 || e.Points[0] != e.Tail.Base || e.Points[len(e.Points)-1] != e.Head.Base {
+				len(e.Points) == 0 || dist(e.Points[0], e.Tail.Base) > 0.5 || dist(e.Points[len(e.Points)-1], e.Head.Base) > 0.5 {
 				t.Errorf("arrowheads %v %v, curve %v", e.Tail, e.Head, e.Points)
 			}
 

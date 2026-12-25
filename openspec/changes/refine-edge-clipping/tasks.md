@@ -8,9 +8,9 @@
 
 ## 2. Arrows and output
 
-- [ ] 2.1 Separate both attachments from the trimmed cubic and the arrow polygons. Test normal, empty, suppressed, tail and double arrows, short gaps, size, bold and explicit pen width against the reference. Verify both curves and the box of `documentation-styles`.
-- [ ] 2.2 Keep the attachments in drawing coordinates through orientation and translation. Test `pos` in dot, gv, xdot, json and json0, including the marker order and the shifts for graph and external labels. Compare the painted tips in xdot and JSON with the pinned output.
-- [ ] 2.3 Exercise the CLI and Go API on the same inputs. Check plain controls and SVG arrows against the reference, PNG against SVG, and unchanged graph-only output. Verify that labels stay attached after translation and reversal.
+- [x] 2.1 Separate both attachments from the trimmed cubic and the arrow polygons. Test normal, empty, suppressed, tail and double arrows, short gaps, size, bold and explicit pen width against the reference. Verify both curves and the box of `documentation-styles`.
+- [x] 2.2 Keep the attachments in drawing coordinates through orientation and translation. Test `pos` in dot, gv, xdot, json and json0, including the marker order and the shifts for graph and external labels. Compare the painted tips in xdot and JSON with the pinned output.
+- [x] 2.3 Exercise the CLI and Go API on the same inputs. Check plain controls and SVG arrows against the reference, PNG against SVG, and unchanged graph-only output. Verify that labels stay attached after translation and reversal.
 
 ## 3. Integration
 

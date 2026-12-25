@@ -701,52 +701,37 @@ func reverseCurve(pts []Point) []Point {
 	return out
 }
 
-// arrowAtEnd shortens a curve for an arrowhead at its end: the tip is
-// arrowMiter before the end along the curve, the base length further, and
-// the curve stops at the base. It returns the shortened curve and the arrow.
+// arrowAtEnd trims the curve within the reach of the arrow. The polygon
+// keeps its full length even when the remaining curve is shorter.
 func arrowAtEnd(segs [][4]Point, shape string, size float64, style *DrawingStyle) ([][4]Point, Arrow) {
 	penWidth := style.layoutWidth()
 	a := Arrow{Shape: shape, Size: size, PenWidth: penWidth, bold: style.PenWidth != penWidth}
 	end := segs[len(segs)-1][3]
+	if size == 0 {
+		a.Tip, a.Base = end, end
+		return segs, a
+	}
 	length := float64(arrowLength * size)
-	reach := length + arrowMiter
+	miter := arrowMiter
 	if penWidth != 1 {
 		// The stroked tip of a wider pen reaches further: the miter of half
 		// the pen over the sine of the half angle of the arrowhead, which
 		// widens above 4 points.
-		hw := float64(arrowHalfWidth * size * max(1, penWidth/4))
-		reach = length + float64(half(penWidth)*hypot(length, hw))/hw
+		hw := float64(arrowHalfWidth * max(1, penWidth/4))
+		miter = float64(half(penWidth)*hypot(arrowLength, hw)) / hw
 	}
-	// The last point of the curve at least reach away from its end.
-	for i := len(segs) - 1; i >= 0; i-- {
-		s := segs[i]
-		if dist(s[0], end) < reach && i > 0 {
-			continue
-		}
-		if dist(s[0], end) < reach {
-			break
-		}
-		t0, t1 := 0.0, 1.0
-		for range 50 {
-			m := (t0 + t1) / 2
-			if dist(cubic(s, m), end) > reach {
-				t0 = m
-			} else {
-				t1 = m
-			}
-		}
-		left, _ := splitCubic(s, t0)
-		base := left[3]
-		tip := add(base, scale(normalize(sub(end, base)), length))
-		a.Base, a.Tip = base, tip
-		return append(slices.Clone(segs[:i]), left), a
+	reach := length + miter
+	in := func(p Point) bool { return dist(p, end) <= reach }
+	i := len(segs) - 1
+	for i > 0 && in(segs[i][0]) {
+		i--
 	}
-	// The curve is shorter than the arrow: draw the arrow over it.
-	start := segs[0][0]
-	tip := end
-	base := sub(tip, scale(normalize(sub(end, start)), length))
-	a.Base, a.Tip = base, tip
-	return nil, a
+	t := clipParameter(segs[i], in, 1, 0)
+	segs[i], _ = splitCubic(segs[i], t)
+	dir := normalize(sub(end, segs[i][3]))
+	a.Tip = sub(end, scale(dir, miter))
+	a.Base = sub(a.Tip, scale(dir, length))
+	return segs[:i+1], a
 }
 
 // ArrowPolygon returns the outline of an arrowhead: the two corners of its
@@ -949,21 +934,29 @@ func (r *router) routeEdges(g *graph.Graph, ends [][2]int, chains [][]int, polyl
 			pts[0] = p
 		}
 		segs := segments(pts)
-		segs = clipStart(segs, r.insideEnd(i, 0, t))
-		segs = clipEnd(segs, r.insideEnd(i, 1, h))
+		// The second cut samples what remains of the first. Clip in
+		// rank order, or left to right along a rank, even for a back edge.
+		tail, head := r.insideEnd(i, 0, t), r.insideEnd(i, 1, h)
+		if reversed(i) || chains[i] == nil && r.pos[t].X > r.pos[h].X {
+			segs = clipEnd(segs, head)
+			segs = clipStart(segs, tail)
+		} else {
+			segs = clipStart(segs, tail)
+			segs = clipEnd(segs, head)
+		}
 		if len(segs) > 0 {
 			// Where the edge meets its nodes, before the arrowheads, and
 			// its middle, for the external labels.
-			res.tailEnd, res.headEnd = segs[0][0], segs[len(segs)-1][3]
+			res.TailEnd, res.HeadEnd = segs[0][0], segs[len(segs)-1][3]
 			res.middle = curveMiddle(segs)
-		}
-		if a.head != "" && len(segs) > 0 {
-			segs, res.Head = arrowAtEnd(segs, a.head, a.size, &a.DrawingStyle)
 		}
 		if a.tail != "" && len(segs) > 0 {
 			rev := segments(reverseCurve(join(segs)))
 			rev, res.Tail = arrowAtEnd(rev, a.tail, a.size, &a.DrawingStyle)
 			segs = segments(reverseCurve(join(rev)))
+		}
+		if a.head != "" && len(segs) > 0 {
+			segs, res.Head = arrowAtEnd(segs, a.head, a.size, &a.DrawingStyle)
 		}
 		res.Points = join(segs)
 		out[i] = res
