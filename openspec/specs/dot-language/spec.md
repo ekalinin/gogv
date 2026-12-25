@@ -112,7 +112,7 @@ The default label of a node SHALL be `\N`.
 The system SHALL act on the following attributes and values:
 
 - graphs and clusters: `label`, `fontname`, `fontsize`, `fontcolor`, `labeljust` (`c`, `l`, `r`)
-- graphs: `nodesep`, `ranksep`, `rankdir` (`TB`, `LR`), `splines` (`spline`, `polyline`), `remincross`, `searchsize`
+- graphs: `nodesep`, `ranksep`, `rankdir` (`TB`, `BT`, `LR`, `RL`), `splines` (`spline`, `polyline`), `remincross`, `searchsize`
 - clusters: `style` (`solid`, `dashed`, `dotted`, `bold`, `invis`, `filled`), `color`, `fillcolor`, `penwidth`
 - subgraphs: `rank` (`same`, `min`, `max`, `source`, `sink`)
 - nodes: `label`, `xlabel`, `fontname`, `fontsize`, `fontcolor`, `shape` (`rect` and its synonyms `box` and `rectangle`, `box3d`, `plaintext`, `point`, `ellipse` and its synonym `oval`, `circle`, `diamond`, `hexagon`, `octagon`, `record`), `width`, `height`, `color`, `fillcolor`, `penwidth`, `style` (`solid`, `dashed`, `dotted`, `bold`, `invis`, `filled`, and `rounded` except on `hexagon` and `octagon`), `tooltip`, `id`
@@ -166,6 +166,16 @@ DOT color attributes SHALL accept `#rrggbb` in either letter case and the name `
 
 - **WHEN** the input is `digraph { node [style="filled,dashed", penwidth=3]; subgraph cluster_a { style=filled; fillcolor=yellow; a; b [style=bold] } a -> b [style="dashed,bold"] }`
 - **THEN** no warning is issued, a inherits the fill and dashes, b replaces the style but keeps the width, and the cluster has a yellow background
+
+#### Scenario: Reverse rank directions are supported
+
+- **WHEN** the input is `digraph { rankdir=BT; a -> b }` or `digraph { graph [rankdir=RL]; a -> b }`
+- **THEN** the system accepts the direction without a warning and preserves the value in `canon`
+
+#### Scenario: Unknown rank direction
+
+- **WHEN** the input is `digraph { rankdir=XX; a -> b }`
+- **THEN** the system warns that `rankdir=XX` is unsupported, uses `TB` for layout and keeps `rankdir=XX` in `canon`
 
 ### Requirement: Graphviz features that are not supported yet
 
