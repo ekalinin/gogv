@@ -102,9 +102,12 @@ func (n *NodeResult) RoundedOutline() []Point {
 // insideShape reports whether a point, relative to the center of a node in
 // the final orientation, is inside the node's outline.
 func insideShape(n *NodeResult, d Point) bool {
-	// The default one-point stroke is already in the node dimensions.
+	// Label clearance only accounts for strokes beyond the default width.
 	extra := n.layoutWidth() - 1
-	w, h := n.W+extra, n.H+extra
+	return insideOutline(n, d, n.W+extra, n.H+extra)
+}
+
+func insideOutline(n *NodeResult, d Point, w, h float64) bool {
 	hw, hh := half(w), half(h)
 	if hw <= 0 || hh <= 0 {
 		return false
@@ -225,9 +228,16 @@ func (r *router) sameTailPoint(i int, ends [][2]int) (Point, bool) {
 	return cubic(seg, boundary(seg, in, 0, 1)), true
 }
 
-// inside reports whether a layout point is inside a real node.
+// Clip against the outside of the stroke. A record's height already
+// includes half a point beyond each horizontal border.
 func (r *router) inside(real int, center, p Point) bool {
-	return insideShape(&r.nodes[real], r.orient(sub(p, center), 0))
+	n := &r.nodes[real]
+	pen := n.layoutWidth()
+	h := n.H + pen
+	if n.Shape == "record" {
+		h--
+	}
+	return insideOutline(n, r.orient(sub(p, center), 0), n.W+pen, h)
 }
 
 // crossesNear reports whether two chains exchange their left-to-right
@@ -632,6 +642,26 @@ func boundary(seg [4]Point, in func(Point) bool, t0, t1 float64) float64 {
 	return (t0 + t1) / 2
 }
 
+// The reference clips nodes and arrows at the last inside sample once
+// successive samples differ by at most half a point on each axis.
+func clipParameter(seg [4]Point, in func(Point) bool, inside, outside float64) float64 {
+	prev := cubic(seg, inside)
+	for range 50 {
+		m := (inside + outside) / 2
+		p := cubic(seg, m)
+		if in(p) {
+			inside = m
+		} else {
+			outside = m
+		}
+		if math.Abs(p.X-prev.X) <= 0.5 && math.Abs(p.Y-prev.Y) <= 0.5 {
+			break
+		}
+		prev = p
+	}
+	return inside
+}
+
 // clipStart removes the part of a curve that lies inside the node it starts
 // in.
 func clipStart(segs [][4]Point, in func(Point) bool) [][4]Point {
@@ -640,7 +670,7 @@ func clipStart(segs [][4]Point, in func(Point) bool) [][4]Point {
 			return segs[i:]
 		}
 		if !in(s[3]) {
-			t := boundary(s, in, 0, 1)
+			t := clipParameter(s, in, 0, 1)
 			_, right := splitCubic(s, t)
 			return append([][4]Point{right}, segs[i+1:]...)
 		}
@@ -656,7 +686,7 @@ func clipEnd(segs [][4]Point, in func(Point) bool) [][4]Point {
 			return segs[:i+1]
 		}
 		if !in(s[0]) {
-			t := boundary(s, in, 1, 0)
+			t := clipParameter(s, in, 1, 0)
 			left, _ := splitCubic(s, t)
 			return append(slices.Clone(segs[:i]), left)
 		}
@@ -892,6 +922,14 @@ func (r *router) routeEdges(g *graph.Graph, ends [][2]int, chains [][]int, polyl
 				tj, bj, tv, bv = 1, 0, h, t
 			}
 			top, bottom := r.end(i, tj, tv), r.end(i, bj, bv)
+			// Between ranks the reference starts the spline one point
+			// from each center towards the opposite rank.
+			if !r.ports[i][tj].set {
+				top.Y--
+			}
+			if !r.ports[i][bj].set {
+				bottom.Y++
+			}
 			dt := r.ports[i][tj].exit(true, r.horizontal, bottom.X-top.X)
 			db := r.ports[i][bj].exit(false, r.horizontal, top.X-bottom.X)
 			pts = r.chain(chains[i], add(top, dt), add(bottom, db), float64(off*r.nodesep), polyline)
@@ -933,21 +971,13 @@ func (r *router) routeEdges(g *graph.Graph, ends [][2]int, chains [][]int, polyl
 	return out
 }
 
-// aimAtPort makes the curve meet the cell at a right angle. A sideways
-// exit uses the same reach as a flat edge between ports.
+// aimAtPort makes the curve meet the cell at a right angle, with the
+// same reach as a flat edge between ports.
 func aimAtPort(pts []Point, at, next, other int, exit Point) {
-	if exit.X != 0 {
+	if exit != (Point{}) {
 		d := dist(pts[at], pts[other])
-		pts[next] = Point{pts[at].X + math.Copysign(float64(d*4)/9, exit.X), pts[at].Y}
-		return
+		pts[next] = add(pts[at], scale(normalize(exit), float64(d*4)/9))
 	}
-	if exit.Y == 0 {
-		return
-	}
-	if pts[next].Y == pts[at].Y {
-		pts[next].Y = pts[at].Y + (pts[other].Y-pts[at].Y)/3
-	}
-	pts[next].X = pts[at].X
 }
 
 // chain returns the curve of an edge through its chain of ranked nodes, from
@@ -956,7 +986,7 @@ func aimAtPort(pts []Point, at, next, other int, exit Point) {
 func (r *router) chain(chain []int, top, bottom Point, off float64, polyline bool) []Point {
 	if len(chain) == 2 {
 		if polyline {
-			return []Point{top, lerp(top, bottom, 1.0/3), lerp(top, bottom, 2.0/3), bottom}
+			return []Point{top, top, bottom, bottom}
 		}
 		return []Point{top, add(top, Point{off, 0}), add(bottom, Point{off, 0}), bottom}
 	}
@@ -1147,6 +1177,9 @@ func (r *router) raisedFlat(t, h, v int, height float64, polyline bool) []Point 
 // nodesep.
 func (r *router) flat(t, h int, off float64) []Point {
 	a, b := r.pos[t], r.pos[h]
+	if off == 0 {
+		return []Point{a, lerp(a, b, 1.0/3), lerp(a, b, 2.0/3), b}
+	}
 	d := Point{0, float64(off * r.nodesep)}
 	return []Point{a, add(a, d), add(b, d), b}
 }

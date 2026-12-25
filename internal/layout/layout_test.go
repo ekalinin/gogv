@@ -477,6 +477,36 @@ func TestRoutingScenarios(t *testing.T) {
 	}
 }
 
+func checkCubic(t *testing.T, got []Point, want [4]Point) {
+	t.Helper()
+	if !slices.EqualFunc(got, want[:], func(p, q Point) bool {
+		return approx(p.X, q.X) && approx(p.Y, q.Y)
+	}) {
+		t.Errorf("curve %v, want %v", got, want)
+	}
+}
+
+func TestNodeClipping(t *testing.T) {
+	for _, tt := range []struct {
+		attrs string
+		y     [4]float64
+	}{
+		{"", [4]float64{71.697, 60.846, 46.917, 36.104}},
+		{"node [shape=box]", [4]float64{71.697, 60.846, 46.917, 36.104}},
+		{"splines=polyline", [4]float64{71.697, 60.846, 46.917, 36.104}},
+		{"ranksep=0.75", [4]float64{89.614, 74.186, 51.767, 36.35}},
+		{"ranksep=1", [4]float64{107.97, 88.306, 56.135, 36.341}},
+		{"node [penwidth=5]", [4]float64{69.501, 59.792, 48.089, 38.394}},
+	} {
+		t.Run(tt.attrs, func(t *testing.T) {
+			_, es := edgesOf(t, "digraph { "+tt.attrs+" a -> b [arrowhead=none] }")
+			checkCubic(t, es[0].Points, [4]Point{{27, tt.y[0]}, {27, tt.y[1]}, {27, tt.y[2]}, {27, tt.y[3]}})
+		})
+	}
+	_, es := edgesOf(t, "digraph { a -> b [minlen=0, dir=none] }")
+	checkCubic(t, es[0].Points, [4]Point{{54.281, 18}, {60.104, 18}, {65.927, 18}, {71.75, 18}})
+}
+
 func TestLongEdgeWithAlignedVirtualNodes(t *testing.T) {
 	res, _ := edgesOf(t, `digraph { a -> b [arrowhead=none]; a -> c -> d -> e -> f -> b }`)
 	pts := edgeOf(t, res, "a", "b").Points

@@ -2,9 +2,9 @@
 
 ## 1. Node and port clipping
 
-- [ ] 1.1 Add failing layout tests for the straight unarrowed edge, three rank gaps, ellipses, boxes and wide node strokes. Match the measured controls in the dot-layout scenarios and check the failures on the baseline.
-- [ ] 1.2 Clip the routed curve at the stroked outline with the measured tolerance. Pass the new tests and check diagonal, flat, multi-segment, parallel, loop and shared-tail edges for lost segments or changed routes.
-- [ ] 1.3 Adjust the exit and entry of exposed cell ports and test the controls and cell offsets in TB, BT, LR and RL. Run the blocked and flat port cases and verify that node alignment stays unchanged.
+- [x] 1.1 Add failing layout tests for the straight unarrowed edge, three rank gaps, ellipses, boxes and wide node strokes. Match the measured controls in the dot-layout scenarios and check the failures on the baseline.
+- [x] 1.2 Clip the routed curve at the stroked outline with the measured tolerance. Pass the new tests and check diagonal, flat, multi-segment, parallel, loop and shared-tail edges for lost segments or changed routes.
+- [x] 1.3 Adjust the exit and entry of exposed cell ports and test the controls and cell offsets in TB, BT, LR and RL. Run the blocked and flat port cases and verify that node alignment stays unchanged.
 
 ## 2. Arrows and output
 
