@@ -34,7 +34,9 @@ changes.
    diagnostic for that letter, even if another argument follows. The
    reference accepts a quoted argument with spaces and treats `<x>` as
    plain text. Keep options in argument order so repeated values and
-   diagnostics are deterministic.
+   diagnostics are deterministic. The reference accepts even an empty
+   name in `-N=box`. Quote names as DOT IDs when writing attribute lists
+   so empty names, spaces and reserved words survive a round trip.
 2. Pass the settings explicitly through one internal rendering path.
    Keep `gogv.Render` as the public entry point with no CLI defaults.
    Share the parse, build, check and output loop with the command inside

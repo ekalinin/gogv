@@ -15,6 +15,11 @@ The command SHALL accept `-Gname=value`, `-Nname=value` and `-Ename=value` as si
 - **THEN** the graph has `foo=true`, the node label is written as `"<x>"` and the edge label as `"a b=c"`
 - **AND** the command exits successfully with no warning about the custom name
 
+#### Scenario: Attribute names that need quotes
+
+- **WHEN** `dot '-Gtwo words=G' -N=box -Eedge=E -Tcanon` runs on `digraph { a -> b }`
+- **THEN** the graph, node and edge defaults include `"two words"=G`, `""=box` and `"edge"=E` respectively
+
 #### Scenario: Empty value
 
 - **WHEN** `dot -Nshape= -Tcanon` runs on `digraph { node [shape=box]; a }`

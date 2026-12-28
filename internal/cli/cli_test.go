@@ -111,10 +111,176 @@ func TestEngineAndOtherFlags(t *testing.T) {
 	if _, errs, status := run(t, "digraph { a }", "-Kneato", "-Tsvg"); status != 1 || !strings.Contains(errs, `"neato" is not supported yet`) {
 		t.Errorf("-Kneato: %d %q", status, errs)
 	}
-	for _, flag := range []string{"-Gnodesep=1", "-N", "-E", "-O", "-n", "-s", "-y", "-v"} {
+	for _, flag := range []string{"-Acolor=red", "-O", "-n", "-s", "-y", "-v"} {
 		if _, errs, status := run(t, "digraph { a }", flag, "-Tsvg"); status != 1 || !strings.Contains(errs, "not supported yet") {
 			t.Errorf("%s: %d %q", flag, status, errs)
 		}
+	}
+}
+
+func TestAttributeOptionSyntax(t *testing.T) {
+	const src = "digraph { a -> b }"
+	for _, flag := range []string{"-G", "-N", "-E"} {
+		for _, args := range [][]string{{flag}, {"-Tcanon", flag, "shape=box"}} {
+			out, errs, status := run(t, src, args...)
+			if status != 1 || out != "" || !strings.HasPrefix(errs, "Missing argument for "+flag+" flag\nUsage:") {
+				t.Errorf("%v: status %d, stdout %q, stderr %q", args, status, out, errs)
+			}
+		}
+	}
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"-Grankdir=TB", "-Grankdir=LR", "-Nshape=ellipse", "-Nshape=box", "-Ecolor=blue", "-Ecolor=red"},
+			`digraph { rankdir=LR; node [shape=box]; edge [color=red]; a -> b }`},
+		{[]string{"-Gfoo", "-Nlabel=<x>", "-Elabel=a b=c"},
+			`digraph { foo=true; node [label="<x>"]; edge [label="a b=c"]; a -> b }`},
+		{[]string{"-Gfoo=A", "-Nfoo=B", "-Efoo=C"},
+			`digraph { foo=A; node [foo=B]; edge [foo=C]; a -> b }`},
+	} {
+		want, _, err := gogv.Render(t.Context(), tc.want, "canon")
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, errs, status := run(t, src, append(tc.args, "-Tcanon")...)
+		if status != 0 || errs != "" || out != string(want) {
+			t.Errorf("%v: status %d, stderr %q, stdout %q, want %q", tc.args, status, errs, out, want)
+		}
+	}
+}
+
+func TestAttributeOptionNames(t *testing.T) {
+	out, errs, status := run(t, "digraph { a -> b }", "-Tcanon", "-Gtwo words=G", "-N=box", "-Eedge=E")
+	const want = `digraph {
+	graph ["two words"=G];
+	node [""=box,
+		label="\N"
+	];
+	edge ["edge"=E];
+	a -> b;
+}
+`
+	if status != 0 || errs != "" || out != want {
+		t.Errorf("status %d, stderr %q, stdout %q, want %q", status, errs, out, want)
+	}
+}
+
+func TestEmptyAttributeOptions(t *testing.T) {
+	for _, tc := range []struct{ src, want string }{
+		{"digraph { a }", "digraph {\n\tnode [label=\"\\N\"];\n\ta;\n}\n"},
+		{"digraph { node [shape=box]; a }", "digraph {\n\tnode [label=\"\\N\",\n\t\tshape=\"\"\n\t];\n\ta;\n}\n"},
+	} {
+		out, errs, status := run(t, tc.src, "-Tcanon", "-Nshape=ellipse", "-Nshape=")
+		if status != 0 || errs != "" || out != tc.want {
+			t.Errorf("%s: status %d, stderr %q, stdout %q, want %q", tc.src, status, errs, out, tc.want)
+		}
+	}
+	out, errs, status := run(t, "digraph { a }", "-Nlabel=", "-Tplain")
+	if status != 0 || errs != "" || !strings.Contains(out, ` "" solid ellipse `) {
+		t.Errorf("empty label: status %d, stderr %q, stdout %q", status, errs, out)
+	}
+}
+
+func TestAttributeOptionScope(t *testing.T) {
+	const root = `digraph { rankdir=BT; node [shape=ellipse]; edge [color=blue]; a [shape=diamond]; a -> b [color=green]; b -> c }`
+	const local = `digraph { label=Root; subgraph s { label=Sub; node [shape=ellipse]; edge [color=blue]; a -> b } b -> c }`
+	for _, tc := range []struct {
+		src, format, graphFlag, effective string
+	}{
+		{root, "plain", "-Grankdir=LR",
+			`digraph { rankdir=LR; node [shape=box]; edge [color=red]; a [shape=diamond]; a -> b [color=green]; b -> c }`},
+		{local, "canon", "-Glabel=Outer",
+			`digraph { label=Outer; node [shape=box]; edge [color=red]; subgraph s { label=Sub; node [shape=ellipse]; edge [color=blue]; a -> b } b -> c }`},
+	} {
+		want, _, err := gogv.Render(t.Context(), tc.effective, tc.format)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out, errs, status := run(t, tc.src, tc.graphFlag, "-Nshape=box", "-Ecolor=red", "-T"+tc.format)
+		if status != 0 || errs != "" || out != string(want) {
+			t.Errorf("%s: status %d, stderr %q, stdout %q, want %q", tc.format, status, errs, out, want)
+		}
+	}
+}
+
+func TestAttributeOptionsAcrossInputs(t *testing.T) {
+	const a = "digraph A { a -> b }"
+	const b = "digraph B { c -> d }"
+	const both = a + "\n" + b
+	const effective = "digraph A { node [shape=box]; edge [color=red]; a -> b }\n" +
+		"digraph B { node [shape=box]; edge [color=red]; c -> d }"
+	want, _, err := gogv.Render(t.Context(), effective, "canon")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, errs, status := run(t, both, "-Tcanon", "-Nshape=box", "-Ecolor=red")
+	if status != 0 || errs != "" || out != string(want) {
+		t.Fatalf("stdin: status %d, stderr %q, stdout %q, want %q", status, errs, out, want)
+	}
+	dir := t.TempDir()
+	first, second, dst := filepath.Join(dir, "a.gv"), filepath.Join(dir, "b.gv"), filepath.Join(dir, "out.gv")
+	for name, src := range map[string]string{first: a, second: b} {
+		if err := os.WriteFile(name, []byte(src), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out, errs, status = run(t, "", "-Tcanon", first, "-Nshape=box", second, "-Ecolor=red", "-o", dst)
+	got, err := os.ReadFile(dst)
+	if err != nil || status != 0 || errs != "" || out != "" || !bytes.Equal(got, want) {
+		t.Errorf("files: %v, status %d, stderr %q, stdout %q, file %q, want %q", err, status, errs, out, got, want)
+	}
+	out, errs, status = run(t, both, "-Tcanon")
+	if status != 0 || errs != "" || strings.Contains(out, "shape=box") || strings.Contains(out, "color=red") {
+		t.Errorf("next command: status %d, stderr %q, stdout %q", status, errs, out)
+	}
+}
+
+func TestAttributeOptionDiagnostics(t *testing.T) {
+	want, warning, code := run(t, "digraph { a [shape=Mrecord] }", "-Tsvg")
+	out, errs, status := run(t, "digraph { a }", "-Nshape=Mrecord", "-Tsvg")
+	if status != code || out != want || errs != warning || warning == "" {
+		t.Errorf("status %d, stderr %q, want status %d and %q, same SVG: %t", status, errs, code, warning, out == want)
+	}
+	out, errs, status = run(t, "digraph { a }\ndigraph { a -> }", "-Nshape=Mrecord", "-Tsvg")
+	if status != 1 || out != want || errs != warning+"Error: <stdin>: syntax error in line 1 near '}'\n" {
+		t.Errorf("partial output: status %d, stderr %q, same SVG: %t", status, errs, out == want)
+	}
+}
+
+func TestAttributeOptionsAllFormats(t *testing.T) {
+	const src = "digraph { a -> b }"
+	const effective = "digraph { rankdir=LR; node [shape=box]; edge [color=red]; a -> b }"
+	for _, format := range gogv.Formats() {
+		for _, tc := range []struct {
+			args []string
+			want string
+		}{
+			{[]string{"-T" + format, "-Grankdir=LR", "-Nshape=box", "-Ecolor=red"}, effective},
+			{[]string{"-T" + format}, src},
+		} {
+			want, warnings, err := gogv.Render(t.Context(), tc.want, format)
+			if err != nil || len(warnings) != 0 || len(want) == 0 {
+				t.Fatalf("%s: %d bytes, warnings %v, error %v", format, len(want), warnings, err)
+			}
+			out, errs, status := run(t, src, tc.args...)
+			if status != 0 || errs != "" || out != string(want) {
+				t.Errorf("%v: status %d, stderr %q, stdout %d bytes, want %d", tc.args, status, errs, len(out), len(want))
+			}
+		}
+	}
+}
+
+func TestGraphAttributeOptionSVG(t *testing.T) {
+	const src = "digraph { {rank=same; a; b} }"
+	want, _, err := gogv.Render(t.Context(), "digraph { nodesep=1; {rank=same; a; b} }", "svg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, errs, status := run(t, src, "-Gnodesep=1", "-Tsvg")
+	original, _, _ := run(t, src, "-Tsvg")
+	if status != 0 || errs != "" || out != string(want) || out == original {
+		t.Errorf("nodesep: status %d, stderr %q, SVG %s", status, errs, out)
 	}
 }
 

@@ -8,10 +8,10 @@
 
 ## 2. Command line
 
-- [ ] 2.1 Accept joined `-G`, `-N` and `-E` arguments and update usage and `TestEngineAndOtherFlags`. Test bare names, empty values, literal strings, the first equals sign, missing suffixes and continued rejection of `-A`, `-O` and other engines.
-- [ ] 2.2 Apply the options to every input. Add CLI tests for two graphs on stdin, options between files, named output, separate invocations, subgraphs and explicit overrides. Check stdout, stderr and exit status, including the `Mrecord` warning.
-- [ ] 2.3 Compare the command with equivalent DOT through `gogv.Render` in all 15 formats for a graph with all three options. Verify the `-Gnodesep=1` SVG scenario and check that a run without options still matches the original input.
-- [ ] 2.4 Update the README command line section with syntax and precedence. Run its example with the built command and check the resulting direction, shapes and edge color.
+- [x] 2.1 Accept joined `-G`, `-N` and `-E` arguments and update usage and `TestEngineAndOtherFlags`. Test bare names, empty values, literal strings, the first equals sign, missing suffixes and continued rejection of `-A`, `-O` and other engines.
+- [x] 2.2 Apply the options to every input. Add CLI tests for two graphs on stdin, options between files, named output, separate invocations, subgraphs and explicit overrides. Check stdout, stderr and exit status, including the `Mrecord` warning.
+- [x] 2.3 Compare the command with equivalent DOT through `gogv.Render` in all 15 formats for a graph with all three options. Verify the `-Gnodesep=1` SVG scenario and check that a run without options still matches the original input.
+- [x] 2.4 Update the README command line section with syntax and precedence. Run its example with the built command and check the resulting direction, shapes and edge color.
 
 ## 3. Integration checks
 
