@@ -222,8 +222,8 @@ func TestRecordEdge(t *testing.T) {
 	r := layoutResolved(t, `digraph { a [shape=diamond,label="node2"]; b [shape=record,style=rounded,label="{a|b|c}"]; a -> b }`)
 	b := nodesOf(r)["b"]
 	tip := edgeOf(t, r, "a", "b").Head.Tip
-	// The arrow's stroke must meet the outer box above the first field.
-	if !approx(tip.X, b.X) || !approx(tip.Y-arrowMiter, b.Y+b.H/2) {
+	// The reference clips at y = 75.249, just inside the record's top.
+	if !approx(tip.X, b.X) || !approx(tip.Y-arrowMiter, 75.249) || !approx(b.Y+b.H/2, 75.4) {
 		t.Errorf("arrow tip = %v, box top = %g", tip, b.Y+b.H/2)
 	}
 }
@@ -311,8 +311,8 @@ func TestExternalLabelDirections(t *testing.T) {
 		}
 
 		ends := layout(`a -> b [headlabel="hh", taillabel="tt"]`).Edges[0]
-		if dist(ends.HeadLabelPos, ends.headEnd) >= dist(ends.HeadLabelPos, ends.tailEnd) ||
-			dist(ends.TailLabelPos, ends.tailEnd) >= dist(ends.TailLabelPos, ends.headEnd) {
+		if dist(ends.HeadLabelPos, ends.HeadEnd) >= dist(ends.HeadLabelPos, ends.TailEnd) ||
+			dist(ends.TailLabelPos, ends.TailEnd) >= dist(ends.TailLabelPos, ends.HeadEnd) {
 			t.Errorf("%s: head at %v, tail at %v", tt.dir, ends.HeadLabelPos, ends.TailLabelPos)
 		}
 

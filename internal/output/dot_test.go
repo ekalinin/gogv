@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Provenance: original
+// Provenance: observed dot 16.1.0
 
 package output
 
@@ -74,6 +74,41 @@ func TestDotScenarios(t *testing.T) {
 		if got := labelInches(tt.points).S; got != tt.want {
 			t.Errorf("labelInches(%v) = %q, want %q", tt.points, got, tt.want)
 		}
+	}
+}
+
+func TestEdgePositions(t *testing.T) {
+	for _, tc := range []struct{ body, want string }{
+		{"a -> b", "e,27,36.104 27,71.697 27,64.407 27,55.726 27,47.536"},
+		{"a -> b [dir=both]", "s,27,71.697 e,27,36.104 27,60.24 27,56.012 27,51.659 27,47.438"},
+		{"a -> b [dir=back]", "s,27,71.697 27,60.24 27,52.041 27,43.369 27,36.104"},
+		{"a -> b [dir=none]", "27,71.697 27,60.846 27,46.917 27,36.104"},
+		{"a -> b [penwidth=3]", "e,27,36.104 27,71.697 27,65.254 27,57.726 27,50.41"},
+		{"rankdir=RL; a -> b [dir=both]", "s,89.597,18 e,54.384,18 78.179,18 74.045,18 69.837,18 65.705,18"},
+		{`a -> b; label="Root"`, "e,27,60.904 27,96.497 27,89.207 27,80.526 27,72.336"},
+		{`a -> b; a [xlabel="node"]`, "e,54.214,36.104 54.214,71.697 54.214,64.407 54.214,55.726 54.214,47.536"},
+	} {
+		src := "digraph { " + tc.body + " }"
+		for _, write := range []func(*layout.Result) []byte{Dot, xdotOf("1.7")} {
+			as := attrsOf(t, render(t, src, write), "a -> b")
+			if !strings.Contains(as, `pos="`+tc.want+`"`) {
+				t.Errorf("%s: edge attributes %s, want pos %q", tc.body, as, tc.want)
+			}
+		}
+		for _, write := range []func(*layout.Result) []byte{json0, jsonDraw} {
+			v := decode(t, render(t, src, write))
+			e := v["edges"].([]any)[0].(map[string]any)
+			if e["pos"] != tc.want {
+				t.Errorf("%s: JSON pos %v, want %q", tc.body, e["pos"], tc.want)
+			}
+		}
+	}
+	const src = "digraph { a -> b }"
+	if x := render(t, src, xdotOf("1.7")); !strings.Contains(x, "P 3 30.5 47.62 27 37.62 23.5 47.62") {
+		t.Errorf("xdot arrow: %s", x)
+	}
+	if j := render(t, src, jsonDraw); !strings.Contains(j, "[[30.500,47.620],[27.000,37.620],[23.500,47.620]]") {
+		t.Errorf("JSON arrow: %s", j)
 	}
 }
 

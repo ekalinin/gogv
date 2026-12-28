@@ -38,8 +38,8 @@
 <!-- input&#45;&gt;lexer -->
 <g id="edge5" class="edge">
 <title>input&#45;&gt;lexer</title>
-<path fill="none" stroke="#555555" d="M64.01,-84C72.17,-84 81.04,-84 89.49,-84"/>
-<polygon fill="#555555" stroke="#555555" points="89.49,-87.5 99.49,-84 89.49,-80.5 89.49,-87.5"/>
+<path fill="none" stroke="#555555" d="M63.78,-84C71.86,-84 80.67,-84 89.08,-84"/>
+<polygon fill="#555555" stroke="#555555" points="89.06,-87.5 99.06,-84 89.06,-80.5 89.06,-87.5"/>
 </g>
 <!-- parser -->
 <g id="node3" class="node">
@@ -50,8 +50,8 @@
 <!-- lexer&#45;&gt;parser -->
 <g id="edge1" class="edge">
 <title>lexer&#45;&gt;parser</title>
-<path fill="none" stroke="#555555" d="M155.01,-84C170.93,-84 191.36,-84 208.96,-84"/>
-<polygon fill="#555555" stroke="#555555" points="208.96,-87.5 218.96,-84 208.96,-80.5 208.96,-87.5"/>
+<path fill="none" stroke="#555555" d="M155.37,-84C171.08,-84 191.3,-84 208.69,-84"/>
+<polygon fill="#555555" stroke="#555555" points="208.68,-87.5 218.68,-84 208.68,-80.5 208.68,-87.5"/>
 <text xml:space="preserve" text-anchor="middle" x="187.74" y="-87" font-family="Helvetica,sans&#45;Serif" font-size="10.00">tokens</text>
 </g>
 <!-- rank -->
@@ -63,9 +63,9 @@
 <!-- parser&#45;&gt;rank -->
 <g id="edge6" class="edge">
 <title>parser&#45;&gt;rank</title>
-<path fill="none" stroke="#555555" d="M274.43,-91C289.46,-94.9 308.42,-99.82 324.94,-104.11"/>
-<polygon fill="#555555" stroke="#555555" points="324.06,-107.5 334.62,-106.62 325.82,-100.72 324.06,-107.5"/>
-<text xml:space="preserve" text-anchor="middle" x="305.26" y="-105.27" font-family="Helvetica,sans&#45;Serif" font-size="10.00">graph</text>
+<path fill="none" stroke="#555555" d="M274.81,-90.96C289.72,-94.9 308.6,-99.88 324.98,-104.21"/>
+<polygon fill="#555555" stroke="#555555" points="323.82,-107.52 334.38,-106.69 325.61,-100.76 323.82,-107.52"/>
+<text xml:space="preserve" text-anchor="middle" x="305.26" y="-105.35" font-family="Helvetica,sans&#45;Serif" font-size="10.00">graph</text>
 </g>
 <!-- canon -->
 <g id="node11" class="node">
@@ -76,9 +76,9 @@
 <!-- parser&#45;&gt;canon -->
 <g id="edge7" class="edge">
 <title>parser&#45;&gt;canon</title>
-<path fill="none" stroke="#555555" d="M274.47,-78.42C281,-77.22 287.51,-76.17 292.47,-75.7 417.26,-63.85 639.33,-45.21 731.83,-37.5"/>
-<polygon fill="#555555" stroke="#555555" points="732.12,-40.99 741.8,-36.68 731.54,-34.02 732.12,-40.99"/>
-<text xml:space="preserve" text-anchor="middle" x="519.34" y="-60.06" font-family="Helvetica,sans&#45;Serif" font-size="10.00">no layout</text>
+<path fill="none" stroke="#555555" d="M274.76,-78.43C281.18,-77.22 287.59,-76.17 292.47,-75.7 417.38,-63.8 639.97,-45.08 731.76,-37.43"/>
+<polygon fill="#555555" stroke="#555555" points="731.88,-40.93 741.55,-36.62 731.3,-33.96 731.88,-40.93"/>
+<text xml:space="preserve" text-anchor="middle" x="519.34" y="-59.99" font-family="Helvetica,sans&#45;Serif" font-size="10.00">no layout</text>
 </g>
 <!-- order -->
 <g id="node5" class="node">
@@ -89,8 +89,8 @@
 <!-- rank&#45;&gt;order -->
 <g id="edge2" class="edge">
 <title>rank&#45;&gt;order</title>
-<path fill="none" stroke="#555555" d="M390.04,-114C398.04,-114 406.96,-114 415.53,-114"/>
-<polygon fill="#555555" stroke="#555555" points="415.53,-117.5 425.53,-114 415.53,-110.5 415.53,-117.5"/>
+<path fill="none" stroke="#555555" d="M390.27,-114C398.16,-114 406.99,-114 415.47,-114"/>
+<polygon fill="#555555" stroke="#555555" points="415.19,-117.5 425.19,-114 415.19,-110.5 415.19,-117.5"/>
 </g>
 <!-- position -->
 <g id="node6" class="node">
@@ -101,8 +101,8 @@
 <!-- order&#45;&gt;position -->
 <g id="edge3" class="edge">
 <title>order&#45;&gt;position</title>
-<path fill="none" stroke="#555555" d="M481.04,-114C499.77,-114 525.03,-114 546.12,-114"/>
-<polygon fill="#555555" stroke="#555555" points="546.12,-117.5 556.12,-114 546.12,-110.5 546.12,-117.5"/>
+<path fill="none" stroke="#555555" d="M481.41,-114C499.89,-114 524.92,-114 545.78,-114"/>
+<polygon fill="#555555" stroke="#555555" points="545.67,-117.5 555.67,-114 545.67,-110.5 545.67,-117.5"/>
 </g>
 <!-- route -->
 <g id="node7" class="node">
@@ -113,8 +113,8 @@
 <!-- position&#45;&gt;route -->
 <g id="edge4" class="edge">
 <title>position&#45;&gt;route</title>
-<path fill="none" stroke="#555555" d="M614.99,-114C623.05,-114 631.95,-114 640.48,-114"/>
-<polygon fill="#555555" stroke="#555555" points="640.48,-117.5 650.48,-114 640.48,-110.5 640.48,-117.5"/>
+<path fill="none" stroke="#555555" d="M615.01,-114C623.03,-114 631.93,-114 640.44,-114"/>
+<polygon fill="#555555" stroke="#555555" points="640.19,-117.5 650.19,-114 640.19,-110.5 640.19,-117.5"/>
 </g>
 <!-- svg -->
 <g id="node8" class="node">
@@ -125,8 +125,8 @@
 <!-- route&#45;&gt;svg -->
 <g id="edge8" class="edge">
 <title>route&#45;&gt;svg</title>
-<path fill="none" stroke="#555555" d="M698.74,-131.02C713.28,-143.56 733.16,-160.71 748.86,-174.24"/>
-<polygon fill="#555555" stroke="#555555" points="746.57,-176.89 756.43,-180.77 751.14,-171.59 746.57,-176.89"/>
+<path fill="none" stroke="#555555" d="M699.28,-130.99C713.53,-143.54 733.04,-160.72 748.42,-174.27"/>
+<polygon fill="#555555" stroke="#555555" points="745.98,-176.78 755.79,-180.76 750.6,-171.53 745.98,-176.78"/>
 </g>
 <!-- xdot -->
 <g id="node9" class="node">
@@ -137,8 +137,8 @@
 <!-- route&#45;&gt;xdot -->
 <g id="edge9" class="edge">
 <title>route&#45;&gt;xdot</title>
-<path fill="none" stroke="#555555" d="M705.84,-121.9C715.93,-124.88 727.57,-128.3 738.35,-131.48"/>
-<polygon fill="#555555" stroke="#555555" points="737.36,-134.83 747.94,-134.3 739.34,-128.12 737.36,-134.83"/>
+<path fill="none" stroke="#555555" d="M705.93,-121.8C715.91,-124.8 727.48,-128.28 738.17,-131.5"/>
+<polygon fill="#555555" stroke="#555555" points="736.86,-134.76 747.45,-134.29 738.88,-128.06 736.86,-134.76"/>
 </g>
 <!-- json -->
 <g id="node10" class="node">
@@ -149,8 +149,8 @@
 <!-- route&#45;&gt;json -->
 <g id="edge10" class="edge">
 <title>route&#45;&gt;json</title>
-<path fill="none" stroke="#555555" d="M705.91,-106.64C715.88,-103.91 727.35,-100.78 738.01,-97.87"/>
-<polygon fill="#555555" stroke="#555555" points="738.93,-101.24 747.65,-95.23 737.08,-94.49 738.93,-101.24"/>
+<path fill="none" stroke="#555555" d="M706.42,-106.62C716.21,-103.88 727.47,-100.74 737.92,-97.82"/>
+<polygon fill="#555555" stroke="#555555" points="738.68,-101.24 747.37,-95.18 736.8,-94.5 738.68,-101.24"/>
 </g>
 </g>
 </svg>

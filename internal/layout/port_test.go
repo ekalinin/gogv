@@ -63,10 +63,10 @@ func TestEdgePortOffsets(t *testing.T) {
 
 func TestPortScenarios(t *testing.T) {
 	// Node in line with a port: b lies under the center of the cell r, and
-	// the edge starts at the bottom of that cell.
+	// the edge starts one point below that cell.
 	res := layoutResolved(t, `digraph { a [shape=plaintext, label=`+twoPorts+`]; a:r -> b }`)
 	n, e := nodesOf(res), edgeOf(t, res, "a", "b")
-	if !approx(n["b"].X-n["a"].X, 20) || !approx(e.Points[0].X, n["a"].X+20) || !approx(e.Points[0].Y, n["a"].Y-15) {
+	if !approx(n["b"].X-n["a"].X, 20) || !approx(e.Points[0].X, n["a"].X+20) || !approx(e.Points[0].Y, n["a"].Y-16) {
 		t.Errorf("node in line with a port: a %v, b %v, edge from %v", n["a"], n["b"], e.Points[0])
 	}
 
@@ -98,8 +98,32 @@ func TestPortScenarios(t *testing.T) {
 	// vertical center.
 	res = layoutResolved(t, `digraph { rankdir=LR; a [shape=plaintext, label=`+stacked+`]; a:b -> b }`)
 	n, e = nodesOf(res), edgeOf(t, res, "a", "b")
-	if !approx(e.Points[0].X, n["a"].X+20) || !approx(e.Points[0].Y, n["a"].Y-10) {
+	if !approx(e.Points[0].X, n["a"].X+21) || !approx(e.Points[0].Y, n["a"].Y-10) {
 		t.Errorf("left to right: a %v, edge from %v", n["a"], e.Points[0])
+	}
+}
+
+func TestUnconstrainedCellCurve(t *testing.T) {
+	const single = `<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="28" PORT="p"></TD></TR></TABLE>>`
+	_, es := edgesOf(t, `digraph { a [shape=plaintext, label=`+single+`]; a:p -> b [dir=none] }`)
+	checkCubic(t, es[0].Points, [4]Point{{28, 76.161}, {28, 64.952}, {28, 48.59}, {28, 36.242}})
+	const grid = `<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD></TD><TD></TD><TD></TD></TR><TR><TD></TD><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="20" PORT="p"></TD><TD></TD></TR><TR><TD></TD><TD></TD><TD></TD></TR></TABLE>>`
+	_, es = edgesOf(t, `digraph { node [shape=plaintext, label=`+grid+`]; a:p -> b:p [dir=none] }`)
+	checkCubic(t, es[0].Points, [4]Point{{28, 80.134}, {28, 66.596}, {28, 40.937}, {28, 27.575}})
+}
+
+func TestExposedCellCurve(t *testing.T) {
+	for _, tt := range []struct {
+		dir, table, edge string
+		want             [4]Point
+	}{
+		{"TB", twoPorts, "a:r -> b", [4]Point{{78, 75}, {78, 61.972}, {78, 47.24}, {78, 36.156}}},
+		{"BT", twoPorts, "b -> a:r", [4]Point{{78, 36.156}, {78, 47.24}, {78, 61.972}, {78, 75}}},
+		{"LR", stacked, "a:b -> b", [4]Point{{49, 19}, {63.135, 19}, {78.9, 19}, {91.788, 19}}},
+		{"RL", stacked, "b -> a:b", [4]Point{{91.788, 19}, {78.9, 19}, {63.135, 19}, {49, 19}}},
+	} {
+		res := layoutResolved(t, `digraph { rankdir=`+tt.dir+`; a [shape=plaintext, label=`+tt.table+`]; `+tt.edge+` [arrowhead=none] }`)
+		checkCubic(t, res.Edges[0].Points, tt.want)
 	}
 }
 
@@ -108,19 +132,19 @@ func TestCellAttachments(t *testing.T) {
 		dir, table, edge string
 		want             Point
 	}{
-		{"BT", twoPorts, "a:r -> b", Point{20, 15}},
-		{"BT", stacked, "a:t -> b", Point{0, 25}},
-		{"BT", stacked, "b -> a:b", Point{0, -25}},
-		{"RL", stacked, "a:b -> b", Point{-20, -10}},
-		{"RL", stacked, "b -> a:b", Point{20, -10}},
-		{"RL", twoPorts, "a:l -> b", Point{-50, 0}},
-		{"RL", twoPorts, "b -> a:r", Point{50, 0}},
+		{"BT", twoPorts, "a:r -> b", Point{20, 16}},
+		{"BT", stacked, "a:t -> b", Point{0, 26}},
+		{"BT", stacked, "b -> a:b", Point{0, -26}},
+		{"RL", stacked, "a:b -> b", Point{-21, -10}},
+		{"RL", stacked, "b -> a:b", Point{21, -10}},
+		{"RL", twoPorts, "a:l -> b", Point{-51, 0}},
+		{"RL", twoPorts, "b -> a:r", Point{51, 0}},
 
 		// The adjacent cell blocks the side facing the other rank.
-		{"BT", stacked, "a:b -> b", Point{20, -10}},
-		{"TB", stacked, "b -> a:b", Point{20, -10}},
-		{"RL", twoPorts, "a:r -> b", Point{20, -15}},
-		{"LR", twoPorts, "b -> a:r", Point{20, -15}},
+		{"BT", stacked, "a:b -> b", Point{21, -10}},
+		{"TB", stacked, "b -> a:b", Point{21, -10}},
+		{"RL", twoPorts, "a:r -> b", Point{20, -16}},
+		{"LR", twoPorts, "b -> a:r", Point{20, -16}},
 	} {
 		res := layoutResolved(t, `digraph { rankdir=`+tt.dir+`; a [shape=plaintext, label=`+tt.table+`]; `+tt.edge+` [arrowhead=none] }`)
 		n, e := nodesOf(res), res.Edges[0]

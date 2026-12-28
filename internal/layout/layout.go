@@ -43,8 +43,8 @@ type EdgeResult struct {
 	Points []Point
 	DrawingStyle
 	// Head and Tail are the arrowheads at the ends: Shape is "" when the
-	// end has none; Tip is where the arrow points, Base where the curve
-	// ends.
+	// end has none. Tip and Base locate the arrow independently of the
+	// sampled end of the visible curve.
 	Head, Tail Arrow
 	// Label is the edge's label, centered on LabelPos; it has no lines
 	// and no table when the edge has none. LabelText is its text after the
@@ -57,10 +57,9 @@ type EdgeResult struct {
 	// has none.
 	XLabel, HeadLabel, TailLabel          Text
 	XLabelPos, HeadLabelPos, TailLabelPos Point
-	// tailEnd and headEnd are where the edge meets its nodes, and middle
-	// is halfway along it, in the layout orientation until the end of the
-	// layout.
-	tailEnd, headEnd, middle Point
+	// TailEnd and HeadEnd are the attachments before trimming for arrows.
+	TailEnd, HeadEnd Point
+	middle           Point // halfway along the untrimmed curve
 }
 
 // Arrow is an arrowhead.
@@ -576,7 +575,7 @@ func Layout(ctx context.Context, g *graph.Graph) (*Result, error) {
 			}
 		}
 		e.LabelPos = final(labelPos[i])
-		e.tailEnd, e.headEnd, e.middle = final(e.tailEnd), final(e.headEnd), final(e.middle)
+		e.TailEnd, e.HeadEnd, e.middle = final(e.TailEnd), final(e.HeadEnd), final(e.middle)
 	}
 	for _, cl := range tree.clusters[1:] {
 		a, b := final(cl.box[0]), final(cl.box[1])
@@ -702,6 +701,7 @@ func (res *Result) translate(d Point) {
 				a.Base, a.Tip = add(a.Base, d), add(a.Tip, d)
 			}
 		}
+		e.TailEnd, e.HeadEnd, e.middle = add(e.TailEnd, d), add(e.HeadEnd, d), add(e.middle, d)
 		e.LabelPos = add(e.LabelPos, d)
 		e.XLabelPos, e.HeadLabelPos, e.TailLabelPos = add(e.XLabelPos, d), add(e.HeadLabelPos, d), add(e.TailLabelPos, d)
 	}
