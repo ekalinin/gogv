@@ -4,7 +4,7 @@
 
 - [x] 1.1 Pass graph, node and edge settings to the DOT builder for each new graph. Test repeated flags, exact names, conflicting root assignments and attribute lists, unrelated keys, nested defaults and explicit objects in `internal/dotlang`.
 - [x] 1.2 Preserve the difference between an empty option and a root declaration. Check `canon` against the reference for `-Nshape=` with and without a root default, and verify that `-Nlabel=` clears the built-in label in `plain`.
-- [ ] 1.3 Share the render loop between the CLI and the unchanged public Go API. Run the package tests and verify warning order, typed errors, cancellation and partial output when a later graph fails.
+- [x] 1.3 Share the render loop between the CLI and the unchanged public Go API. Run the package tests and verify warning order, typed errors, cancellation and partial output when a later graph fails.
 
 ## 2. Command line
 

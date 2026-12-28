@@ -15,6 +15,7 @@ import (
 	"strings"
 
 	"github.com/ekalinin/gogv"
+	"github.com/ekalinin/gogv/internal/render"
 )
 
 const usage = "Usage: dot [-V] [-T<format>] [-o<file>] [-Kdot] <dot files>"
@@ -87,15 +88,14 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	}
 
 	status := 0
-	render := func(name string, src []byte) {
-		data, warnings, err := gogv.Render(ctx, string(src), format)
-		for _, w := range warnings {
-			text := w.String()
+	write := func(name string, src []byte) {
+		data, err := render.Graphs(ctx, string(src), format, nil, func(w render.Warning) {
+			text := w.Text
 			if name != "<stdin>" {
 				text = strings.ReplaceAll(text, " of <stdin> ", " of "+name+" ")
 			}
 			fmt.Fprintf(stderr, "Warning: %s\n", text)
-		}
+		})
 		out.Write(data)
 		if err != nil {
 			fmt.Fprintf(stderr, "Error: %s: %s\n", name, err)
@@ -108,7 +108,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			fmt.Fprintf(stderr, "Error: dot: %s\n", err)
 			return 2
 		}
-		render("<stdin>", src)
+		write("<stdin>", src)
 		return status
 	}
 	for _, name := range files {
@@ -118,7 +118,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			status = 2
 			continue
 		}
-		render(name, src)
+		write(name, src)
 	}
 	return status
 }
