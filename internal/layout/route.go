@@ -233,6 +233,9 @@ func (r *router) sameTailPoint(i int, ends [][2]int) (Point, bool) {
 func (r *router) inside(real int, center, p Point) bool {
 	n := &r.nodes[real]
 	pen := n.layoutWidth()
+	if n.Shape == "plaintext" {
+		pen = 0
+	}
 	h := n.H + pen
 	if n.Shape == "record" {
 		h--
@@ -645,6 +648,7 @@ func boundary(seg [4]Point, in func(Point) bool, t0, t1 float64) float64 {
 // The reference clips nodes and arrows at the last inside sample once
 // successive samples differ by at most half a point on each axis.
 func clipParameter(seg [4]Point, in func(Point) bool, inside, outside float64) float64 {
+	start := inside
 	prev := cubic(seg, inside)
 	for range 50 {
 		m := (inside + outside) / 2
@@ -655,6 +659,11 @@ func clipParameter(seg [4]Point, in func(Point) bool, inside, outside float64) f
 			outside = m
 		}
 		if math.Abs(p.X-prev.X) <= 0.5 && math.Abs(p.Y-prev.Y) <= 0.5 {
+			// A tiny node in a taller rank can lie entirely behind
+			// the curve. Use the closest sample in that case.
+			if inside == start && !in(cubic(seg, start)) {
+				return m
+			}
 			break
 		}
 		prev = p
@@ -665,14 +674,14 @@ func clipParameter(seg [4]Point, in func(Point) bool, inside, outside float64) f
 // clipStart removes the part of a curve that lies inside the node it starts
 // in.
 func clipStart(segs [][4]Point, in func(Point) bool) [][4]Point {
+	if in == nil {
+		return segs
+	}
 	for i, s := range segs {
-		if !in(s[0]) {
-			return segs[i:]
-		}
 		if !in(s[3]) {
 			t := clipParameter(s, in, 0, 1)
-			_, right := splitCubic(s, t)
-			return append([][4]Point{right}, segs[i+1:]...)
+			_, segs[i] = splitCubic(s, t)
+			return segs[i:]
 		}
 	}
 	return segs
@@ -680,15 +689,15 @@ func clipStart(segs [][4]Point, in func(Point) bool) [][4]Point {
 
 // clipEnd removes the part of a curve that lies inside the node it ends in.
 func clipEnd(segs [][4]Point, in func(Point) bool) [][4]Point {
+	if in == nil {
+		return segs
+	}
 	for i := len(segs) - 1; i >= 0; i-- {
 		s := segs[i]
-		if !in(s[3]) {
-			return segs[:i+1]
-		}
 		if !in(s[0]) {
 			t := clipParameter(s, in, 1, 0)
-			left, _ := splitCubic(s, t)
-			return append(slices.Clone(segs[:i]), left)
+			segs[i], _ = splitCubic(s, t)
+			return segs[:i+1]
 		}
 	}
 	return segs
@@ -855,6 +864,8 @@ func (r *router) routeEdges(g *graph.Graph, ends [][2]int, chains [][]int, polyl
 		idx := slices.Index(group, i)
 		off := float64(idx) - half(float64(len(group)-1))
 		t, h := ends[i][0], ends[i][1]
+		clip := [2]func(Point) bool{r.insideEnd(i, 0, t), r.insideEnd(i, 1, h)}
+		back := reversed(i)
 		var pts []Point
 		switch {
 		case t == h:
@@ -900,50 +911,58 @@ func (r *router) routeEdges(g *graph.Graph, ends [][2]int, chains [][]int, polyl
 				pts[0], pts[1] = add(pts[0], dt), add(pts[1], dt)
 				pts[2], pts[3] = add(pts[2], dh), add(pts[3], dh)
 			}
+			back = r.pos[t].X > r.pos[h].X
+			if back {
+				slices.Reverse(pts)
+			}
 		default:
 			// Attach at the middle of an exposed side of each cell.
 			tj, bj, tv, bv := 0, 1, t, h
-			if r.g.nodes[t].rank > r.g.nodes[h].rank {
+			if back {
 				tj, bj, tv, bv = 1, 0, h, t
 			}
 			top, bottom := r.end(i, tj, tv), r.end(i, bj, bv)
-			// Between ranks the reference starts the spline one point
-			// from each center towards the opposite rank.
-			if !r.ports[i][tj].set {
-				top.Y--
-			}
-			if !r.ports[i][bj].set {
-				bottom.Y++
-			}
 			dt := r.ports[i][tj].exit(true, r.horizontal, bottom.X-top.X)
 			db := r.ports[i][bj].exit(false, r.horizontal, top.X-bottom.X)
+			// Start one point towards the opposite rank, within this
+			// rank's band. Exposed ports already have their attachment.
+			if dt == (Point{}) {
+				top.Y -= min(1, r.bandDn[r.g.nodes[tv].rank])
+			} else {
+				clip[tj] = nil
+			}
+			if db == (Point{}) {
+				bottom.Y += min(1, r.bandUp[r.g.nodes[bv].rank])
+			} else {
+				clip[bj] = nil
+			}
 			pts = r.chain(chains[i], add(top, dt), add(bottom, db), float64(off*r.nodesep), polyline)
 			if n := len(pts); n >= 4 {
 				aimAtPort(pts, 0, 1, 3, dt)
 				aimAtPort(pts, n-1, n-2, n-4, db)
 			}
 			r.markRouted(chains[i], pts)
-			if r.g.nodes[t].rank > r.g.nodes[h].rank {
-				pts = reverseCurve(pts)
-			}
 		}
 		if p, ok := r.sameTailPoint(i, ends); ok && t != h && len(pts) > 1 && !r.ports[i][0].set {
 			// The curve leaves from the shared point, its first control
 			// point moved with it.
-			pts[1] = add(pts[1], sub(p, pts[0]))
-			pts[0] = p
+			at, next := 0, 1
+			if back {
+				at, next = len(pts)-1, len(pts)-2
+			}
+			pts[next] = add(pts[next], sub(p, pts[at]))
+			pts[at] = p
+			clip[0] = nil
 		}
 		segs := segments(pts)
 		// The second cut samples what remains of the first. Clip in
 		// rank order, or left to right along a rank, even for a back edge.
-		tail, head := r.insideEnd(i, 0, t), r.insideEnd(i, 1, h)
-		if reversed(i) || chains[i] == nil && r.pos[t].X > r.pos[h].X {
-			segs = clipEnd(segs, head)
-			segs = clipStart(segs, tail)
-		} else {
-			segs = clipStart(segs, tail)
-			segs = clipEnd(segs, head)
+		if back {
+			clip[0], clip[1] = clip[1], clip[0]
+			a.tail, a.head = a.head, a.tail
 		}
+		segs = clipStart(segs, clip[0])
+		segs = clipEnd(segs, clip[1])
 		if len(segs) > 0 {
 			// Where the edge meets its nodes, before the arrowheads, and
 			// its middle, for the external labels.
@@ -959,6 +978,11 @@ func (r *router) routeEdges(g *graph.Graph, ends [][2]int, chains [][]int, polyl
 			segs, res.Head = arrowAtEnd(segs, a.head, a.size, &a.DrawingStyle)
 		}
 		res.Points = join(segs)
+		if back {
+			slices.Reverse(res.Points)
+			res.Tail, res.Head = res.Head, res.Tail
+			res.TailEnd, res.HeadEnd = res.HeadEnd, res.TailEnd
+		}
 		out[i] = res
 	}
 	return out

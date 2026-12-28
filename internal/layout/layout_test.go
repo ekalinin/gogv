@@ -510,6 +510,16 @@ func TestNodeClipping(t *testing.T) {
 	checkCubic(t, es[0].Points, [4]Point{{27, 53.51}, {27, 47.72}, {27, 41.93}, {27, 36.141}})
 	_, es = edgesOf(t, "digraph { a -> b; b -> a }")
 	checkCubic(t, es[1].Points, [4]Point{{32.862, 35.789}, {33.663, 43.248}, {33.922, 52.237}, {33.639, 60.686}})
+	_, es = edgesOf(t, "digraph { a [shape=plaintext, penwidth=5]; a -> b [dir=none] }")
+	checkCubic(t, es[0].Points, [4]Point{{27, 72.055}, {27, 61.211}, {27, 47.183}, {27, 36.275}})
+}
+
+func TestSmallPointClipping(t *testing.T) {
+	const point = `a [shape=point, width=.01, label=""]; `
+	_, es := edgesOf(t, "digraph { "+point+"a -> b [dir=none] }")
+	checkCubic(t, es[0].Points, [4]Point{{27, 71.848}, {27, 69.966}, {27, 50.989}, {27, 36.308}})
+	_, es = edgesOf(t, "digraph { "+point+"{rank=same; a; c} a -> b [dir=none] }")
+	checkCubic(t, es[0].Points, [4]Point{{27, 88.949}, {27, 87.525}, {27, 56.438}, {27, 36.191}})
 }
 
 func TestLongEdgeWithAlignedVirtualNodes(t *testing.T) {
@@ -623,6 +633,8 @@ func TestArrowClipping(t *testing.T) {
 	checkCubic(t, es[0].Points, [4]Point{{27, 60.24}, {27, 56.012}, {27, 51.659}, {27, 47.438}})
 	_, es = edgesOf(t, "digraph { rankdir=RL; a -> b [dir=both] }")
 	checkCubic(t, es[0].Points, [4]Point{{78.179, 18}, {74.045, 18}, {69.837, 18}, {65.705, 18}})
+	_, es = edgesOf(t, "digraph { a -> b [dir=both]; b -> a [dir=both] }")
+	checkCubic(t, es[1].Points, [4]Point{{33.631, 47.074}, {33.787, 51.557}, {33.79, 56.198}, {33.639, 60.686}})
 	_, es = edgesOf(t, "digraph { a -> b [dir=both, arrowsize=4] }")
 	checkCubic(t, es[0].Points, [4]Point{{27, 36.358}, {27, 36.316}, {27, 36.274}, {27, 36.231}})
 	if !approx(es[0].Tail.Tip.Y, 70.18) || !approx(es[0].Head.Tip.Y, 37.62) {

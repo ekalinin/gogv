@@ -103,6 +103,15 @@ func TestPortScenarios(t *testing.T) {
 	}
 }
 
+func TestUnconstrainedCellCurve(t *testing.T) {
+	const single = `<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="28" PORT="p"></TD></TR></TABLE>>`
+	_, es := edgesOf(t, `digraph { a [shape=plaintext, label=`+single+`]; a:p -> b [dir=none] }`)
+	checkCubic(t, es[0].Points, [4]Point{{28, 76.161}, {28, 64.952}, {28, 48.59}, {28, 36.242}})
+	const grid = `<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD></TD><TD></TD><TD></TD></TR><TR><TD></TD><TD FIXEDSIZE="TRUE" WIDTH="40" HEIGHT="20" PORT="p"></TD><TD></TD></TR><TR><TD></TD><TD></TD><TD></TD></TR></TABLE>>`
+	_, es = edgesOf(t, `digraph { node [shape=plaintext, label=`+grid+`]; a:p -> b:p [dir=none] }`)
+	checkCubic(t, es[0].Points, [4]Point{{28, 80.134}, {28, 66.596}, {28, 40.937}, {28, 27.575}})
+}
+
 func TestExposedCellCurve(t *testing.T) {
 	for _, tt := range []struct {
 		dir, table, edge string

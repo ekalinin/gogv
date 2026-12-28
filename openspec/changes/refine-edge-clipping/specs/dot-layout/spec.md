@@ -97,7 +97,7 @@ With `splines=spline` (the default), edges SHALL be smooth curves made of cubic 
 
 ### Requirement: Node ports
 
-An edge between ranks at an exposed side of a port's cell SHALL attach one point outside that side, in line with the center of the cell. A flat edge SHALL leave or reach the box of the port's cell, aimed at the cell's center. A flat edge between neighbors SHALL go straight from one port to the other. The length of an edge in the x positioning SHALL include the offsets of its ports from the centers of their nodes along the rank, as section 4 of Gansner et al. describes, so that, when nothing else pulls, the node at the other end lies in line with the port. The order of the nodes within a rank SHALL follow the order of the ports that their edges attach to. In LR and RL the offset along the rank is the port's vertical offset. The positions of the cells within the node SHALL stay fixed when the rank direction reverses on the same axis.
+When a cell has both exposed and blocked sides, an edge between ranks SHALL attach one point outside the chosen exposed side, in line with the center of the cell. At an interior cell or a cell with all four sides exposed, the curve SHALL be clipped to the cell box. A flat edge SHALL leave or reach the box of the port's cell, aimed at the cell's center. A flat edge between neighbors SHALL go straight from one port to the other. The length of an edge in the x positioning SHALL include the offsets of its ports from the centers of their nodes along the rank, as section 4 of Gansner et al. describes, so that, when nothing else pulls, the node at the other end lies in line with the port. The order of the nodes within a rank SHALL follow the order of the ports that their edges attach to. In LR and RL the offset along the rank is the port's vertical offset. The positions of the cells within the node SHALL stay fixed when the rank direction reverses on the same axis.
 
 #### Scenario: Node in line with a port
 
@@ -134,3 +134,8 @@ An edge between ranks at an exposed side of a port's cell SHALL attach one point
 - **WHEN** the graph of "Node in line with a port" has `a:r -> b [arrowhead=none]`
 - **THEN** all four points have x = 78 and their y coordinates are 75, 61.972, 47.24 and 36.156, within 0.01 points
 - **AND** with `rankdir=BT` and the reversed edge `b -> a:r [arrowhead=none]` those points occur in reverse order
+
+#### Scenario: Port in a table with a single cell
+
+- **WHEN** a plaintext node `a` has a table without borders, spacing or padding, with one fixed 40 by 28 point cell named `p`, and the edge is `a:p -> b [dir=none]`
+- **THEN** the curve runs from y = 76.161 to y = 36.242 at x = 28, within 0.01 points

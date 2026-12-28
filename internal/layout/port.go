@@ -27,7 +27,9 @@ func (p portEnd) interior() bool { return p.above && p.below && p.left && p.righ
 // neighboring cell blocks it, use the nearer exposed side along the rank.
 // On a tie the reference uses the right side in TB and the bottom in LR.
 func (p portEnd) exit(down, horizontal bool, dx float64) Point {
-	if !p.set || p.table {
+	// Interior cells and cells with all four sides exposed have no
+	// preferred side. Clip the spline against their box like a table.
+	if !p.set || p.table || p.interior() || !(p.above || p.below || p.left || p.right) {
 		return Point{}
 	}
 	if (down && p.below || !down && p.above) && !(p.left && p.right) {
@@ -36,14 +38,10 @@ func (p portEnd) exit(down, horizontal bool, dx float64) Point {
 		}
 		return Point{p.half.X + 1, 0}
 	}
-	d := p.half.Y
-	if !p.interior() {
-		d++
-	}
 	if down {
-		return Point{0, -d}
+		return Point{0, -p.half.Y - 1}
 	}
-	return Point{0, d}
+	return Point{0, p.half.Y + 1}
 }
 
 // edgePorts resolves the tailport and the headport of each edge, by

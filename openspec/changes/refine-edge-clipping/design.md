@@ -33,8 +33,10 @@ shapes, compass points and the comparison contract for separate changes.
 
 1. Use the measured spline geometry. For an ordinary straight segment
    between ranks, move each repeated endpoint one point from its center
-   toward the other rank along the rank axis. Clip the start, then the
-   end of the remaining segment. Bisect from inside to outside the
+   toward the other rank along the rank axis, staying within its rank
+   band. A small point alone on its rank and one beside a taller node
+   therefore have different controls. Clip the start, then the end of
+   the remaining segment. Bisect from inside to outside the
    stroked outline, keeping the latest inside sample. Stop when both
    coordinates move by at most half a point between samples. Bound the
    iteration count for degenerate curves. This model reproduced the
@@ -44,6 +46,8 @@ shapes, compass points and the comparison contract for separate changes.
    nominal outline were 0.303, 0.386 and 0.03 points.
 2. Keep clipping predicates separate from label collision tests. Account
    for the node's stroke only once and use the actual record outline.
+   Plaintext nodes have no stroke. A port with all four sides exposed
+   or all four blocked uses its cell box for clipping.
    For an exposed cell facing a different rank, start one point outside
    the cell in the exit direction and use the existing port tangent
    length of four ninths of the span. This matched the nine outgoing
@@ -55,11 +59,12 @@ shapes, compass points and the comparison contract for separate changes.
    including the shifts for graph and external labels. Share these
    coordinates with `pos` writers. The renderer needs the painted tip and
    base, computed from the attachment, direction, size and stroke. Keep
-   these distinct from the sampled curve. Trim the tail before the head
-   using the arrow reach as the clipping radius. This order matched the
+   these distinct from the sampled curve. Trim in rank order, or left
+   to right along a rank, using the arrow reach as the clipping radius.
+   Restore the edge direction after both cuts. This order matched the
    four control points of `dir=both` in TB and RL. Reversing the order
-   shifted them by about 0.10 points. Check the short-curve fallback
-   before discarding a segment or an arrow.
+   shifted them by about 0.10 points. Keep the last short segment
+   and both arrows even when the two triangles overlap.
 4. Use the existing determinism conventions for interpolation and
    distance. Verify the same layout through plain, attributed formats,
    SVG and PNG. Applying an adjustment in a single writer would leave

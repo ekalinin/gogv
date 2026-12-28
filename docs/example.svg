@@ -38,8 +38,8 @@
 <!-- input&#45;&gt;lexer -->
 <g id="edge5" class="edge">
 <title>input&#45;&gt;lexer</title>
-<path fill="none" stroke="#555555" d="M64.3,-84C72.29,-84 80.96,-84 89.23,-84"/>
-<polygon fill="#555555" stroke="#555555" points="89.04,-87.5 99.04,-84 89.04,-80.5 89.04,-87.5"/>
+<path fill="none" stroke="#555555" d="M63.78,-84C71.86,-84 80.67,-84 89.08,-84"/>
+<polygon fill="#555555" stroke="#555555" points="89.06,-87.5 99.06,-84 89.06,-80.5 89.06,-87.5"/>
 </g>
 <!-- parser -->
 <g id="node3" class="node">
