@@ -14,9 +14,9 @@
 
 ## 3. Integration
 
-- [ ] 3.1 Repeat the geometry comparison in design.md against `48a7cf6`. Report the same 354 inputs, lost matches, exact and bounded errors and the median endpoint error. Check node centers on all 553 drawings and investigate regressions.
-- [ ] 3.2 Run `make conformance-full` on all 610 cases. Review changes from 573 passes, 16 known differences and 21 unsupported cases, including the gopuml proxy and visual scores. Keep the thresholds fixed and include the report if it changes.
-- [ ] 3.3 Run `make lint test provenance`, `make determinism`, `make perf` against main and `openspec validate refine-edge-clipping --no-interactive`. Verify the checks and inspect the final diff for unrelated changes.
+- [x] 3.1 Repeat the geometry comparison in design.md against `48a7cf6`. Report the same 354 inputs, lost matches, exact and bounded errors and the median endpoint error. Check node centers on all 553 drawings and investigate regressions.
+- [x] 3.2 Run `make conformance-full` on all 610 cases. Review changes from 573 passes, 16 known differences and 21 unsupported cases, including the gopuml proxy and visual scores. Keep the thresholds fixed and include the report if it changes.
+- [x] 3.3 Run `make lint test provenance`, `make determinism`, `make perf` against main and `openspec validate refine-edge-clipping --no-interactive`. Verify the checks and inspect the final diff for unrelated changes.
 
 ## Workflow follow-up
 
