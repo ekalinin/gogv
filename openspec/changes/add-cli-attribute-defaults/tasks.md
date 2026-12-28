@@ -15,8 +15,8 @@
 
 ## 3. Integration checks
 
-- [ ] 3.1 Run `make conformance-full` and commit the report. Verify 13 of 14 CLI cases pass, with only `cli/other-engine` unsupported. Expect 574 passes, 16 known differences, 20 unsupported and no failures in 610 cases, with the gopuml proxy unchanged at 290 of 296. Keep the pinned inputs, references and thresholds unchanged.
-- [ ] 3.2 Run `make lint test provenance`, `go test -race ./...`, `make determinism`, `make perf BASE=main` and `openspec validate add-cli-attribute-defaults --no-interactive`. Check for regressions before opening the PR.
+- [x] 3.1 Run `make conformance-full` and commit the report. Verify 13 of 14 CLI cases pass, with only `cli/other-engine` unsupported. Expect 574 passes, 16 known differences, 20 unsupported and no failures in 610 cases, with the gopuml proxy unchanged at 290 of 296. Keep the pinned inputs, references and thresholds unchanged.
+- [x] 3.2 Run `make lint test provenance`, `go test -race ./...`, `make determinism`, `make perf BASE=main` and `openspec validate add-cli-attribute-defaults --no-interactive`. Check for regressions before opening the PR.
 
 ## Workflow follow-up
 

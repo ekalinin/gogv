@@ -10,7 +10,7 @@
 |---|---|---|---|---|---|
 | chen-eer-diagram | 24 | 24 | 0 | 0 | 0 |
 | class-diagram | 9 | 9 | 0 | 0 | 0 |
-| cli | 14 | 12 | 0 | 2 | 0 |
+| cli | 14 | 13 | 0 | 1 | 0 |
 | description-diagram | 11 | 11 | 0 | 0 | 0 |
 | diagram-source | 4 | 4 | 0 | 0 | 0 |
 | dot-language | 107 | 87 | 2 | 18 | 0 |
@@ -105,4 +105,3 @@
 | vega-nonreg/group2917-smetana_hide_state_plain_edges-1 | known difference | svg: SSIM 0.8788 is below 0.90; png: SSIM 0.8917 is below 0.90 |
 | vega-svg/id-component_01-1 | known difference | plain: plain height 0.42083 is not within 5% of the reference 0.46307; svg: svg height 38 is not within 5% of the reference 41 SSIM 0.5905 is below 0.90; png: png height 51 is not within 5% of the reference 55 SSIM 0.6181 is below 0.90 |
 | cli/other-engine | not supported yet |  |
-| cli/default-attribute-flag | not supported yet |  |
