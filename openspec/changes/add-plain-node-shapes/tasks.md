@@ -9,8 +9,8 @@
 
 ## 2. Drawing and serialization
 
-- [ ] 2.1 Share borderless background drawing in SVG and inline SVG. Test text alone, filled polygons, rounded fills, independent cell borders and the empty node viewport. Extend `TestPNGQuality` and run it with the pinned rasterizer and fonts, checking that it executes without skips.
-- [ ] 2.2 Verify the three names and sizes in plain and attributed DOT formats, and the input attributes in graph-only output. Test the xdot versions and JSON for absent outlines, transparent pens, filled polygons and the 25-point rounded fill in the correct operation order.
+- [x] 2.1 Share borderless background drawing in SVG and inline SVG. Test text alone, filled polygons, rounded fills, independent cell borders and the empty node viewport. Extend `TestPNGQuality` and run it with the pinned rasterizer and fonts, checking that it executes without skips.
+- [x] 2.2 Verify the three names and sizes in plain and attributed DOT formats, and the input attributes in graph-only output. Test the xdot versions and JSON for absent outlines, transparent pens, filled polygons and the 25-point rounded fill in the correct operation order.
 - [ ] 2.3 Run `make conformance-full` on the existing 610 cases and save the comparison before adding a case. Add one mixed `output-formats` example based on the three-node graph in the design. Record its reference outputs with the pinned image and the project's reference tool. Verify that only the new case and its references were added to the corpus.
 
 ## 3. Integration checks

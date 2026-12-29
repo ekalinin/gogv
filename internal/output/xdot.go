@@ -197,7 +197,7 @@ func setDrawAttrs(res *layout.Result, version string) {
 			continue
 		}
 		d := newXdraw()
-		if n.Shape != "plaintext" || n.Filled {
+		if !n.Borderless() || n.Filled {
 			d.stroke(&n.DrawingStyle)
 		}
 		// A filled outline sets its fill color and uses the filled
@@ -220,12 +220,6 @@ func setDrawAttrs(res *layout.Result, version string) {
 			return pts
 		}
 		switch n.Shape {
-		case "plaintext":
-			// Filled, a polygon with a transparent pen.
-			if n.Filled {
-				d.op("c", text("#fffffe00"))
-				d.points(filled("p"), vertices())
-			}
 		case "ellipse", "oval", "circle":
 			d.pen(n.Color)
 			d.op(filled("e"), svgNumber(n.X), svgNumber(n.Y), svgNumber(n.W/2), svgNumber(n.H/2))
@@ -234,7 +228,14 @@ func setDrawAttrs(res *layout.Result, version string) {
 			d.fill(cmp.Or(n.FillColor, n.Color))
 			d.op("E", svgNumber(n.X), svgNumber(n.Y), svgNumber(n.W/2), svgNumber(n.H/2))
 		default:
-			d.pen(n.Color)
+			pen := n.Color
+			if n.Borderless() {
+				if !n.Filled {
+					break
+				}
+				pen = "transparent"
+			}
+			d.pen(pen)
 			if n.Rounded {
 				var pts []layout.Point
 				for _, p := range n.RoundedOutline() {

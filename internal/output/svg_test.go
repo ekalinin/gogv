@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Provenance: original
+// Provenance: observed dot 16.1.0
 
 package output
 
@@ -198,6 +198,41 @@ func TestSVGEdgeTitleWithPorts(t *testing.T) {
 	svg = render(t, `digraph { a [shape=plaintext, label=<<TABLE><TR><TD PORT="p"></TD></TR></TABLE>>]; b -> a [headport=p] }`, SVG)
 	if !strings.Contains(svg, "<title>b&#45;&gt;a:p</title>") {
 		t.Errorf("edge title with a head port:\n%s", svg)
+	}
+}
+
+func TestBorderlessSVG(t *testing.T) {
+	for _, write := range []func(*layout.Result) []byte{SVG, SVGInline} {
+		for _, shape := range []string{"plain", "none", "plaintext"} {
+			for _, tc := range []struct{ style, background string }{
+				{"rounded", ""},
+				{"filled", `<polygon fill="yellow" stroke="none"`},
+				{"rounded,filled", `<path fill="yellow" stroke="none"`},
+			} {
+				src := `digraph { a [shape=` + shape + ` label=A style="` + tc.style + `" color=red fillcolor=yellow penwidth=6] }`
+				_, node, _ := strings.Cut(render(t, src, write), "<title>a</title>\n")
+				if tc.background == "" {
+					if !strings.HasPrefix(node, "<text ") {
+						t.Errorf("unexpected outline for %s: %s", shape, node)
+					}
+				} else if !strings.HasPrefix(node, tc.background) {
+					t.Errorf("%s %s background: %s", shape, tc.style, node)
+				}
+				if !strings.Contains(node, ">A</text>") {
+					t.Errorf("missing %s label: %s", shape, node)
+				}
+			}
+		}
+		svg := render(t, `digraph { a [shape=plain label=""] }`, write)
+		if !strings.Contains(svg, `<svg width="8pt" height="8pt"`) || strings.Contains(svg, "<text") {
+			t.Errorf("empty plain node: %s", svg)
+		}
+	}
+	svg := render(t, `digraph { a [shape=plain style=filled color=red fillcolor=blue
+		label=<<TABLE BORDER="1" CELLBORDER="1"><TR><TD BGCOLOR="#FFFF00"></TD></TR></TABLE>>] }`, SVG)
+	if !strings.Contains(svg, `fill="blue" stroke="none"`) || !strings.Contains(svg, `fill="#ffff00" stroke="none"`) ||
+		strings.Count(svg, `fill="none" stroke="red"`) != 2 {
+		t.Errorf("table and cell inside a borderless node: %s", svg)
 	}
 }
 

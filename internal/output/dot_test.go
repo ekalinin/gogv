@@ -22,6 +22,40 @@ func attrsOf(t *testing.T, dot, object string) string {
 	return m[1]
 }
 
+func TestBorderlessOutputSizes(t *testing.T) {
+	for _, tc := range []struct{ shape, width, height string }{
+		{"plain", "0.14042", "0.23333"},
+		{"none", "2", "1"},
+		{"plaintext", "2", "1"},
+	} {
+		src := `digraph { a [shape=` + tc.shape + ` label=A width=2 height=1] }`
+		for _, write := range []func(*layout.Result) []byte{Plain, PlainExt} {
+			got := render(t, src, write)
+			if !strings.Contains(got, " "+tc.width+" "+tc.height+" A solid "+tc.shape+" ") {
+				t.Errorf("%s size or shape: %s", tc.shape, got)
+			}
+		}
+		a := attrsOf(t, render(t, src, Dot), "a")
+		for _, want := range []string{"shape=" + tc.shape, "width=" + tc.width, "height=" + tc.height} {
+			if !strings.Contains(a, want) {
+				t.Errorf("%s lacks %s: %s", tc.shape, want, a)
+			}
+		}
+		for _, format := range []struct {
+			write func(*layout.Result) []byte
+			w, h  string
+		}{{json0, tc.width, tc.height}, {graphJSON, "2", "1"}} {
+			o := decode(t, render(t, src, format.write))["objects"].([]any)[0].(map[string]any)
+			if o["shape"] != tc.shape || o["width"] != format.w || o["height"] != format.h {
+				t.Errorf("%s size or shape: %v", tc.shape, o)
+			}
+		}
+	}
+	if got := render(t, `digraph { a [shape=plain label=""] }`, Dot); !strings.Contains(got, `bb="0,0,0,0"`) {
+		t.Errorf("empty plain bounds: %s", got)
+	}
+}
+
 func TestDotScenarios(t *testing.T) {
 	// Layout attributes.
 	dot := render(t, `digraph G { a -> b [label="x"]; a [shape=rect, color="#FF0000"] }`, Dot)

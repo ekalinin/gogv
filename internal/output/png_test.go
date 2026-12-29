@@ -83,6 +83,22 @@ func TestPNGDrawing(t *testing.T) {
 	}
 }
 
+func TestBorderlessPNG(t *testing.T) {
+	im := renderPNG(t, `digraph { a [shape=none label="" style=filled color=red fillcolor=yellow penwidth=6] }`)
+	// A six-point stroke would cover both sides of the left edge at x = 5.33.
+	for _, tc := range []struct {
+		x    int
+		want color.NRGBA
+	}{
+		{4, color.NRGBA{255, 255, 255, 255}},
+		{7, color.NRGBA{255, 255, 0, 255}},
+	} {
+		if got := color.NRGBAModel.Convert(im.At(tc.x, 29)); got != tc.want {
+			t.Errorf("x=%d: got %v, want %v", tc.x, got, tc.want)
+		}
+	}
+}
+
 func TestPNGCuratedSVG(t *testing.T) {
 	cases, err := conformance.LoadCases("../../testdata/conformance/cases")
 	if err != nil {
@@ -127,6 +143,12 @@ func TestPNGQuality(t *testing.T) {
 	graph.WriteString(`tbl [label=<<TABLE><TR><TD WIDTH="12"></TD></TR></TABLE>>]; n0 -> n1 [style=dotted label="dotted"]; n1 -> tbl [penwidth=3 label="wide"] } }`)
 	for _, tc := range []struct{ name, src string }{
 		{"record", filledRecord},
+		{"borderless", `digraph {
+			node [label=A color=red fillcolor=yellow]
+			a [shape=plain style="rounded,filled"]
+			b [shape=none style=filled penwidth=6]
+			c [shape=plaintext]
+		}`},
 		{"BT", `digraph { rankdir=BT; subgraph cluster_a { label="Group"; a -> b [label="edge"] } }`},
 		{"RL", `digraph { rankdir=RL; a [shape=record, label="A|{B|C}"]; a -> b [dir=both, arrowtail=empty] }`},
 		{"strokes", `digraph {

@@ -191,19 +191,21 @@ func writeNode(b *bytes.Buffer, n *layout.NodeResult, id int, g *graph.Graph) {
 		}
 		fmt.Fprintf(b, "<ellipse fill=\"%s\" stroke=\"%s\"%s cx=\"%s\" cy=\"%s\" rx=\"%s\" ry=\"%s\"/>\n",
 			fill, color, strokeAttrs(&n.DrawingStyle), svgNumber(n.X), y(n.Y), svgNumber(n.W/2), svgNumber(n.H/2))
-	case "plaintext":
-		// Filled, it is a polygon without a stroke.
-		if n.Filled {
-			writePolygon(b, n, "none", fill)
-		}
 	case "box3d":
 		writePolygon(b, n, color, fill)
 		for _, l := range layout.Box3DLines(n.W, n.H) {
 			writeNodeLine(b, n, l, color)
 		}
-	case "box", "rect", "rectangle", "diamond", "record":
+	default:
+		pen := color
+		if n.Borderless() {
+			if !n.Filled {
+				break
+			}
+			pen = "none"
+		}
 		if !n.Rounded {
-			writePolygon(b, n, color, fill)
+			writePolygon(b, n, pen, fill)
 			break
 		}
 		var d strings.Builder
@@ -218,9 +220,7 @@ func writeNode(b *bytes.Buffer, n *layout.NodeResult, id int, g *graph.Graph) {
 			}
 			d.WriteString(svgNumber(n.X+p.X) + "," + y(n.Y+p.Y))
 		}
-		fmt.Fprintf(b, "<path fill=\"%s\" stroke=\"%s\"%s d=\"%s\"/>\n", fill, color, strokeAttrs(&n.DrawingStyle), d.String())
-	default:
-		writePolygon(b, n, color, fill)
+		fmt.Fprintf(b, "<path fill=\"%s\" stroke=\"%s\"%s d=\"%s\"/>\n", fill, pen, strokeAttrs(&n.DrawingStyle), d.String())
 	}
 	for i := range n.Fields {
 		f := &n.Fields[i]
