@@ -123,7 +123,7 @@ func writeList(b *bytes.Buffer, indent string, as []attr) {
 		if i > 0 {
 			b.WriteString(",\n" + indent + "\t")
 		}
-		b.WriteString(a.name + "=" + a.value)
+		b.WriteString(quoteID(a.name, false) + "=" + a.value)
 	}
 }
 

@@ -6,39 +6,72 @@ package dotlang
 
 import "github.com/ekalinin/gogv/internal/graph"
 
-// Build turns a parsed graph into the graph model, executing its statements
-// in order.
-func Build(decl *GraphDecl) *graph.Graph {
+// Default is a graph attribute or node or edge default from the command line.
+type Default struct {
+	Kind        graph.Kind
+	Name, Value string
+}
+
+// Build executes the graph's statements in order. Command line defaults
+// take precedence over matching root declarations only.
+func Build(decl *GraphDecl, defaults ...Default) *graph.Graph {
 	name := ""
 	if decl.ID != nil {
 		name = decl.ID.Text
 	}
 	g := graph.New(name, decl.Directed, decl.Strict)
 	b := builder{}
+	for _, d := range defaults {
+		if b.defaults[d.Kind] == nil {
+			b.defaults[d.Kind] = map[string]string{}
+		}
+		b.defaults[d.Kind][d.Name] = d.Value
+		setDefault(g, d.Kind, d.Name, graph.Str(d.Value))
+		// An empty option is written only if the root also declares it.
+		g.Symbol(d.Kind, d.Name).SetAtRoot = d.Value != ""
+	}
 	b.stmts(g, decl.Stmts)
 	return g
 }
 
-type builder struct{}
+type builder struct {
+	defaults [3]map[string]string
+}
 
 func value(id IDValue) graph.Value { return graph.Value{S: id.Text, HTML: id.HTML} }
+
+func setDefault(g *graph.Graph, k graph.Kind, name string, v graph.Value) {
+	if k == graph.GraphKind {
+		g.SetAttr(name, v)
+	} else {
+		g.SetDefault(k, name, v)
+	}
+}
+
+func (b builder) attr(g *graph.Graph, k graph.Kind, a Attr) {
+	v := value(a.Value)
+	if g.IsRoot() {
+		if s, ok := b.defaults[k][a.Key.Text]; ok {
+			v = graph.Str(s)
+		}
+	}
+	setDefault(g, k, a.Key.Text, v)
+}
 
 func (b builder) stmts(g *graph.Graph, stmts []Stmt) {
 	for _, s := range stmts {
 		switch s := s.(type) {
 		case *AttrStmt:
+			k := [...]graph.Kind{
+				TargetGraph: graph.GraphKind,
+				TargetNode:  graph.NodeKind,
+				TargetEdge:  graph.EdgeKind,
+			}[s.Target]
 			for _, a := range s.Attrs {
-				switch s.Target {
-				case TargetGraph:
-					g.SetAttr(a.Key.Text, value(a.Value))
-				case TargetNode:
-					g.SetDefault(graph.NodeKind, a.Key.Text, value(a.Value))
-				case TargetEdge:
-					g.SetDefault(graph.EdgeKind, a.Key.Text, value(a.Value))
-				}
+				b.attr(g, k, a)
 			}
 		case *AssignStmt:
-			g.SetAttr(s.Attr.Key.Text, value(s.Attr.Value))
+			b.attr(g, graph.GraphKind, s.Attr)
 		case *NodeStmt:
 			for _, id := range s.Nodes {
 				n, _ := g.Node(id.ID.Text)

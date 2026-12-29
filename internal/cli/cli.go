@@ -15,9 +15,12 @@ import (
 	"strings"
 
 	"github.com/ekalinin/gogv"
+	"github.com/ekalinin/gogv/internal/dotlang"
+	"github.com/ekalinin/gogv/internal/graph"
+	"github.com/ekalinin/gogv/internal/render"
 )
 
-const usage = "Usage: dot [-V] [-T<format>] [-o<file>] [-Kdot] <dot files>"
+const usage = "Usage: dot [-V] [-T<format>] [-o<file>] [-Kdot] [-Gname=value] [-Nname=value] [-Ename=value] <dot files>"
 
 // Run runs the command with args, without the program name, and returns the
 // exit status.
@@ -25,6 +28,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	format := "dot"
 	outFile := ""
 	var files []string
+	var defaults []dotlang.Default
 	for i := 0; i < len(args); i++ {
 		a := args[i]
 		if !strings.HasPrefix(a, "-") {
@@ -36,14 +40,22 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			return 1
 		}
 		flag, value := a[1], a[2:]
-		needsValue := flag == 'T' || flag == 'o' || flag == 'K'
-		if needsValue && value == "" {
-			if i+1 >= len(args) {
+		kind, attribute := map[byte]graph.Kind{'G': graph.GraphKind, 'N': graph.NodeKind, 'E': graph.EdgeKind}[flag]
+		if value == "" && (attribute || flag == 'T' || flag == 'o' || flag == 'K') {
+			if attribute || i+1 >= len(args) {
 				fmt.Fprintf(stderr, "Missing argument for -%c flag\n%s\n", flag, usage)
 				return 1
 			}
 			i++
 			value = args[i]
+		}
+		if attribute {
+			name, v, found := strings.Cut(value, "=")
+			if !found {
+				v = "true"
+			}
+			defaults = append(defaults, dotlang.Default{Kind: kind, Name: name, Value: v})
+			continue
 		}
 		switch flag {
 		case 'V':
@@ -87,15 +99,14 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	}
 
 	status := 0
-	render := func(name string, src []byte) {
-		data, warnings, err := gogv.Render(ctx, string(src), format)
-		for _, w := range warnings {
-			text := w.String()
+	write := func(name string, src []byte) {
+		data, err := render.Graphs(ctx, string(src), format, defaults, func(w render.Warning) {
+			text := w.Text
 			if name != "<stdin>" {
 				text = strings.ReplaceAll(text, " of <stdin> ", " of "+name+" ")
 			}
 			fmt.Fprintf(stderr, "Warning: %s\n", text)
-		}
+		})
 		out.Write(data)
 		if err != nil {
 			fmt.Fprintf(stderr, "Error: %s: %s\n", name, err)
@@ -108,7 +119,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			fmt.Fprintf(stderr, "Error: dot: %s\n", err)
 			return 2
 		}
-		render("<stdin>", src)
+		write("<stdin>", src)
 		return status
 	}
 	for _, name := range files {
@@ -118,7 +129,7 @@ func Run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			status = 2
 			continue
 		}
-		render(name, src)
+		write(name, src)
 	}
 	return status
 }

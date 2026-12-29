@@ -52,6 +52,21 @@ func TestRenderSyntaxError(t *testing.T) {
 	}
 }
 
+func TestRenderPartialOutput(t *testing.T) {
+	const first = "digraph { rankdir=XX; a [shape=Mrecord] }"
+	want, _, err := Render(t.Context(), first, "canon")
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, warnings, err := Render(t.Context(), first+"\ndigraph { b -> }", "canon")
+	if se, ok := errors.AsType[*SyntaxError](err); !ok || se.Near != "}" || !bytes.Equal(out, want) {
+		t.Fatalf("output %q, error %v", out, err)
+	}
+	if len(warnings) != 2 || warnings[0].Feature != "rankdir=XX" || warnings[1].Feature != "shape=Mrecord" {
+		t.Errorf("warnings %v", warnings)
+	}
+}
+
 func TestRenderFormats(t *testing.T) {
 	src := `digraph G { subgraph cluster_x { a } a -> b [label="x"] }`
 	for _, f := range Formats() {

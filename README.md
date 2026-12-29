@@ -166,10 +166,24 @@ stops with the context's error when the context is canceled.
 
 `dot` reads the files named on its command line, or standard input, and
 writes to standard output or to the file of `-o`. It accepts `-T<format>`,
-`-o<file>`, `-V` and `-Kdot`; it rejects the other flags of Graphviz's `dot`
-with exit status 1 instead of ignoring them. `-V` writes
+`-o<file>`, `-V`, `-Kdot` and the three attribute flags below. Other flags
+give exit status 1. `-V` writes
 `dot - graphviz version 16.1.0 (gogv VERSION)`, so that programs that read the
 Graphviz version from it find the version gogv follows.
+
+Use `-Gname=value` for a graph attribute, `-Nname=value` for a node default
+and `-Ename=value` for an edge default. This example draws two boxes from
+left to right with a red edge between them.
+
+```sh
+echo 'digraph { a -> b }' | dot -Grankdir=LR -Nshape=box -Ecolor=red -Tsvg > boxes.svg
+```
+
+Keep the name attached to the flag. A name alone sets the value to `true`,
+and `name=` sets an empty value. The last setting for each flag and name
+wins across all graphs and files in the command. It overrides matching
+root declarations. Subgraphs can set their own defaults, and individual
+nodes and edges can override them.
 
 ## Conformance
 

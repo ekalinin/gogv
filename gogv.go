@@ -4,17 +4,15 @@
 package gogv
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
 	"slices"
 	"strings"
 
-	"github.com/ekalinin/gogv/internal/attrs"
 	"github.com/ekalinin/gogv/internal/dotlang"
-	"github.com/ekalinin/gogv/internal/layout"
 	"github.com/ekalinin/gogv/internal/output"
+	"github.com/ekalinin/gogv/internal/render"
 )
 
 // formats are the output formats Render writes.
@@ -79,68 +77,12 @@ func Render(ctx context.Context, src string, format string) ([]byte, []Warning, 
 	if !slices.Contains(formats, format) {
 		return nil, nil, &FormatError{Format: format}
 	}
-	file, lexWarnings, parseErr := dotlang.Parse(src)
 	var warnings []Warning
-	for _, w := range lexWarnings {
-		warnings = append(warnings, Warning{text: w})
+	out, err := render.Graphs(ctx, src, format, nil, func(w render.Warning) {
+		warnings = append(warnings, Warning{Object: w.Object, Feature: w.Feature, Default: w.Default, text: w.Text})
+	})
+	if se, ok := errors.AsType[*dotlang.SyntaxError](err); ok {
+		err = &SyntaxError{Line: se.Line, Near: se.Near, message: se.Error()}
 	}
-	var out bytes.Buffer
-	for _, decl := range file.Graphs {
-		g := dotlang.Build(decl)
-		for _, w := range g.ResolveClusters() {
-			warnings = append(warnings, Warning{text: w})
-		}
-		for _, w := range attrs.Check(g) {
-			warnings = append(warnings, Warning{Object: w.Object, Feature: w.Feature, Default: w.Default, text: w.String()})
-		}
-		for _, w := range attrs.UnknownPorts(g) {
-			warnings = append(warnings, Warning{text: w})
-		}
-		switch format {
-		case "canon":
-			out.Write(output.Canon(g))
-			continue
-		case "dot_json", "xdot_json":
-			out.Write(output.GraphJSON(g))
-			continue
-		}
-		res, err := layout.Layout(ctx, g)
-		if err != nil {
-			return out.Bytes(), warnings, err
-		}
-		switch format {
-		case "plain":
-			out.Write(output.Plain(res))
-		case "plain-ext":
-			out.Write(output.PlainExt(res))
-		case "svg":
-			out.Write(output.SVG(res))
-		case "png":
-			data, err := output.PNG(ctx, res)
-			if err != nil {
-				return out.Bytes(), warnings, err
-			}
-			out.Write(data)
-		case "svg_inline":
-			out.Write(output.SVGInline(res))
-		case "dot", "gv":
-			out.Write(output.Dot(res))
-		case "xdot":
-			out.Write(output.Xdot(res, "1.7"))
-		case "xdot1.2", "xdot1.4":
-			out.Write(output.Xdot(res, strings.TrimPrefix(format, "xdot")))
-		case "json":
-			out.Write(output.JSON(res, true))
-		case "json0":
-			out.Write(output.JSON(res, false))
-		}
-	}
-	if parseErr != nil {
-		var se *dotlang.SyntaxError
-		if errors.As(parseErr, &se) {
-			return out.Bytes(), warnings, &SyntaxError{Line: se.Line, Near: se.Near, message: se.Error()}
-		}
-		return out.Bytes(), warnings, parseErr
-	}
-	return out.Bytes(), warnings, nil
+	return out, warnings, err
 }

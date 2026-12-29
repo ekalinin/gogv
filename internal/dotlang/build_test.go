@@ -11,7 +11,7 @@ import (
 	"github.com/ekalinin/gogv/internal/graph"
 )
 
-func build(t *testing.T, src string) *graph.Graph {
+func build(t *testing.T, src string, defaults ...Default) *graph.Graph {
 	t.Helper()
 	f, _, err := Parse(src)
 	if err != nil {
@@ -20,7 +20,7 @@ func build(t *testing.T, src string) *graph.Graph {
 	if len(f.Graphs) != 1 {
 		t.Fatalf("parse %q: %d graphs", src, len(f.Graphs))
 	}
-	return Build(f.Graphs[0])
+	return Build(f.Graphs[0], defaults...)
 }
 
 func edgeList(g *graph.Graph) string {
@@ -91,6 +91,46 @@ func TestDefaultsInScope(t *testing.T) {
 	for node, want := range map[string]string{"a": "rect", "b": "circle", "c": "rect"} {
 		if v := nodeAttr(t, g, node, "shape"); v.S != want {
 			t.Errorf("%s: shape %q, want %q", node, v.S, want)
+		}
+	}
+}
+
+func TestCommandLineDefaults(t *testing.T) {
+	g := build(t, `digraph {
+		label=Root
+		subgraph first { a }
+		graph [label=Again, rankdir=LR]
+		node [shape=ellipse, Shape=custom, color=purple]
+		edge [color=blue, label=E]
+		a -> b
+		subgraph s { label=Sub; node [shape=circle]; edge [color=green]; b -> c }
+		d [shape=diamond]; c -> d [color=black]
+		node [shape=triangle]; d -> e
+	}`, Default{graph.GraphKind, "label", "Outer"},
+		Default{graph.NodeKind, "shape", "star"}, Default{graph.NodeKind, "shape", "box"},
+		Default{graph.EdgeKind, "color", "red"})
+	for i, want := range []string{"Outer", "Outer", "Sub"} {
+		if v, _ := g.Graphs()[i].Attr("label"); v.S != want {
+			t.Errorf("graph %d label %q, want %q", i, v.S, want)
+		}
+	}
+	if v, _ := g.Attr("rankdir"); v.S != "LR" {
+		t.Errorf("rankdir %q", v.S)
+	}
+	for n, want := range map[string]string{"a": "box", "b": "box", "c": "circle", "d": "diamond", "e": "box"} {
+		if v := nodeAttr(t, g, n, "shape"); v.S != want {
+			t.Errorf("%s: shape %q, want %q", n, v.S, want)
+		}
+	}
+	if nodeAttr(t, g, "b", "Shape").S != "custom" || nodeAttr(t, g, "b", "color").S != "purple" {
+		t.Error("lost unrelated node defaults")
+	}
+	for i, want := range []string{"red", "green", "black", "red"} {
+		e := g.Edges()[i]
+		color, _ := e.Attr(g, "color")
+		label, _ := e.Attr(g, "label")
+		if color.S != want || label.S != "E" {
+			t.Errorf("edge %d: color %q, label %q, want %q and E", i, color.S, label.S, want)
 		}
 	}
 }
