@@ -72,7 +72,13 @@ var canonicalShape = map[string]string{
 	"box": "box", "rect": "rect", "rectangle": "rectangle", "box3d": "box3d",
 	"ellipse": "ellipse", "oval": "oval", "circle": "circle",
 	"diamond": "diamond", "hexagon": "hexagon", "octagon": "octagon",
-	"plaintext": "plaintext", "point": "point", "record": "record",
+	"plaintext": "plaintext", "plain": "plain", "none": "none",
+	"point": "point", "record": "record",
+}
+
+// Borderless reports whether the node draws its label without an outline.
+func (n *NodeResult) Borderless() bool {
+	return n.Shape == "plaintext" || n.Shape == "plain" || n.Shape == "none"
 }
 
 // polygonSides is the number of sides of the regular polygon of a shape, or
@@ -92,7 +98,7 @@ func polygonSides(shape string) int {
 // isRectangular reports whether a shape is sized as an upright rectangle.
 func isRectangular(shape string) bool {
 	switch shape {
-	case "box", "rect", "rectangle", "box3d", "plaintext", "record":
+	case "box", "rect", "rectangle", "box3d", "plaintext", "none", "record":
 		return true
 	}
 	return false
@@ -100,7 +106,7 @@ func isRectangular(shape string) bool {
 
 func canRound(shape string) bool {
 	switch shape {
-	case "box", "rect", "rectangle", "record", "diamond":
+	case "box", "rect", "rectangle", "record", "diamond", "plaintext", "plain", "none":
 		return true
 	}
 	return false
@@ -177,6 +183,10 @@ func (n *NodeResult) size(g *graph.Graph, horizontal bool) {
 // shape, its label and its width and height attributes, as the reference
 // sizes them.
 func nodeSize(shape string, text Text, width, height graph.Value) (w, h float64) {
+	if shape == "plain" {
+		// The label itself sets the size, even when it is empty.
+		return text.Width, text.Height
+	}
 	if shape == "point" {
 		// A point is sized only by width and height: the smaller of the two
 		// when both are set.

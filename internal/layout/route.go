@@ -30,7 +30,7 @@ var arrowMiter = 0.5 * hypot(arrowLength, arrowHalfWidth) / arrowHalfWidth
 func PolygonVertices(shape string, w, h float64) []Point {
 	hw, hh := w/2, h/2
 	switch shape {
-	case "box", "rect", "rectangle", "plaintext":
+	case "box", "rect", "rectangle", "plaintext", "plain", "none":
 		return []Point{{hw, hh}, {-hw, hh}, {-hw, -hh}, {hw, -hh}}
 	case "record":
 		hh = half(h - 1)
@@ -104,6 +104,9 @@ func (n *NodeResult) RoundedOutline() []Point {
 func insideShape(n *NodeResult, d Point) bool {
 	// Label clearance only accounts for strokes beyond the default width.
 	extra := n.layoutWidth() - 1
+	if n.Borderless() {
+		extra = 0
+	}
 	return insideOutline(n, d, n.W+extra, n.H+extra)
 }
 
@@ -116,11 +119,11 @@ func insideOutline(n *NodeResult, d Point, w, h float64) bool {
 	case "ellipse", "oval", "circle", "point":
 		x, y := d.X/hw, d.Y/hh
 		return float64(x*x)+float64(y*y) <= 1
-	case "box", "rect", "rectangle", "plaintext":
+	case "box", "rect", "rectangle", "plaintext", "plain", "none":
 		if math.Abs(d.X) > hw || math.Abs(d.Y) > hh {
 			return false
 		}
-		if !n.Rounded {
+		if !n.Rounded || n.Borderless() {
 			return true
 		}
 		// Outside the quarter circle of a rounded corner.
@@ -233,7 +236,7 @@ func (r *router) sameTailPoint(i int, ends [][2]int) (Point, bool) {
 func (r *router) inside(real int, center, p Point) bool {
 	n := &r.nodes[real]
 	pen := n.layoutWidth()
-	if n.Shape == "plaintext" {
+	if n.Borderless() {
 		pen = 0
 	}
 	h := n.H + pen
@@ -924,19 +927,23 @@ func (r *router) routeEdges(g *graph.Graph, ends [][2]int, chains [][]int, polyl
 			top, bottom := r.end(i, tj, tv), r.end(i, bj, bv)
 			dt := r.ports[i][tj].exit(true, r.horizontal, bottom.X-top.X)
 			db := r.ports[i][bj].exit(false, r.horizontal, top.X-bottom.X)
-			// Start one point towards the opposite rank, within this
-			// rank's band. Exposed ports already have their attachment.
+			// Start one point towards the opposite rank. At an exposed
+			// cell the extra point can only reach the edge of the rank.
 			if dt == (Point{}) {
 				top.Y -= min(1, r.bandDn[r.g.nodes[tv].rank])
 			} else {
+				top = add(top, dt)
+				top.Y = max(top.Y, r.pos[tv].Y-r.bandDn[r.g.nodes[tv].rank])
 				clip[tj] = nil
 			}
 			if db == (Point{}) {
 				bottom.Y += min(1, r.bandUp[r.g.nodes[bv].rank])
 			} else {
+				bottom = add(bottom, db)
+				bottom.Y = min(bottom.Y, r.pos[bv].Y+r.bandUp[r.g.nodes[bv].rank])
 				clip[bj] = nil
 			}
-			pts = r.chain(chains[i], add(top, dt), add(bottom, db), float64(off*r.nodesep), polyline)
+			pts = r.chain(chains[i], top, bottom, float64(off*r.nodesep), polyline)
 			if n := len(pts); n >= 4 {
 				aimAtPort(pts, 0, 1, 3, dt)
 				aimAtPort(pts, n-1, n-2, n-4, db)

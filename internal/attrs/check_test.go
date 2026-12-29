@@ -64,6 +64,8 @@ func TestSupportedValues(t *testing.T) {
 		{graph.NodeKind, "color", "blac\u212a", false},
 		{graph.NodeKind, "color", "#00ff0080", false},
 		{graph.NodeKind, "shape", "box", true},
+		{graph.NodeKind, "shape", "plain", true},
+		{graph.NodeKind, "shape", "none", true},
 		{graph.NodeKind, "shape", "record", true},
 		{graph.NodeKind, "shape", "Mrecord", false},
 		{graph.GraphKind, "rankdir", "TB", true},

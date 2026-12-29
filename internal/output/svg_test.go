@@ -203,10 +203,12 @@ func TestSVGEdgeTitleWithPorts(t *testing.T) {
 
 func TestPlainExtAndInlineSVG(t *testing.T) {
 	// Port on an edge line.
-	src := `digraph { a [shape=plaintext, label=<<TABLE><TR><TD PORT="p"></TD></TR></TABLE>>]; a:p -> b }`
-	plain, ext := render(t, src, Plain), render(t, src, PlainExt)
-	if !strings.Contains(ext, "\nedge a:p b ") || strings.Replace(ext, "edge a:p b ", "edge a b ", 1) != plain {
-		t.Errorf("plain-ext:\n%s\nplain:\n%s", ext, plain)
+	for _, shape := range []string{"plaintext", "plain", "none"} {
+		src := `digraph { a [shape=` + shape + `, label=<<TABLE><TR><TD PORT="p"></TD></TR></TABLE>>]; a:p -> b }`
+		plain, ext := render(t, src, Plain), render(t, src, PlainExt)
+		if !strings.Contains(ext, "\nedge a:p b ") || strings.Replace(ext, "edge a:p b ", "edge a b ", 1) != plain {
+			t.Errorf("%s plain-ext:\n%s\nplain:\n%s", shape, ext, plain)
+		}
 	}
 
 	// No prolog.

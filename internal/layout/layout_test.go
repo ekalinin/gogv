@@ -514,6 +514,43 @@ func TestNodeClipping(t *testing.T) {
 	checkCubic(t, es[0].Points, [4]Point{{27, 72.055}, {27, 61.211}, {27, 47.183}, {27, 36.275}})
 }
 
+func TestBorderlessClipping(t *testing.T) {
+	for _, shape := range []string{"plain", "none", "plaintext"} {
+		want := 0.74899 * 72
+		if shape == "plain" {
+			want = 0.13874 * 72
+		}
+		for _, style := range []string{"penwidth=1", "penwidth=6", "penwidth=6 style=filled"} {
+			_, edges := edgesOf(t, `digraph {rankdir=LR; a [label="A" shape=`+shape+" "+style+`]; a -> b [arrowhead=none]}`)
+			if x := edges[0].Points[0].X; !approx(x, want) {
+				t.Errorf("%s %s: edge starts at x=%g, want %g", shape, style, x, want)
+			}
+		}
+	}
+	const fan = `digraph { a [shape=none label="A" style="filled"]; a -> {b c d} [arrowhead=none] }`
+	_, square := edgesOf(t, fan)
+	_, rounded := edgesOf(t, strings.Replace(fan, "filled", "rounded,filled", 1))
+	for i, e := range square {
+		if !slices.Equal(e.Points, rounded[i].Points) {
+			t.Errorf("rounding the fill moved edge %d from %v to %v", i, e.Points, rounded[i].Points)
+		}
+	}
+}
+
+func TestEmptyPlainNodeEdges(t *testing.T) {
+	for _, edge := range []string{"a -> b", "b -> a", "a -> a"} {
+		_, edges := edgesOf(t, `digraph { a [shape=plain label=""]; `+edge+` }`)
+		if len(edges) != 1 || len(edges[0].Points) == 0 {
+			t.Fatalf("%s: missing edge geometry", edge)
+		}
+		for _, p := range edges[0].Points {
+			if math.IsInf(p.X, 0) || math.IsInf(p.Y, 0) || math.IsNaN(p.X) || math.IsNaN(p.Y) {
+				t.Errorf("%s: nonfinite point %v", edge, p)
+			}
+		}
+	}
+}
+
 func TestSmallPointClipping(t *testing.T) {
 	const point = `a [shape=point, width=.01, label=""]; `
 	_, es := edgesOf(t, "digraph { "+point+"a -> b [dir=none] }")
@@ -680,6 +717,35 @@ func TestNodeSizeScenarios(t *testing.T) {
 	}
 	if !approx(n["d"].W, n["d"].H) {
 		t.Errorf("circle: %v x %v", n["d"].W, n["d"].H)
+	}
+}
+
+func TestBorderlessNodeSizes(t *testing.T) {
+	for _, tc := range []struct {
+		attrs                  string
+		w, h, paddedW, paddedH float64
+	}{
+		{`label="A"`, 10.11, 16.8, 54, 36},
+		{`label="A" width=2 height=1`, 10.11, 16.8, 144, 72},
+		{`label="A" width=0 height=0`, 10.11, 16.8, 26.11, 24.8},
+		{`label="A\nB"`, 10.11, 33.6, 54, 41.6},
+		{`label=""`, 0, 0, 54, 36},
+	} {
+		nodes := layoutOf(t, "digraph { node ["+tc.attrs+"]; a [shape=plain]; b [shape=none]; c [shape=plaintext] }")
+		for _, name := range []string{"a", "b", "c"} {
+			w, h := tc.paddedW, tc.paddedH
+			if name == "a" {
+				w, h = tc.w, tc.h
+			}
+			n := nodes[name]
+			if !approx(n.W, w) || !approx(n.H, h) {
+				t.Errorf("%s %s: %g by %g, want %g by %g", n.Shape, tc.attrs, n.W, n.H, w, h)
+			}
+		}
+	}
+	res := layoutResolved(t, `digraph { a [shape=plain label=""] }`)
+	if len(res.Nodes) != 1 || res.Width != 0 || res.Height != 0 || res.Nodes[0].X != 0 || res.Nodes[0].Y != 0 {
+		t.Errorf("empty plain node: %g by %g, nodes %+v", res.Width, res.Height, res.Nodes)
 	}
 }
 

@@ -44,10 +44,10 @@ gogv supports:
 - the whole DOT grammar, read as the reference reads it
 - the layout of graphs without compass points and HTML-like labels other
   than table labels:
-  shapes `rect`, `box`, `rectangle`, `box3d`, `plaintext`, `point`,
-  `ellipse`, `oval`, `circle`, `diamond`, `hexagon`, `octagon` and
+  shapes `rect`, `box`, `rectangle`, `box3d`, `plaintext`, `none`, `plain`,
+  `point`, `ellipse`, `oval`, `circle`, `diamond`, `hexagon`, `octagon` and
   `record` with plain-text fields and nested groups,
-  `style=rounded` on rectangles, records and diamonds;
+  `style=rounded` on rectangles, records, diamonds and borderless fills;
   plain-text labels; `width`, `height`, `fontname`,
   `fontsize`, and `color`, `fillcolor` and `fontcolor` written as `#rrggbb`
   or a case-insensitive [X11 color name](https://graphviz.org/doc/info/colors.html#x11)
@@ -78,6 +78,10 @@ gogv supports:
 - the output formats: `svg`, `svg_inline`, `plain`, `plain-ext`, `canon`,
   `dot`, `gv`, `xdot`, `xdot1.2`, `xdot1.4`, `json`, `json0`, `dot_json`,
   `xdot_json` and `png` (at 96 dpi)
+
+The borderless shapes `none` and `plaintext` keep the usual label margins
+and size minima. A `plain` node takes the exact size of its text or table,
+even with explicit `width` and `height`.
 
 Not supported yet, among others:
 

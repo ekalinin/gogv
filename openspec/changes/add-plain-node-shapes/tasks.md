@@ -2,10 +2,10 @@
 
 ## 1. Recognition, measurement and routing
 
-- [ ] 1.1 Register `plain` and `none` in the supported shapes and preserve their names in layout. Update the README shape list and explain sizing. Test defaults and explicit overrides through DOT, `-Nshape` and the Go API. Check that `Mrecord` still warns.
-- [ ] 1.2 Measure `plain` directly from the label and size `none` like `plaintext`. Extend the layout size and table tests with the reference values in the design, including explicit dimensions, two lines, empty labels and an 18 by 11 point cell.
-- [ ] 1.3 Clip ordinary edges at the unstroked rectangle. Compare the LR start points with and without a fill and with pen widths 1 and 6. Check the rounded fan against its square control and verify finite output for edges entering and leaving zero-size nodes.
-- [ ] 1.4 Check named table ports in TB, BT, LR and RL. Verify `plain-ext` retains the port and compare the two-cell example with the unported edge to confirm the 20 point offset in TB.
+- [x] 1.1 Register `plain` and `none` in the supported shapes and preserve their names in layout. Update the README shape list and explain sizing. Test defaults and explicit overrides through DOT, `-Nshape` and the Go API. Check that `Mrecord` still warns.
+- [x] 1.2 Measure `plain` directly from the label and size `none` like `plaintext`. Extend the layout size and table tests with the reference values in the design, including explicit dimensions, two lines, empty labels and an 18 by 11 point cell.
+- [x] 1.3 Clip ordinary edges at the unstroked rectangle. Compare the LR start points with and without a fill and with pen widths 1 and 6. Check the rounded fan against its square control and verify finite output for edges entering and leaving zero-size nodes.
+- [x] 1.4 Check named table ports in TB, BT, LR and RL. Verify `plain-ext` retains the port and compare the two-cell example with the unported edge to confirm the 20 point offset in TB.
 
 ## 2. Drawing and serialization
 
