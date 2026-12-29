@@ -16,7 +16,7 @@
 ## 3. Integration checks
 
 - [x] 3.1 Run `make conformance-full` with the new example and commit the report. Require the new case to pass without warnings, compare the original 610 outcomes with main and check the gopuml proxy against 290 of 296. Investigate regressions without relaxing thresholds.
-- [ ] 3.2 Run `make lint test provenance`, `go test -race ./...`, `make determinism`, `make perf BASE=main` and `openspec validate add-plain-node-shapes --no-interactive`. Check the final diff and benchmark results before opening a PR.
+- [x] 3.2 Run `make lint test provenance`, `go test -race ./...`, `make determinism`, `make perf BASE=main` and `openspec validate add-plain-node-shapes --no-interactive`. Check the final diff and benchmark results before opening a PR.
 
 ## Workflow follow-up
 
