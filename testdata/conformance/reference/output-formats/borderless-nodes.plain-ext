@@ -1,0 +1,7 @@
+graph 1 0.75 2.2333
+node a 0.375 2.1167 0.14042 0.23333 A rounded,filled plain black yellow
+node b 0.375 1.25 0.75 0.5 A filled none black lightblue
+node c 0.375 0.25 0.75 0.5 A solid plaintext black lightgrey
+edge a b 4 0.375 2.0065 0.375 1.92 0.375 1.7869 0.375 1.6571 solid black
+edge b c 4 0.375 1.0008 0.375 0.89687 0.375 0.77193 0.375 0.65469 solid black
+stop

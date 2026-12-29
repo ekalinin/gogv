@@ -1,0 +1,26 @@
+digraph {
+	graph [bb="0,0,54,160.8"];
+	node [label="\N"];
+	a	[fillcolor=yellow,
+		height=0.23333,
+		label=A,
+		pos="27,152.4",
+		shape=plain,
+		style="rounded,filled",
+		width=0.14042];
+	b	[fillcolor=lightblue,
+		height=0.5,
+		label=A,
+		penwidth=6,
+		pos="27,90",
+		shape=none,
+		style=filled,
+		width=0.75];
+	a -> b	[pos="e,27,107.88 27,144.47 27,138.24 27,128.66 27,119.31"];
+	c	[height=0.5,
+		label=A,
+		pos="27,18",
+		shape=plaintext,
+		width=0.75];
+	b -> c	[pos="e,27,35.789 27,72.055 27,64.574 27,55.579 27,47.137"];
+}
