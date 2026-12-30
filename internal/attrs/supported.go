@@ -2,6 +2,7 @@
 // Provenance: doc https://graphviz.org/doc/info/attrs.html
 // Provenance: doc https://graphviz.org/doc/info/shapes.html
 // Provenance: doc https://graphviz.org/doc/info/arrows.html
+// Provenance: observed dot 16.1.0
 
 package attrs
 
@@ -58,7 +59,7 @@ var anyValue = spec{}
 var colorValue = spec{color: true, def: "black"}
 
 // Shapes are the node shapes gogv draws, with their documented synonyms.
-var Shapes = []string{"rect", "box", "rectangle", "box3d", "plaintext", "point", "ellipse", "oval", "circle", "diamond", "hexagon", "octagon", "record"}
+var Shapes = []string{"rect", "box", "rectangle", "box3d", "plaintext", "plain", "none", "point", "ellipse", "oval", "circle", "diamond", "hexagon", "octagon", "record"}
 
 var arrowTypes = []string{"none", "empty", "normal"}
 

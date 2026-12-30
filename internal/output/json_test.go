@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Provenance: original
+// Provenance: observed dot 16.1.0
 
 package output
 
@@ -160,6 +160,40 @@ func TestJSONScenarios(t *testing.T) {
 	}
 	if strings.Join(names, " ") != "A B" {
 		t.Errorf("several graphs: %v", names)
+	}
+}
+
+func TestBorderlessJSON(t *testing.T) {
+	for _, shape := range []string{"plain", "none", "plaintext"} {
+		for _, tc := range []struct {
+			style, op string
+			points    int
+		}{
+			{"penwidth=6", "", 0},
+			{"style=filled penwidth=6", "P", 4},
+			{`style="rounded,filled"`, "B", 25},
+		} {
+			src := `digraph { a [shape=` + shape + ` label=A fillcolor=yellow ` + tc.style + `] }`
+			o := decode(t, render(t, src, jsonDraw))["objects"].([]any)[0].(map[string]any)
+			if o["shape"] != shape || o["_ldraw_"] == nil {
+				t.Errorf("missing %s label or shape: %v", shape, o)
+			}
+			if tc.op == "" {
+				if o["_draw_"] != nil {
+					t.Errorf("unexpected %s outline: %v", shape, o)
+				}
+				continue
+			}
+			d, _ := o["_draw_"].([]any)
+			if len(d) < 3 {
+				t.Fatalf("missing %s fill: %v", shape, o)
+			}
+			pen, fill, path := d[len(d)-3].(map[string]any), d[len(d)-2].(map[string]any), d[len(d)-1].(map[string]any)
+			if pen["op"] != "c" || pen["color"] != "#fffffe00" || fill["op"] != "C" || fill["color"] != "#ffff00" ||
+				path["op"] != tc.op || len(path["points"].([]any)) != tc.points {
+				t.Errorf("%s %s: %v", shape, tc.style, d)
+			}
+		}
 	}
 }
 

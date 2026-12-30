@@ -284,6 +284,22 @@ func TestGraphAttributeOptionSVG(t *testing.T) {
 	}
 }
 
+func TestBorderlessShapeDefaults(t *testing.T) {
+	const src = "digraph { node [shape=plain]; a -> b; b [shape=none] }"
+	canon, warnings, err := gogv.Render(t.Context(), src, "canon")
+	if err != nil || len(warnings) != 0 || !bytes.Contains(canon, []byte("shape=plain")) || !bytes.Contains(canon, []byte("shape=none")) {
+		t.Fatalf("canon %q, warnings %v, error %v", canon, warnings, err)
+	}
+	want, warnings, err := gogv.Render(t.Context(), src, "plain")
+	if err != nil || len(warnings) != 0 || !bytes.Contains(want, []byte("a solid plain ")) || !bytes.Contains(want, []byte("b solid none ")) {
+		t.Fatalf("plain %q, warnings %v, error %v", want, warnings, err)
+	}
+	out, errs, status := run(t, "digraph { node [shape=box]; a -> b; b [shape=none] }", "-Nshape=plain", "-Tplain")
+	if status != 0 || errs != "" || out != string(want) {
+		t.Errorf("status %d, stderr %q, output %q, want %q", status, errs, out, want)
+	}
+}
+
 func TestMessagesAndStatus(t *testing.T) {
 	out, errs, status := run(t, "digraph { a [shape=Mrecord] }", "-Tsvg")
 	if status != 0 || !strings.Contains(out, "<svg ") || errs != "Warning: node a: shape=Mrecord is not supported yet, using ellipse\n" {

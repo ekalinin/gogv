@@ -1,8 +1,8 @@
 # Conformance report
 
 - Reference: Graphviz 16.1.0 built without Pango
-- Cases: 610
-- Corpora: curated 300, gopuml 260 (gopuml v0.3.0), gopuml-clusters 36 (gopuml v0.3.0), cli 14
+- Cases: 611
+- Corpora: curated 301, gopuml 260 (gopuml v0.3.0), gopuml-clusters 36 (gopuml v0.3.0), cli 14
 
 ## By capability
 
@@ -18,7 +18,7 @@
 | gopuml-clusters | 36 | 36 | 0 | 0 | 0 |
 | graph-layout | 1 | 1 | 0 | 0 | 0 |
 | legacy-activity-diagram | 13 | 13 | 0 | 0 | 0 |
-| output-formats | 28 | 28 | 0 | 0 | 0 |
+| output-formats | 29 | 29 | 0 | 0 | 0 |
 | pprof | 7 | 3 | 4 | 0 | 0 |
 | preprocessor | 2 | 2 | 0 | 0 | 0 |
 | state-diagram | 25 | 25 | 0 | 0 | 0 |
@@ -36,21 +36,21 @@
 
 | Name | Cases | Passed | Known differences | Not supported yet | Failed |
 |---|---|---|---|---|---|
-| canon | 596 | 577 | 0 | 19 | 0 |
-| plain | 596 | 572 | 5 | 19 | 0 |
-| plain-ext | 27 | 27 | 0 | 0 | 0 |
-| svg | 596 | 561 | 16 | 19 | 0 |
-| svg_inline | 27 | 27 | 0 | 0 | 0 |
-| dot | 300 | 277 | 4 | 19 | 0 |
-| gv | 27 | 27 | 0 | 0 | 0 |
-| xdot | 300 | 277 | 4 | 19 | 0 |
-| xdot1.2 | 27 | 27 | 0 | 0 | 0 |
-| xdot1.4 | 27 | 27 | 0 | 0 | 0 |
-| json | 300 | 277 | 4 | 19 | 0 |
-| json0 | 27 | 27 | 0 | 0 | 0 |
-| dot_json | 27 | 27 | 0 | 0 | 0 |
-| xdot_json | 27 | 27 | 0 | 0 | 0 |
-| png | 596 | 561 | 16 | 19 | 0 |
+| canon | 597 | 578 | 0 | 19 | 0 |
+| plain | 597 | 573 | 5 | 19 | 0 |
+| plain-ext | 28 | 28 | 0 | 0 | 0 |
+| svg | 597 | 562 | 16 | 19 | 0 |
+| svg_inline | 28 | 28 | 0 | 0 | 0 |
+| dot | 301 | 278 | 4 | 19 | 0 |
+| gv | 28 | 28 | 0 | 0 | 0 |
+| xdot | 301 | 278 | 4 | 19 | 0 |
+| xdot1.2 | 28 | 28 | 0 | 0 | 0 |
+| xdot1.4 | 28 | 28 | 0 | 0 | 0 |
+| json | 301 | 278 | 4 | 19 | 0 |
+| json0 | 28 | 28 | 0 | 0 | 0 |
+| dot_json | 28 | 28 | 0 | 0 | 0 |
+| xdot_json | 28 | 28 | 0 | 0 | 0 |
+| png | 597 | 562 | 16 | 19 | 0 |
 
 ## gopuml contract proxy
 

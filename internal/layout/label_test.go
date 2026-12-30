@@ -31,6 +31,17 @@ func TestEscapesInAnEdgeLabel(t *testing.T) {
 	}
 }
 
+func TestBorderlessTableSize(t *testing.T) {
+	const table = `<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD FIXEDSIZE="TRUE" WIDTH="18" HEIGHT="11"></TD></TR></TABLE>>`
+	nodes := layoutOf(t, `digraph { node [label=`+table+` width=2 height=1]; a [shape=plain]; b [shape=none] }`)
+	if a := nodes["a"]; a.W != 18 || a.H != 11 {
+		t.Errorf("plain table: %g by %g", a.W, a.H)
+	}
+	if b := nodes["b"]; b.W != 144 || b.H != 72 {
+		t.Errorf("none table: %g by %g", b.W, b.H)
+	}
+}
+
 func TestTableLabelSizes(t *testing.T) {
 	res := layoutResolved(t, `digraph { z [shape=rect, width=.01, height=.01, label=<<TABLE BGCOLOR="#000007" FIXEDSIZE="TRUE" WIDTH="18" HEIGHT="11"><TR><TD></TD></TR></TABLE>>] }`)
 	if n := nodesOf(res)["z"]; !approx(n.W, 34) || !approx(n.H, 19) {

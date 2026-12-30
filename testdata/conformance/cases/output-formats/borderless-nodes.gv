@@ -1,0 +1,6 @@
+digraph {
+  a [shape=plain label="A" style="rounded,filled" fillcolor=yellow]
+  b [shape=none label="A" style=filled fillcolor=lightblue penwidth=6]
+  c [shape=plaintext label="A"]
+  a -> b -> c
+}

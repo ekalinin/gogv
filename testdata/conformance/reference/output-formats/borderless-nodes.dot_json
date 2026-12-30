@@ -1,0 +1,43 @@
+{
+  "name": "%1",
+  "directed": true,
+  "strict": false,
+  "_subgraph_cnt": 0,
+  "objects": [
+    {
+      "_gvid": 0,
+      "name": "a",
+      "fillcolor": "yellow",
+      "label": "A",
+      "shape": "plain",
+      "style": "rounded,filled"
+    },
+    {
+      "_gvid": 1,
+      "name": "b",
+      "fillcolor": "lightblue",
+      "label": "A",
+      "penwidth": "6",
+      "shape": "none",
+      "style": "filled"
+    },
+    {
+      "_gvid": 2,
+      "name": "c",
+      "label": "A",
+      "shape": "plaintext"
+    }
+  ],
+  "edges": [
+    {
+      "_gvid": 0,
+      "tail": 0,
+      "head": 1
+    },
+    {
+      "_gvid": 1,
+      "tail": 1,
+      "head": 2
+    }
+  ]
+}

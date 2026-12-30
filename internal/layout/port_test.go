@@ -127,6 +127,36 @@ func TestExposedCellCurve(t *testing.T) {
 	}
 }
 
+func TestPlainCellAttachments(t *testing.T) {
+	for _, tt := range []struct {
+		dir, tail string
+		want      Point
+	}{
+		{"TB", "a:r", Point{20, -15}},
+		{"BT", "a:r", Point{20, 15}},
+		{"LR", "a:r", Point{50, 0}},
+		{"RL", "a:r", Point{20, -16}},
+		{"TB", "a", Point{0, -14.885}},
+	} {
+		res := layoutResolved(t, `digraph { rankdir=`+tt.dir+`; a [shape=plain label=`+twoPorts+`]; `+tt.tail+` -> b [arrowhead=none] }`)
+		a := nodesOf(res)["a"]
+		got := sub(res.Edges[0].Points[0], Point{a.X, a.Y})
+		if a.W != 100 || a.H != 30 || dist(got, tt.want) > 0.01 {
+			t.Errorf("%s %s: node %g by %g, attachment %v, want %v", tt.dir, tt.tail, a.W, a.H, got, tt.want)
+		}
+	}
+	// A taller neighbor leaves room for the usual extra point.
+	res := layoutResolved(t, `digraph { a [shape=plain label=`+twoPorts+`]; {rank=same; a; x [height=2]} a:r -> b [arrowhead=none] }`)
+	if dy := nodesOf(res)["a"].Y - res.Edges[0].Points[0].Y; !approx(dy, 16) {
+		t.Errorf("tall rank: exit %g points below center, want 16", dy)
+	}
+	res = layoutResolved(t, `digraph { a [shape=plain label=`+twoPorts+`]; b -> a:r [arrowhead=none] }`)
+	a, e := nodesOf(res)["a"], res.Edges[0]
+	if got := sub(e.HeadEnd, Point{a.X, a.Y}); dist(got, Point{20, 15}) > 0.01 {
+		t.Errorf("incoming edge: cell attachment %v, want {20 15}", got)
+	}
+}
+
 func TestCellAttachments(t *testing.T) {
 	for _, tt := range []struct {
 		dir, table, edge string

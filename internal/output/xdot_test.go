@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Provenance: original
+// Provenance: observed dot 16.1.0
 
 package output
 
@@ -13,6 +13,29 @@ import (
 
 func xdotOf(version string) func(*layout.Result) []byte {
 	return func(res *layout.Result) []byte { return Xdot(res, version) }
+}
+
+func TestBorderlessXdot(t *testing.T) {
+	for _, shape := range []string{"plain", "none", "plaintext"} {
+		src := `digraph { node [shape=` + shape + ` label=A fillcolor=yellow]
+			a [penwidth=6]
+			b [style=filled penwidth=6]
+			c [style="rounded,filled"]
+		}`
+		for _, version := range []string{"1.2", "1.4", "1.7"} {
+			out := render(t, src, xdotOf(version))
+			a := attrsOf(t, out, "a")
+			if strings.Contains(a, "_draw_=") || !strings.Contains(a, "_ldraw_=") {
+				t.Errorf("%s xdot %s unfilled: %s", shape, version, a)
+			}
+			for name, op := range map[string]string{"b": "P 4", "c": "b 25"} {
+				node := strings.ReplaceAll(attrsOf(t, out, name), "\\\n", "")
+				if !strings.Contains(node, "c 9 -#fffffe00 C 7 -#ffff00 "+op+" ") || !strings.Contains(node, "_ldraw_=") {
+					t.Errorf("%s xdot %s want %s: %s", shape, version, op, node)
+				}
+			}
+		}
+	}
 }
 
 func TestXdotScenarios(t *testing.T) {
