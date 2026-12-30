@@ -115,7 +115,7 @@ The system SHALL act on the following attributes and values:
 - graphs: `nodesep`, `ranksep`, `rankdir` (`TB`, `BT`, `LR`, `RL`), `splines` (`spline`, `polyline`), `remincross`, `searchsize`
 - clusters: `style` (`solid`, `dashed`, `dotted`, `bold`, `invis`, `filled`), `color`, `fillcolor`, `penwidth`
 - subgraphs: `rank` (`same`, `min`, `max`, `source`, `sink`)
-- nodes: `label`, `xlabel`, `fontname`, `fontsize`, `fontcolor`, `shape` (`rect` and its synonyms `box` and `rectangle`, `box3d`, `plaintext`, `point`, `ellipse` and its synonym `oval`, `circle`, `diamond`, `hexagon`, `octagon`, `record`), `width`, `height`, `color`, `fillcolor`, `penwidth`, `style` (`solid`, `dashed`, `dotted`, `bold`, `invis`, `filled`, and `rounded` except on `hexagon` and `octagon`), `tooltip`, `id`
+- nodes: `label`, `xlabel`, `fontname`, `fontsize`, `fontcolor`, `shape` (`rect` and its synonyms `box` and `rectangle`, `box3d`, `plaintext`, `none`, `plain`, `point`, `ellipse` and its synonym `oval`, `circle`, `diamond`, `hexagon`, `octagon`, `record`), `width`, `height`, `color`, `fillcolor`, `penwidth`, `style` (`solid`, `dashed`, `dotted`, `bold`, `invis`, `filled`, and `rounded` except on `hexagon` and `octagon`), `tooltip`, `id`
 - edges: `label`, `xlabel`, `headlabel`, `taillabel`, `fontname`, `fontsize`, `fontcolor`, `sametail`, `tailport` and `headport` (the `PORT` of a table cell of the node), `minlen`, `color`, `style` (`solid`, `dashed`, `dotted`, `bold`, `invis`), `penwidth` (a number of points, at least 0), `weight` (a whole number, at least 0), `constraint`, `arrowhead` and `arrowtail` (`none`, `empty`, `normal`), `dir` (`forward`, `back`, `both`, `none`), `arrowsize`, `tooltip`, `labeltooltip`
 
 `style` SHALL also be accepted as a comma-separated list of the values above, such as `filled,rounded`; a list with a value that is not supported is not supported.
@@ -176,6 +176,17 @@ DOT color attributes SHALL accept `#rrggbb` in either letter case and the name `
 
 - **WHEN** the input is `digraph { rankdir=XX; a -> b }`
 - **THEN** the system warns that `rankdir=XX` is unsupported, uses `TB` for layout and keeps `rankdir=XX` in `canon`
+
+#### Scenario: Borderless shapes in a node default
+
+- **WHEN** the input is `digraph { node [shape=plain]; a -> b; b [shape=none] }`
+- **THEN** the shapes of `a` and `b` are `plain` and `none` with no unsupported-shape warning
+- **AND** canonical output keeps the node default and the explicit override
+
+#### Scenario: Borderless shape from the command line
+
+- **WHEN** `dot -Nshape=plain -Tplain` reads `digraph { node [shape=box]; a -> b; b [shape=none] }`
+- **THEN** the node lines name `plain` for `a` and `none` for `b`, standard error is empty and the exit status is 0
 
 ### Requirement: Graphviz features that are not supported yet
 
