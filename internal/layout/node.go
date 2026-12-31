@@ -67,8 +67,13 @@ const (
 	defaultFontSize  = 14
 )
 
-// DoubleCircleGap is the difference between the two radii, in points.
-const DoubleCircleGap = 4
+// The difference between the two radii of a doublecircle, in points.
+const doubleCircleGap = 4
+
+// DoubleCircleInnerRadius returns the radius of the inner circle of a doublecircle.
+func (n *NodeResult) DoubleCircleInnerRadius() float64 {
+	return half(n.W) - doubleCircleGap
+}
 
 // canonicalShape maps a supported shape to the name the outputs use.
 var canonicalShape = map[string]string{
@@ -254,7 +259,7 @@ func nodeSize(shape string, text Text, width, height graph.Value) (w, h float64)
 	if circular {
 		w = max(w, h)
 		if shape == "doublecircle" {
-			w += 2 * DoubleCircleGap
+			w += 2 * doubleCircleGap
 		}
 		h = w
 	}

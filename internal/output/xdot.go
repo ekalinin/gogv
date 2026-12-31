@@ -224,7 +224,7 @@ func setDrawAttrs(res *layout.Result, version string) {
 			d.pen(n.Color)
 			op := filled("e")
 			if n.Shape == "doublecircle" {
-				r := svgNumber(n.W/2 - layout.DoubleCircleGap)
+				r := svgNumber(n.DoubleCircleInnerRadius())
 				d.op(op, svgNumber(n.X), svgNumber(n.Y), r, r)
 				d.lineStyles(n.LineStyles)
 				d.pen(n.Color)

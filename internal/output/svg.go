@@ -194,7 +194,7 @@ func writeNode(b *bytes.Buffer, n *layout.NodeResult, id int, g *graph.Graph) {
 			// A point is always filled with its fillcolor or its color.
 			fill = svgColor(cmp.Or(n.FillColor, n.Color))
 		case "doublecircle":
-			r := n.W/2 - layout.DoubleCircleGap
+			r := n.DoubleCircleInnerRadius()
 			ellipse(r, r, fill)
 			fill = "none"
 		}
