@@ -1,0 +1,5 @@
+digraph {
+  a [shape=circle label=A]
+  b [shape=doublecircle label=A style=filled color=red fillcolor=yellow]
+  a -> b
+}

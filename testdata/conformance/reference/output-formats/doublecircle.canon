@@ -1,0 +1,11 @@
+digraph {
+	node [label="\N"];
+	a	[label=A,
+		shape=circle];
+	b	[color=red,
+		fillcolor=yellow,
+		label=A,
+		shape=doublecircle,
+		style=filled];
+	a -> b;
+}

@@ -15,6 +15,24 @@ func xdotOf(version string) func(*layout.Result) []byte {
 	return func(res *layout.Result) []byte { return Xdot(res, version) }
 }
 
+func TestDoubleCircleXdot(t *testing.T) {
+	const outer = "c 7 -#ff0000 e 22.01 22.01 22.01 22.01 "
+	const filled = "c 7 -#ff0000 C 7 -#ffff00 E 22.01 22.01 18.01 18.01 "
+	for _, tc := range []struct{ attrs, want string }{
+		{"", "c 7 -#ff0000 e 22.01 22.01 18.01 18.01 " + outer},
+		{"style=filled", filled + outer},
+		{`style="dashed,filled" penwidth=3`, "S 15 -setlinewidth(3) S 6 -dashed " + filled + "S 6 -dashed " + outer},
+	} {
+		src := "digraph { a [shape=doublecircle label=A color=red fillcolor=yellow " + tc.attrs + "] }"
+		for _, version := range []string{"1.2", "1.4", "1.7"} {
+			node := strings.ReplaceAll(attrsOf(t, render(t, src, xdotOf(version)), "a"), "\\\n", "")
+			if !strings.Contains(node, `_draw_="`+tc.want+`"`) || strings.Count(node, " 1 -A ") != 1 {
+				t.Errorf("xdot %s %s: %s", version, tc.attrs, node)
+			}
+		}
+	}
+}
+
 func TestBorderlessXdot(t *testing.T) {
 	for _, shape := range []string{"plain", "none", "plaintext"} {
 		src := `digraph { node [shape=` + shape + ` label=A fillcolor=yellow]

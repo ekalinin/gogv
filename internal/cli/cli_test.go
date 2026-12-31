@@ -300,6 +300,44 @@ func TestBorderlessShapeDefaults(t *testing.T) {
 	}
 }
 
+func TestDoubleCircleDefaults(t *testing.T) {
+	const src = "digraph { node [shape=doublecircle]; a -> b; b [shape=circle] }"
+	want, warnings, err := gogv.Render(t.Context(), src, "plain")
+	if err != nil || len(warnings) != 0 || !bytes.Contains(want, []byte("a solid doublecircle ")) || !bytes.Contains(want, []byte("b solid circle ")) {
+		t.Fatalf("plain %q, warnings %v, error %v", want, warnings, err)
+	}
+	out, errs, status := run(t, "digraph { a -> b; b [shape=circle] }", "-Nshape=doublecircle", "-Tplain")
+	if status != 0 || errs != "" || out != string(want) {
+		t.Errorf("status %d, stderr %q, output %q, want %q", status, errs, out, want)
+	}
+}
+
+func TestDoubleCircleDimensions(t *testing.T) {
+	const src = `digraph { a [shape=doublecircle label="" width=1] }`
+	for _, tc := range []struct {
+		formats string
+		want    []string
+	}{
+		{"canon", []string{"shape=doublecircle", "width=1]"}},
+		{"dot_json xdot_json", []string{`"shape": "doublecircle"`, `"width": "1"`}},
+		{"plain plain-ext", []string{`1.1111 1.1111 "" solid doublecircle `}},
+		{"dot gv xdot xdot1.2 xdot1.4", []string{"shape=doublecircle", "width=1.1111", "height=1.1111"}},
+		{"json json0", []string{`"shape": "doublecircle"`, `"width": "1.1111"`, `"height": "1.1111"`}},
+	} {
+		for format := range strings.FieldsSeq(tc.formats) {
+			out, errs, status := run(t, src, "-T"+format)
+			if status != 0 || errs != "" {
+				t.Fatalf("%s: status %d, stderr %q", format, status, errs)
+			}
+			for _, want := range tc.want {
+				if !strings.Contains(out, want) {
+					t.Errorf("%s lacks %q: %s", format, want, out)
+				}
+			}
+		}
+	}
+}
+
 func TestMessagesAndStatus(t *testing.T) {
 	out, errs, status := run(t, "digraph { a [shape=Mrecord] }", "-Tsvg")
 	if status != 0 || !strings.Contains(out, "<svg ") || errs != "Warning: node a: shape=Mrecord is not supported yet, using ellipse\n" {

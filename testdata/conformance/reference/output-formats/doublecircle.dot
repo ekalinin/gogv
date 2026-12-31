@@ -1,0 +1,18 @@
+digraph {
+	graph [bb="0,0,44.021,116.04"];
+	node [label="\N"];
+	a	[height=0.50029,
+		label=A,
+		pos="22.01,98.031",
+		shape=circle,
+		width=0.50029];
+	b	[color=red,
+		fillcolor=yellow,
+		height=0.6114,
+		label=A,
+		pos="22.01,22.01",
+		shape=doublecircle,
+		style=filled,
+		width=0.6114];
+	a -> b	[pos="e,22.01,44.321 22.01,79.863 22.01,72.664 22.01,64.043 22.01,55.717"];
+}

@@ -220,9 +220,17 @@ func setDrawAttrs(res *layout.Result, version string) {
 			return pts
 		}
 		switch n.Shape {
-		case "ellipse", "oval", "circle":
+		case "ellipse", "oval", "circle", "doublecircle":
 			d.pen(n.Color)
-			d.op(filled("e"), svgNumber(n.X), svgNumber(n.Y), svgNumber(n.W/2), svgNumber(n.H/2))
+			op := filled("e")
+			if n.Shape == "doublecircle" {
+				r := svgNumber(n.DoubleCircleInnerRadius())
+				d.op(op, svgNumber(n.X), svgNumber(n.Y), r, r)
+				d.lineStyles(n.LineStyles)
+				d.pen(n.Color)
+				op = "e"
+			}
+			d.op(op, svgNumber(n.X), svgNumber(n.Y), svgNumber(n.W/2), svgNumber(n.H/2))
 		case "point":
 			d.pen(n.Color)
 			d.fill(cmp.Or(n.FillColor, n.Color))

@@ -514,6 +514,45 @@ func TestNodeClipping(t *testing.T) {
 	checkCubic(t, es[0].Points, [4]Point{{27, 72.055}, {27, 61.211}, {27, 47.183}, {27, 36.275}})
 }
 
+func TestDoubleCircleClipping(t *testing.T) {
+	for _, tc := range []struct {
+		dir, pen   string
+		start, end float64
+	}{
+		{"LR", "1", 0.61547, 1.1071},
+		{"LR", "6", 0.65037, 1.0701},
+		{"RL", "1", 1.1068, 0.61511},
+	} {
+		res, edges := edgesOf(t, `digraph { rankdir=`+tc.dir+`; node [shape=doublecircle label="" penwidth=`+tc.pen+`]; a -> b [arrowhead=none] }`)
+		points := edges[0].Points
+		if res.Width != 124 || res.Height != 44 || !approx(points[0].X, tc.start*72) || !approx(points[len(points)-1].X, tc.end*72) {
+			t.Errorf("%s penwidth=%s: bounds %g by %g, edge %v", tc.dir, tc.pen, res.Width, res.Height, points)
+		}
+	}
+	_, edges := edgesOf(t, `digraph { rankdir=LR; node [shape=doublecircle label=""]; a -> b }`)
+	// DOT reports the attachment, SVG the tip before the stroke.
+	if e := edges[0]; dist(e.HeadEnd, Point{79.712, 22}) > 0.01 || dist(e.Head.Tip, Point{78.2, 22}) > 0.01 {
+		t.Errorf("attachment %v, arrow tip %v", e.HeadEnd, e.Head.Tip)
+	}
+
+	// An axial edge alone cannot distinguish the outer circle from its box.
+	const fan = `digraph { a [shape=doublecircle label="" %s]; a -> {b c d} [arrowhead=none] }`
+	_, normal := edgesOf(t, fmt.Sprintf(fan, ""))
+	_, bold := edgesOf(t, fmt.Sprintf(fan, "style=bold"))
+	_, wide := edgesOf(t, fmt.Sprintf(fan, "penwidth=6"))
+	for i, e := range normal {
+		if !slices.Equal(e.Points, bold[i].Points) {
+			t.Errorf("bold moved edge %d", i)
+		}
+	}
+	if p := normal[0].Points[0]; !approx(p.X, 1.1678*72) || !approx(p.Y, 1.0787*72) {
+		t.Errorf("diagonal start %v", p)
+	}
+	if p := wide[0].Points[0]; !approx(p.X, 1.1431*72) || !approx(p.Y, 1.0533*72) {
+		t.Errorf("wide diagonal start %v", p)
+	}
+}
+
 func TestBorderlessClipping(t *testing.T) {
 	for _, shape := range []string{"plain", "none", "plaintext"} {
 		want := 0.74899 * 72
@@ -717,6 +756,34 @@ func TestNodeSizeScenarios(t *testing.T) {
 	}
 	if !approx(n["d"].W, n["d"].H) {
 		t.Errorf("circle: %v x %v", n["d"].W, n["d"].H)
+	}
+}
+
+func TestDoubleCircleSizes(t *testing.T) {
+	const table = `<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD FIXEDSIZE="TRUE" WIDTH="48" HEIGHT="12"></TD></TR></TABLE>>`
+	for _, tc := range []struct {
+		attrs    string
+		diameter float64 // outer diameter in inches from plain output
+	}{
+		{`label=""`, 0.61111},
+		{`label="" width=1`, 1.1111},
+		{`label="" height=0.25`, 0.36111},
+		{`label="" width=0 height=0`, 0.13111},
+		{`label=A`, 0.6114},
+		{`label=A width=1 height=0.75`, 1.1111},
+		{`label="wide label"`, 1.5275},
+		{`label="A\nB"`, 0.92821},
+		{"label=" + table, 1.1802},
+	} {
+		nodes := layoutOf(t, "digraph { node ["+tc.attrs+"]; a [shape=doublecircle]; b [shape=circle] }")
+		a, b := nodes["a"], nodes["b"]
+		if !approx(a.W, tc.diameter*72) || a.W != a.H || a.W != b.W+8 || a.H != b.H+8 {
+			t.Errorf("%s: doublecircle %g by %g, circle %g by %g", tc.attrs, a.W, a.H, b.W, b.H)
+		}
+	}
+	res := layoutResolved(t, `digraph { a [shape=circle label=A]; b [shape=doublecircle label=A style=filled color=red fillcolor=yellow]; a -> b }`)
+	if !approx(res.Width, 0.6114*72) || !approx(res.Height, 1.6117*72) {
+		t.Errorf("mixed graph bounds %g by %g", res.Width, res.Height)
 	}
 }
 

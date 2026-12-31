@@ -1,0 +1,5 @@
+graph 1 0.6114 1.6117
+node a 0.3057 1.3615 0.50029 0.50029 A solid circle black lightgrey
+node b 0.3057 0.3057 0.6114 0.6114 A filled doublecircle red yellow
+edge a b 4 0.3057 1.1092 0.3057 1.0092 0.3057 0.88949 0.3057 0.77385 solid black
+stop
