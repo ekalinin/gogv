@@ -28,7 +28,7 @@ var arrowMiter = 0.5 * hypot(arrowLength, arrowHalfWidth) / arrowHalfWidth
 // PolygonVertices returns the outline of a polygonal shape relative to its
 // center, y growing upward, in the order the reference writes them.
 func PolygonVertices(shape string, w, h float64) []Point {
-	hw, hh := w/2, h/2
+	hw, hh := half(w), half(h)
 	switch shape {
 	case "box", "rect", "rectangle", "plaintext", "plain", "none":
 		return []Point{{hw, hh}, {-hw, hh}, {-hw, -hh}, {hw, -hh}}
@@ -39,8 +39,22 @@ func PolygonVertices(shape string, w, h float64) []Point {
 		// A box whose upper left and lower right corners are cut by its
 		// depth.
 		d := float64(box3dDepth)
-		hw, hh := half(w), half(h)
 		return []Point{{hw, hh}, {-hw + d, hh}, {-hw, hh - d}, {-hw, -hh}, {hw - d, -hh}, {hw, -hh + d}}
+	case "note":
+		f := float64(6 * detailScale(w, h))
+		return []Point{{hw - f, hh}, {-hw, hh}, {-hw, -hh}, {hw, -hh}, {hw, hh - f}}
+	case "folder":
+		s := detailScale(w, h)
+		top := hh + float64(4*s)
+		return []Point{{hw, hh}, {hw - float64(3*s), top}, {hw - float64(24*s), top},
+			{hw - float64(27*s), hh}, {-hw, hh}, {-hw, -hh}, {hw, -hh}}
+	case "component":
+		t, y1, y2 := componentTab(w, h)
+		outer := -hw - t
+		return []Point{{hw, hh}, {-hw, hh},
+			{-hw, y1}, {outer, y1}, {outer, y2}, {-hw, y2},
+			{-hw, -y2}, {outer, -y2}, {outer, -y1}, {-hw, -y1},
+			{-hw, -hh}, {hw, -hh}}
 	case "diamond":
 		return []Point{{0, hh}, {-hw, 0}, {0, -hh}, {hw, 0}}
 	case "hexagon":
@@ -56,14 +70,36 @@ func PolygonVertices(shape string, w, h float64) []Point {
 // box3dDepth is the depth of a box3d node, in points, whatever its size.
 const box3dDepth = 4
 
-// Box3DLines returns the three lines that draw the depth of a box3d node,
-// relative to its center, y growing upward: from the upper right corner of
-// its front face to the left side, to the bottom side and to the upper right
-// corner of the node.
-func Box3DLines(w, h float64) [3][2]Point {
+// The folded corner and tabs shrink with the shorter side below 36 points.
+func detailScale(w, h float64) float64 { return min(w, h, 36) / 36 }
+
+// Each tab straddles the left side. The lower tab mirrors the upper one.
+func componentTab(w, h float64) (reach, top, bottom float64) {
+	reach = float64(4 * detailScale(w, h))
+	return reach, half(h) - reach, half(h) - float64(2*reach)
+}
+
+// PolygonLines returns the open strokes inside a polygon in the same
+// coordinates as PolygonVertices.
+func PolygonLines(shape string, w, h float64) [][]Point {
 	hw, hh := half(w), half(h)
-	corner := Point{hw - box3dDepth, hh - box3dDepth}
-	return [3][2]Point{{corner, {-hw, hh - box3dDepth}}, {corner, {hw - box3dDepth, -hh}}, {corner, {hw, hh}}}
+	switch shape {
+	case "box3d":
+		corner := Point{hw - box3dDepth, hh - box3dDepth}
+		return [][]Point{{corner, {-hw, hh - box3dDepth}}, {corner, {hw - box3dDepth, -hh}}, {corner, {hw, hh}}}
+	case "note":
+		f := float64(6 * detailScale(w, h))
+		corner := Point{hw - f, hh - f}
+		return [][]Point{{{corner.X, hh}, corner}, {{hw, corner.Y}, corner}}
+	case "component":
+		t, y1, y2 := componentTab(w, h)
+		inner := -hw + t
+		return [][]Point{
+			{{-hw, y1}, {inner, y1}, {inner, y2}, {-hw, y2}},
+			{{-hw, -y2}, {inner, -y2}, {inner, -y1}, {-hw, -y1}},
+		}
+	}
+	return nil
 }
 
 // CornerRadius is the radius of the corners of a rounded rectangle: a
@@ -131,7 +167,8 @@ func insideOutline(n *NodeResult, d Point, w, h float64) bool {
 		r := CornerRadius(w, h)
 		cx, cy := math.Abs(d.X)-(hw-r), math.Abs(d.Y)-(hh-r)
 		return cx <= 0 || cy <= 0 || float64(cx*cx)+float64(cy*cy) <= float64(r*r)
-	case "record":
+	case "record", "note", "folder", "component":
+		// The fold and tabs affect only the drawing.
 		return math.Abs(d.X) <= hw && math.Abs(d.Y) <= hh
 	case "diamond":
 		return math.Abs(d.X)/hw+math.Abs(d.Y)/hh <= 1

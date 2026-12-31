@@ -75,10 +75,18 @@ func (d *xdraw) points(op string, pts []layout.Point) {
 	d.op(fields...)
 }
 
-func (d *xdraw) nodeLine(n *layout.NodeResult, l [2]layout.Point) {
+func (d *xdraw) nodePoints(op string, n *layout.NodeResult, vs []layout.Point) {
+	pts := make([]layout.Point, len(vs))
+	for i, p := range vs {
+		pts[i] = nodePoint(n, p)
+	}
+	d.points(op, pts)
+}
+
+func (d *xdraw) nodeLine(n *layout.NodeResult, l []layout.Point) {
 	d.lineStyles(n.LineStyles)
 	d.pen(n.Color)
-	d.points("L", []layout.Point{nodePoint(n, l[0]), nodePoint(n, l[1])})
+	d.nodePoints("L", n, l)
 }
 
 // box writes the polygon of a box from its lower left corner upward and
@@ -212,13 +220,6 @@ func setDrawAttrs(res *layout.Result, version string) {
 			}
 			return strings.ToUpper(op)
 		}
-		vertices := func() []layout.Point {
-			var pts []layout.Point
-			for _, p := range layout.PolygonVertices(n.Shape, n.W, n.H) {
-				pts = append(pts, nodePoint(n, p))
-			}
-			return pts
-		}
 		switch n.Shape {
 		case "ellipse", "oval", "circle", "doublecircle":
 			d.pen(n.Color)
@@ -245,25 +246,19 @@ func setDrawAttrs(res *layout.Result, version string) {
 			}
 			d.pen(pen)
 			if n.Rounded {
-				var pts []layout.Point
-				for _, p := range n.RoundedOutline() {
-					pts = append(pts, nodePoint(n, p))
-				}
-				d.points(filled("B"), pts)
+				d.nodePoints(filled("B"), n, n.RoundedOutline())
 				break
 			}
-			d.points(filled("p"), vertices())
-			if n.Shape == "box3d" {
-				for _, l := range layout.Box3DLines(n.W, n.H) {
-					d.nodeLine(n, l)
-				}
+			d.nodePoints(filled("p"), n, layout.PolygonVertices(n.Shape, n.W, n.H))
+			for _, line := range layout.PolygonLines(n.Shape, n.W, n.H) {
+				d.nodeLine(n, line)
 			}
 		}
 		l := newXdraw()
 		for i := range n.Fields {
 			f := &n.Fields[i]
 			if i > 0 {
-				d.nodeLine(n, f.Divider)
+				d.nodeLine(n, f.Divider[:])
 			}
 			l.label(f.Label, nodePoint(n, f.Center()), n.Color)
 		}

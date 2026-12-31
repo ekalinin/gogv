@@ -6,6 +6,7 @@ package output
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -160,6 +161,25 @@ func TestJSONScenarios(t *testing.T) {
 	}
 	if strings.Join(names, " ") != "A B" {
 		t.Errorf("several graphs: %v", names)
+	}
+}
+
+func TestNoteFolderComponentJSON(t *testing.T) {
+	const src = `digraph { a [shape=note label=A]; b [shape=folder label=A]; c [shape=component label=A]; a -> b -> c }`
+	nodes := decode(t, render(t, src, jsonDraw))["objects"].([]any)
+	for i, want := range []string{"c p5 c L2 c L2", "c p7", "c p12 c L4 c L4"} {
+		var ops []string
+		for _, raw := range nodes[i].(map[string]any)["_draw_"].([]any) {
+			draw := raw.(map[string]any)
+			op := draw["op"].(string)
+			if points, ok := draw["points"].([]any); ok {
+				op += strconv.Itoa(len(points))
+			}
+			ops = append(ops, op)
+		}
+		if got := strings.Join(ops, " "); got != want {
+			t.Errorf("node %d: got %s, want %s", i, got, want)
+		}
 	}
 }
 

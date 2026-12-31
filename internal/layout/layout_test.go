@@ -514,6 +514,36 @@ func TestNodeClipping(t *testing.T) {
 	checkCubic(t, es[0].Points, [4]Point{{27, 72.055}, {27, 61.211}, {27, 47.183}, {27, 36.275}})
 }
 
+func TestNoteFolderComponentClipping(t *testing.T) {
+	const fan = `digraph { rankdir=BT; a [shape=%s label=A]; a -> {b c d e} [arrowhead=none] }`
+	for _, tc := range []struct {
+		src    string
+		starts []Point // last two edges, in inches from plain output
+	}{
+		{fan, []Point{{1.9986, 0.50421}, {2.2496, 0.50671}}},
+		{strings.Replace(fan, "label=A", "label=A penwidth=6", 1), []Point{{2.0169, 0.53989}, {2.2889, 0.53213}}},
+		{`digraph { rankdir=RL; nodesep=0.625; a [shape=%s label=A]; a -> {b c} [arrowhead=none] }`, []Point{{1.2444, 0.97641}, {1.2444, 0.63887}}},
+		{`digraph { {b c d e} -> a; a [shape=%s label=A] }`, nil},
+	} {
+		_, box := edgesOf(t, fmt.Sprintf(tc.src, "box"))
+		for _, shape := range []string{"note", "folder", "component"} {
+			src := fmt.Sprintf(tc.src, shape)
+			_, edges := edgesOf(t, src)
+			for i, e := range edges {
+				if !slices.Equal(e.Points, box[i].Points) || e.HeadEnd != box[i].HeadEnd || e.Head.Tip != box[i].Head.Tip {
+					t.Errorf("%s: edge %d differs from box", src, i)
+				}
+			}
+			for i, want := range tc.starts {
+				got := edges[len(edges)-len(tc.starts)+i].Points[0]
+				if !approx(got.X, want.X*72) || !approx(got.Y, want.Y*72) {
+					t.Errorf("%s: start %v, want %v inches", src, got, want)
+				}
+			}
+		}
+	}
+}
+
 func TestDoubleCircleClipping(t *testing.T) {
 	for _, tc := range []struct {
 		dir, pen   string
@@ -756,6 +786,85 @@ func TestNodeSizeScenarios(t *testing.T) {
 	}
 	if !approx(n["d"].W, n["d"].H) {
 		t.Errorf("circle: %v x %v", n["d"].W, n["d"].H)
+	}
+}
+
+func TestNoteFolderComponentSizes(t *testing.T) {
+	const table = `<<TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="0"><TR><TD FIXEDSIZE="TRUE" WIDTH="72" HEIGHT="30"></TD></TR></TABLE>>`
+	for _, tc := range []struct {
+		attrs string
+		w, h  float64
+	}{
+		{`label=A`, 54, 36},
+		{`label="" width=0 height=0`, 0.72, 1.44},
+		{`label="wide label" width=0 height=0`, 1.0267 * 72, 24.8},
+		{`label="" width=1 height=0.25`, 72, 18},
+		{"label=" + table, 88, 38},
+	} {
+		nodes := layoutOf(t, "digraph { node ["+tc.attrs+"]; a [shape=note]; b [shape=folder]; c [shape=component]; d [shape=box] }")
+		box := nodes["d"]
+		for _, name := range []string{"a", "b", "c"} {
+			n := nodes[name]
+			if n.W != box.W || n.H != box.H || !approx(n.W, tc.w) || !approx(n.H, tc.h) {
+				t.Errorf("%s %s: %g by %g, want %g by %g", n.Shape, tc.attrs, n.W, n.H, tc.w, tc.h)
+			}
+		}
+	}
+	for _, dir := range []string{"TB", "BT", "LR", "RL"} {
+		res := layoutResolved(t, "digraph { rankdir="+dir+"; node [label=A style=rounded]; a [shape=note]; b [shape=folder]; c [shape=component]; a -> b -> c }")
+		w, h := 54., 180.
+		if dir == "LR" || dir == "RL" {
+			w, h = 234, 36
+		}
+		if res.Width != w || res.Height != h {
+			t.Errorf("%s bounds %g by %g, want %g by %g", dir, res.Width, res.Height, w, h)
+		}
+		for _, n := range res.Nodes {
+			if n.W != 54 || n.H != 36 || n.Rounded {
+				t.Errorf("%s %s: %g by %g, rounded %t", dir, n.Shape, n.W, n.H, n.Rounded)
+			}
+		}
+	}
+}
+
+func TestNoteFolderComponentOutlines(t *testing.T) {
+	for _, tc := range []struct {
+		w, h, fold, tab, base float64
+	}{
+		{54, 36, 6, 4, 27},
+		{144, 72, 6, 4, 27},
+		{18, 72, 3, 2, 13.5},
+		{72, 18, 3, 2, 13.5},
+		{36, 9, 1.5, 1, 6.75},
+		{7.2, 7.2, 1.2, 0.8, 5.4},
+	} {
+		w, h, f, d := tc.w, tc.h, tc.fold, tc.tab
+		// Reference coordinates start at the lower left of the box.
+		check := func(shape string, got, want []Point) {
+			t.Helper()
+			if len(got) != len(want) {
+				t.Fatalf("%s: %d points, want %d", shape, len(got), len(want))
+			}
+			for i, p := range got {
+				if q := add(p, Point{w / 2, h / 2}); dist(q, want[i]) > 1e-9 {
+					t.Errorf("%s %g by %g point %d: %v, want %v", shape, w, h, i, q, want[i])
+				}
+			}
+		}
+		check("note", PolygonVertices("note", w, h), []Point{{w - f, h}, {0, h}, {0, 0}, {w, 0}, {w, h - f}})
+		note := PolygonLines("note", w, h)
+		check("note", note[0], []Point{{w - f, h}, {w - f, h - f}})
+		check("note", note[1], []Point{{w, h - f}, {w - f, h - f}})
+		check("folder", PolygonVertices("folder", w, h), []Point{
+			{w, h}, {w - f/2, h + d}, {w - tc.base + f/2, h + d}, {w - tc.base, h}, {0, h}, {0, 0}, {w, 0},
+		})
+		check("component", PolygonVertices("component", w, h), []Point{
+			{w, h}, {0, h}, {0, h - d}, {-d, h - d}, {-d, h - 2*d}, {0, h - 2*d},
+			{0, 2 * d}, {-d, 2 * d}, {-d, d}, {0, d}, {0, 0}, {w, 0},
+		})
+		tabs := PolygonLines("component", w, h)
+		check("component", tabs[0], []Point{{0, h - d}, {d, h - d}, {d, h - 2*d}, {0, h - 2*d}})
+		check("component", tabs[1], []Point{{0, 2 * d}, {d, 2 * d}, {d, d}, {0, d}})
 	}
 }
 

@@ -6,6 +6,7 @@ package cli
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -300,6 +301,23 @@ func TestBorderlessShapeDefaults(t *testing.T) {
 	}
 }
 
+func TestNoteFolderComponentDefaults(t *testing.T) {
+	const src = "digraph { node [shape=note]; a -> b -> c; b [shape=folder]; c [shape=component] }"
+	out, warnings, err := gogv.Render(t.Context(), src, "plain")
+	if err != nil || len(warnings) != 0 {
+		t.Fatalf("warnings %v, error %v", warnings, err)
+	}
+	for _, want := range []string{"a solid note ", "b solid folder ", "c solid component "} {
+		if !bytes.Contains(out, []byte(want)) {
+			t.Errorf("plain lacks %q: %s", want, out)
+		}
+	}
+	got, errs, status := run(t, "digraph { a -> b; b [shape=note] }", "-Nshape=component", "-Tplain")
+	if status != 0 || errs != "" || !strings.Contains(got, "a solid component ") || !strings.Contains(got, "b solid note ") {
+		t.Errorf("status %d, stderr %q, output %q", status, errs, got)
+	}
+}
+
 func TestDoubleCircleDefaults(t *testing.T) {
 	const src = "digraph { node [shape=doublecircle]; a -> b; b [shape=circle] }"
 	want, warnings, err := gogv.Render(t.Context(), src, "plain")
@@ -309,6 +327,36 @@ func TestDoubleCircleDefaults(t *testing.T) {
 	out, errs, status := run(t, "digraph { a -> b; b [shape=circle] }", "-Nshape=doublecircle", "-Tplain")
 	if status != 0 || errs != "" || out != string(want) {
 		t.Errorf("status %d, stderr %q, output %q, want %q", status, errs, out, want)
+	}
+}
+
+func TestNoteFolderComponentFormats(t *testing.T) {
+	const defaults = `digraph { node [shape=note]; a -> b -> c; b [shape=folder]; c [shape=component] }`
+	const chain = `digraph { a [shape=note label=A]; b [shape=folder label=A]; c [shape=component label=A]; a -> b -> c }`
+	for _, tc := range []struct {
+		src, formats         string
+		shape, width, height string
+	}{
+		{defaults, "canon", "shape=%s", "", ""},
+		{defaults, "dot_json xdot_json", `"shape": "%s"`, "", ""},
+		{chain, "plain plain-ext", "0.75 0.5 A solid %s ", "", ""},
+		{chain, "dot gv", "shape=%s", "width=0.75", "height=0.5"},
+		{chain, "json json0", `"shape": "%s"`, `"width": "0.75"`, `"height": "0.5"`},
+	} {
+		for format := range strings.FieldsSeq(tc.formats) {
+			out, errs, status := run(t, tc.src, "-T"+format)
+			if status != 0 || errs != "" {
+				t.Fatalf("%s: status %d, stderr %q", format, status, errs)
+			}
+			for _, shape := range []string{"note", "folder", "component"} {
+				if !strings.Contains(out, fmt.Sprintf(tc.shape, shape)) {
+					t.Errorf("%s lacks %s: %s", format, shape, out)
+				}
+			}
+			if tc.width != "" && (strings.Count(out, tc.width) != 3 || strings.Count(out, tc.height) != 3) {
+				t.Errorf("%s: wrong dimensions in %s", format, out)
+			}
+		}
 	}
 }
 

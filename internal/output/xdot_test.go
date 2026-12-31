@@ -15,6 +15,40 @@ func xdotOf(version string) func(*layout.Result) []byte {
 	return func(res *layout.Result) []byte { return Xdot(res, version) }
 }
 
+func TestNoteFolderComponentXdot(t *testing.T) {
+	const pen = "c 7 -#ff0000 "
+	const fill = "C 7 -#ffff00 "
+	const dash = "S 6 -dashed " + pen
+	const width = "S 15 -setlinewidth(3) "
+	for _, tc := range []struct {
+		shape, polygon string
+		lines          []string
+	}{
+		{"note", "5 69 18 0 18 0 0 72 0 72 15 ", []string{"L 2 69 18 69 15 ", "L 2 72 15 69 15 "}},
+		{"folder", "7 72 18 70.5 20 60 20 58.5 18 0 18 0 0 72 0 ", nil},
+		{"component", "12 72 18 0 18 0 16 -2 16 -2 14 0 14 0 4 -2 4 -2 2 0 2 0 0 72 0 ",
+			[]string{"L 4 0 16 2 16 2 14 0 14 ", "L 4 0 4 2 4 2 2 0 2 "}},
+	} {
+		for _, style := range []struct{ attrs, start, repeat string }{
+			{"", pen + "p ", pen},
+			{`style="rounded,filled"`, pen + fill + "P ", pen},
+			{`style="dashed,filled" penwidth=3`, width + dash + fill + "P ", dash},
+		} {
+			want := style.start + tc.polygon
+			for _, line := range tc.lines {
+				want += style.repeat + line
+			}
+			src := `digraph { a [shape=` + tc.shape + ` label="" width=1 height=0.25 color=red fillcolor=yellow ` + style.attrs + `] }`
+			for _, version := range []string{"1.2", "1.4", "1.7"} {
+				node := strings.ReplaceAll(attrsOf(t, render(t, src, xdotOf(version)), "a"), "\\\n", "")
+				if !strings.Contains(node, `_draw_="`+want+`"`) {
+					t.Errorf("xdot %s %s: %s, want %s", version, tc.shape, node, want)
+				}
+			}
+		}
+	}
+}
+
 func TestDoubleCircleXdot(t *testing.T) {
 	const outer = "c 7 -#ff0000 e 22.01 22.01 22.01 22.01 "
 	const filled = "c 7 -#ff0000 C 7 -#ffff00 E 22.01 22.01 18.01 18.01 "
