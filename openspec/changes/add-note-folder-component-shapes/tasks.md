@@ -17,8 +17,8 @@
 
 ## 3. Integration checks
 
-- [ ] 3.1 Regenerate and commit the report with `make conformance-full`. Verify the new case passes in all 15 formats, the 612 existing outcomes are unchanged and the gopuml proxy stays at or above 290 of 296. Investigate regressions without relaxing thresholds.
-- [ ] 3.2 Run `make lint test provenance`, `go test -race ./...`, `make determinism`, `make perf BASE=main` and `openspec validate add-note-folder-component-shapes --no-interactive`. Check the diff and benchmark results before publication.
+- [x] 3.1 Regenerate and commit the report with `make conformance-full`. Verify the new case passes in all 15 formats, the 612 existing outcomes are unchanged and the gopuml proxy stays at or above 290 of 296. Investigate regressions without relaxing thresholds.
+- [x] 3.2 Run `make lint test provenance`, `go test -race ./...`, `make determinism`, `make perf BASE=main` and `openspec validate add-note-folder-component-shapes --no-interactive`. Check the diff and benchmark results before publication.
 
 ## Workflow follow-up
 
