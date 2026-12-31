@@ -67,10 +67,13 @@ const (
 	defaultFontSize  = 14
 )
 
+// DoubleCircleGap is the difference between the two radii, in points.
+const DoubleCircleGap = 4
+
 // canonicalShape maps a supported shape to the name the outputs use.
 var canonicalShape = map[string]string{
 	"box": "box", "rect": "rect", "rectangle": "rectangle", "box3d": "box3d",
-	"ellipse": "ellipse", "oval": "oval", "circle": "circle",
+	"ellipse": "ellipse", "oval": "oval", "circle": "circle", "doublecircle": "doublecircle",
 	"diamond": "diamond", "hexagon": "hexagon", "octagon": "octagon",
 	"plaintext": "plaintext", "plain": "plain", "none": "none",
 	"point": "point", "record": "record",
@@ -115,7 +118,7 @@ func canRound(shape string) bool {
 // isElliptic reports whether a shape is drawn as an ellipse.
 func isElliptic(shape string) bool {
 	switch shape {
-	case "ellipse", "oval", "circle", "point":
+	case "ellipse", "oval", "circle", "doublecircle", "point":
 		return true
 	}
 	return false
@@ -206,7 +209,8 @@ func nodeSize(shape string, text Text, width, height graph.Value) (w, h float64)
 
 	minW := number(width, 0.75, 0.01) * pointsPerInch
 	minH := number(height, 0.5, 0.02) * pointsPerInch
-	if shape == "circle" {
+	circular := shape == "circle" || shape == "doublecircle"
+	if circular {
 		// A regular shape takes the smaller default size when neither is
 		// set, the one that is set, or the larger of the two.
 		switch {
@@ -247,8 +251,11 @@ func nodeSize(shape string, text Text, width, height graph.Value) (w, h float64)
 		}
 	}
 	w, h = max(w, minW), max(h, minH)
-	if shape == "circle" {
+	if circular {
 		w = max(w, h)
+		if shape == "doublecircle" {
+			w += 2 * DoubleCircleGap
+		}
 		h = w
 	}
 	return w, h

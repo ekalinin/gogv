@@ -300,6 +300,18 @@ func TestBorderlessShapeDefaults(t *testing.T) {
 	}
 }
 
+func TestDoubleCircleDefaults(t *testing.T) {
+	const src = "digraph { node [shape=doublecircle]; a -> b; b [shape=circle] }"
+	want, warnings, err := gogv.Render(t.Context(), src, "plain")
+	if err != nil || len(warnings) != 0 || !bytes.Contains(want, []byte("a solid doublecircle ")) || !bytes.Contains(want, []byte("b solid circle ")) {
+		t.Fatalf("plain %q, warnings %v, error %v", want, warnings, err)
+	}
+	out, errs, status := run(t, "digraph { a -> b; b [shape=circle] }", "-Nshape=doublecircle", "-Tplain")
+	if status != 0 || errs != "" || out != string(want) {
+		t.Errorf("status %d, stderr %q, output %q, want %q", status, errs, out, want)
+	}
+}
+
 func TestMessagesAndStatus(t *testing.T) {
 	out, errs, status := run(t, "digraph { a [shape=Mrecord] }", "-Tsvg")
 	if status != 0 || !strings.Contains(out, "<svg ") || errs != "Warning: node a: shape=Mrecord is not supported yet, using ellipse\n" {

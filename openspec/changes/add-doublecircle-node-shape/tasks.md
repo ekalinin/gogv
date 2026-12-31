@@ -2,9 +2,9 @@
 
 ## 1. Recognition and geometry
 
-- [ ] 1.1 Register `doublecircle` in the supported and canonical shape lists and document it in the README. Test the DOT default, the Go API and `-Nshape=doublecircle` with an explicit `circle` override. Require empty warnings for both shapes and retain warnings for `Mrecord` and `peripheries=2`.
-- [ ] 1.2 Reuse the full circle sizing calculation and expand the diameter by eight points for the second ring. Test the paired sizes in the design, including an empty label, a table, wide and multiline labels, explicit dimensions and zero minima. Check graph bounds on the mixed example.
-- [ ] 1.3 Clip ordinary edges at the outer circle. Check both endpoints of the LR example with pen widths 1 and 6. Compare the diagonal fan with the reference and its bold control. Exercise the reversed direction and a normal arrowhead as well.
+- [x] 1.1 Register `doublecircle` in the supported and canonical shape lists and document it in the README. Test the DOT default, the Go API and `-Nshape=doublecircle` with an explicit `circle` override. Require empty warnings for both shapes and retain warnings for `Mrecord` and `peripheries=2`.
+- [x] 1.2 Reuse the full circle sizing calculation and expand the diameter by eight points for the second ring. Test the paired sizes in the design, including an empty label, a table, wide and multiline labels, explicit dimensions and zero minima. Check graph bounds on the mixed example.
+- [x] 1.3 Clip ordinary edges at the outer circle. Check both endpoints of the LR example with pen widths 1 and 6. Compare the diagonal fan with the reference and its bold control. Exercise the reversed direction and a normal arrowhead as well.
 
 ## 2. Drawing and output
 

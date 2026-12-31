@@ -115,10 +115,11 @@ func insideOutline(n *NodeResult, d Point, w, h float64) bool {
 	if hw <= 0 || hh <= 0 {
 		return false
 	}
-	switch n.Shape {
-	case "ellipse", "oval", "circle", "point":
+	if isElliptic(n.Shape) {
 		x, y := d.X/hw, d.Y/hh
 		return float64(x*x)+float64(y*y) <= 1
+	}
+	switch n.Shape {
 	case "box", "rect", "rectangle", "plaintext", "plain", "none":
 		if math.Abs(d.X) > hw || math.Abs(d.Y) > hh {
 			return false
