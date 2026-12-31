@@ -52,7 +52,7 @@ Writes laid-out graphs in the reference `dot`'s formats of v1 (`svg`, `svg_inlin
 
 ### Requirement: SVG drawing
 
-Node outlines SHALL be `polygon` elements for polygonal shapes, `ellipse` elements for `ellipse`, `circle` and `point`, and `path` elements of cubic Bezier segments for rounded rectangles, records with rounded outlines and rounded diamonds. A record SHALL draw each field's text separately, with `polyline` elements for its separators. A node with `style=filled` SHALL fill its outline with its `fillcolor`, or else its `color`, or else `lightgrey`, and a filled `plaintext`, `none` or `plain` node SHALL have a stroke-free background, a `polygon` for square corners or a cubic `path` for rounded corners. A `box3d` node SHALL be a `polygon` and three `polyline` elements for its depth. Cluster boxes SHALL be `polygon` elements with no fill unless `filled` is set. A filled cluster SHALL use its `fillcolor`, else its explicit `color`, else `lightgrey`. Edges SHALL be `path` elements whose `d` attribute is a move followed by cubic Bezier segments (`M x,y C ...`), and arrowheads SHALL be `polygon` elements; an edge with `style=dotted` SHALL have `stroke-dasharray="1,5"` on its curve and not on its arrowheads, and an edge with a `penwidth` other than 1 SHALL have it as the `stroke-width` of its curve and of its arrowheads. Labels SHALL be `text` elements, one per line, with the font family, the font size and the color of the label. The labels of an edge (`label`, `xlabel`, `headlabel`, `taillabel`) SHALL be in the edge's group, after its arrowheads, and the `xlabel` of a node in the node's group, after its label. A table label SHALL be drawn as the reference draws it: a `polygon` over the table filled with its `BGCOLOR` and without a stroke, when it has one, and a `polygon` for the border of the table, when its border is not 0; then, for each cell in order, a filled `polygon` for its `BGCOLOR` and a `polygon` for its border, likewise. Borders SHALL be in the `COLOR` of the cell or the table, or else in the color of the outline of the object that holds the label; a border wider than 1 point SHALL have a `stroke-width` and be drawn half its width inside its box. A color given as `#RRGGBB` SHALL be written in lower case in the `stroke` and `fill` attributes, and the default color SHALL be black.
+Node outlines SHALL be `polygon` elements for polygonal shapes, `ellipse` elements for `ellipse`, `circle` and `point`, two concentric `ellipse` elements for `doublecircle`, and `path` elements of cubic Bezier segments for rounded rectangles, records with rounded outlines and rounded diamonds. A record SHALL draw each field's text separately, with `polyline` elements for its separators. A node with `style=filled` SHALL fill its outline with its `fillcolor`, or else its `color`, or else `lightgrey`, and a filled `plaintext`, `none` or `plain` node SHALL have a stroke-free background, a `polygon` for square corners or a cubic `path` for rounded corners. A `box3d` node SHALL be a `polygon` and three `polyline` elements for its depth. Cluster boxes SHALL be `polygon` elements with no fill unless `filled` is set. A filled cluster SHALL use its `fillcolor`, else its explicit `color`, else `lightgrey`. Edges SHALL be `path` elements whose `d` attribute is a move followed by cubic Bezier segments (`M x,y C ...`), and arrowheads SHALL be `polygon` elements; an edge with `style=dotted` SHALL have `stroke-dasharray="1,5"` on its curve and not on its arrowheads, and an edge with a `penwidth` other than 1 SHALL have it as the `stroke-width` of its curve and of its arrowheads. Labels SHALL be `text` elements, one per line, with the font family, the font size and the color of the label. The labels of an edge (`label`, `xlabel`, `headlabel`, `taillabel`) SHALL be in the edge's group, after its arrowheads, and the `xlabel` of a node in the node's group, after its label. A table label SHALL be drawn as the reference draws it: a `polygon` over the table filled with its `BGCOLOR` and without a stroke, when it has one, and a `polygon` for the border of the table, when its border is not 0; then, for each cell in order, a filled `polygon` for its `BGCOLOR` and a `polygon` for its border, likewise. Borders SHALL be in the `COLOR` of the cell or the table, or else in the color of the outline of the object that holds the label; a border wider than 1 point SHALL have a `stroke-width` and be drawn half its width inside its box. A color given as `#RRGGBB` SHALL be written in lower case in the `stroke` and `fill` attributes, and the default color SHALL be black.
 
 #### Scenario: Node color
 
@@ -125,6 +125,12 @@ Node outlines SHALL be `polygon` elements for polygonal shapes, `ellipse` elemen
 
 - **WHEN** `digraph { a [shape=plain label=""] }` is rendered as SVG
 - **THEN** the viewport is 8 by 8 points and the node group contains its title with no label or outline drawing
+
+#### Scenario: Two rings and one label
+
+- **WHEN** `digraph { a [shape=doublecircle label=A style=filled color=red fillcolor=yellow] }` is rendered as `svg` or `svg_inline`
+- **THEN** the node has two concentric circles drawn as red-stroked ellipses with radii 18.01 and 22.01 points to SVG precision, followed by one text element for `A`
+- **AND** the first ellipse has `fill="yellow"` and the second has `fill="none"`
 
 ### Requirement: Plain output
 
@@ -464,3 +470,29 @@ The shapes `plain`, `none` and `plaintext` SHALL keep their names in output that
 
 - **WHEN** a node of each borderless shape has `label="A", style="rounded,filled", fillcolor=yellow`
 - **THEN** its background uses a transparent pen and a filled 25-point curve, `b` in xdot and `B` in JSON, before the label
+
+### Requirement: Double circle output
+
+A `doublecircle` node SHALL report its outer diameter as both dimensions in layout output and retain its shape name. Its drawing SHALL put the inner circle first, then the outer circle, then the label. Both circles SHALL use the same stroke. Only the inner circle SHALL receive a fill when the node is filled.
+
+#### Scenario: Outer size and original attributes
+
+- **WHEN** `digraph { a [shape=doublecircle label="" width=1] }` is rendered
+- **THEN** `plain` and `plain-ext` report `doublecircle` and dimensions of 1.1111 by 1.1111 inches, and attributed DOT and layout JSON report the same dimensions
+- **AND** graph-only formats keep the input width of 1
+
+#### Scenario: Empty rings
+
+- **WHEN** a visible `doublecircle` node has no fill
+- **THEN** the three xdot versions and drawing JSON use the operation sequence `c e c e` for the default stroke
+
+#### Scenario: Dashed rings
+
+- **WHEN** a `doublecircle` node has `style="dashed,filled" penwidth=3 color=red fillcolor=yellow`
+- **THEN** xdot and drawing JSON give the outline operations in the order `S S c C E S c e`
+- **AND** the first style sets the width to 3, the next two style operations set dashes, both pens are red and only the inner disk is yellow
+
+#### Scenario: Gap between the rings in PNG
+
+- **WHEN** a `doublecircle` node with an empty label, `style=filled color=red fillcolor=yellow` and the default pen width is rendered as PNG on white
+- **THEN** its center is yellow, both outlines are red and the middle of the gap remains white
