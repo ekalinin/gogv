@@ -13,7 +13,7 @@
 - [x] 2.2 Render the same geometry in all three xdot versions and check JSON drawing operations. Test polygon fill, pen and dash repetition, the single width setting and the point counts for the open lines.
 - [x] 2.3 Check the names and overrides in `canon`, `dot_json` and `xdot_json`. Verify names and dimensions in `plain`, `plain-ext`, attributed DOT and layout JSON for the mixed graph.
 - [x] 2.4 Check PNG pixels at the fold and both kinds of tabs with empty labels and contrasting colors. Exercise the three shapes in `TestPNGQuality` with the pinned resvg and fonts. Verify that the checks run without skips and meet the existing threshold.
-- [ ] 2.5 Run `make conformance-full` on the original 612 cases and compare with main. Add the mixed `output-formats` case from the design. Record only its reference files with `tools/refgen` and `gogv-reference` in a separate directory. Check that existing inputs and reference files are unchanged.
+- [x] 2.5 Run `make conformance-full` on the original 612 cases and compare with main. Add the mixed `output-formats` case from the design. Record only its reference files with `tools/refgen` and `gogv-reference` in a separate directory. Check that existing inputs and reference files are unchanged.
 
 ## 3. Integration checks
 

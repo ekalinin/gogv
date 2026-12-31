@@ -1,0 +1,11 @@
+digraph {
+	node [label="\N"];
+	a	[label=A,
+		shape=note];
+	b	[label=A,
+		shape=folder];
+	a -> b;
+	c	[label=A,
+		shape=component];
+	b -> c;
+}
