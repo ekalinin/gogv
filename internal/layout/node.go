@@ -78,6 +78,7 @@ func (n *NodeResult) DoubleCircleInnerRadius() float64 {
 // canonicalShape maps a supported shape to the name the outputs use.
 var canonicalShape = map[string]string{
 	"box": "box", "rect": "rect", "rectangle": "rectangle", "box3d": "box3d",
+	"note": "note", "folder": "folder", "component": "component",
 	"ellipse": "ellipse", "oval": "oval", "circle": "circle", "doublecircle": "doublecircle",
 	"diamond": "diamond", "hexagon": "hexagon", "octagon": "octagon",
 	"plaintext": "plaintext", "plain": "plain", "none": "none",
@@ -106,7 +107,7 @@ func polygonSides(shape string) int {
 // isRectangular reports whether a shape is sized as an upright rectangle.
 func isRectangular(shape string) bool {
 	switch shape {
-	case "box", "rect", "rectangle", "box3d", "plaintext", "none", "record":
+	case "box", "rect", "rectangle", "box3d", "note", "folder", "component", "plaintext", "none", "record":
 		return true
 	}
 	return false

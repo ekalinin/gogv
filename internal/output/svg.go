@@ -199,11 +199,6 @@ func writeNode(b *bytes.Buffer, n *layout.NodeResult, id int, g *graph.Graph) {
 			fill = "none"
 		}
 		ellipse(n.W/2, n.H/2, fill)
-	case "box3d":
-		writePolygon(b, n, color, fill)
-		for _, l := range layout.Box3DLines(n.W, n.H) {
-			writeNodeLine(b, n, l, color)
-		}
 	default:
 		pen := color
 		if n.Borderless() {
@@ -233,7 +228,7 @@ func writeNode(b *bytes.Buffer, n *layout.NodeResult, id int, g *graph.Graph) {
 	for i := range n.Fields {
 		f := &n.Fields[i]
 		if i > 0 {
-			writeNodeLine(b, n, f.Divider, color)
+			writeNodeLine(b, n, f.Divider[:], color)
 		}
 		writeLabel(b, f.Label, nodePoint(n, f.Center()), color)
 	}
@@ -266,19 +261,25 @@ func writeCluster(b *bytes.Buffer, c *layout.ClusterResult, id int) {
 	b.WriteString("</g>\n")
 }
 
-func writeNodeLine(b *bytes.Buffer, n *layout.NodeResult, l [2]layout.Point, color string) {
-	fmt.Fprintf(b, "<polyline fill=\"none\" stroke=\"%s\"%s points=\"%s,%s %s,%s\"/>\n", color, strokeAttrs(&n.DrawingStyle),
-		svgNumber(n.X+l[0].X), y(n.Y+l[0].Y), svgNumber(n.X+l[1].X), y(n.Y+l[1].Y))
+func svgNodePoints(n *layout.NodeResult, vs []layout.Point) string {
+	pts := make([]string, len(vs))
+	for i, v := range vs {
+		pts[i] = svgNumber(n.X+v.X) + "," + y(n.Y+v.Y)
+	}
+	return strings.Join(pts, " ")
+}
+
+func writeNodeLine(b *bytes.Buffer, n *layout.NodeResult, l []layout.Point, color string) {
+	fmt.Fprintf(b, "<polyline fill=\"none\" stroke=\"%s\"%s points=\"%s\"/>\n", color, strokeAttrs(&n.DrawingStyle), svgNodePoints(n, l))
 }
 
 // writePolygon writes the outline of a polygonal node, with its fill.
 func writePolygon(b *bytes.Buffer, n *layout.NodeResult, color, fill string) {
-	var pts []string
 	vs := layout.PolygonVertices(n.Shape, n.W, n.H)
-	for _, v := range append(vs, vs[0]) {
-		pts = append(pts, svgNumber(n.X+v.X)+","+y(n.Y+v.Y))
+	fmt.Fprintf(b, "<polygon fill=\"%s\" stroke=\"%s\"%s points=\"%s\"/>\n", fill, color, strokeAttrs(&n.DrawingStyle), svgNodePoints(n, append(vs, vs[0])))
+	for _, line := range layout.PolygonLines(n.Shape, n.W, n.H) {
+		writeNodeLine(b, n, line, color)
 	}
-	fmt.Fprintf(b, "<polygon fill=\"%s\" stroke=\"%s\"%s points=\"%s\"/>\n", fill, color, strokeAttrs(&n.DrawingStyle), strings.Join(pts, " "))
 }
 
 // writeLabel writes a label centered on c: its lines, or its table as

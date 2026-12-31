@@ -201,6 +201,36 @@ func TestSVGEdgeTitleWithPorts(t *testing.T) {
 	}
 }
 
+func TestNoteFolderComponentSVG(t *testing.T) {
+	const stroke = ` stroke="red" stroke-width="3" stroke-dasharray="5,2" points="`
+	for _, tc := range []struct {
+		shape, polygon string
+		lines          []string
+	}{
+		{"note", "48,-36 0,-36 0,0 54,0 54,-30 48,-36", []string{"48,-36 48,-30", "54,-30 48,-30"}},
+		{"folder", "54,-36 51,-40 30,-40 27,-36 0,-36 0,0 54,0 54,-36", nil},
+		{"component", "54,-36 0,-36 0,-32 -4,-32 -4,-28 0,-28 0,-8 -4,-8 -4,-4 0,-4 0,0 54,0 54,-36",
+			[]string{"0,-32 4,-32 4,-28 0,-28", "0,-8 4,-8 4,-4 0,-4"}},
+	} {
+		want := `<polygon fill="yellow"` + stroke + tc.polygon + `"/>` + "\n"
+		for _, line := range tc.lines {
+			want += `<polyline fill="none"` + stroke + line + `"/>` + "\n"
+		}
+		for _, write := range []func(*layout.Result) []byte{SVG, SVGInline} {
+			src := `digraph { a [shape=` + tc.shape + ` label=A style="dashed,filled" color=red fillcolor=yellow penwidth=3] }`
+			svg := render(t, src, write)
+			if !strings.Contains(svg, `viewBox="0.00 0.00 62.00 44.00"`) || !strings.Contains(svg, want+"<text ") ||
+				!strings.Contains(svg, `x="27" y="-13.8"`) || strings.Count(svg, ">A</text>") != 1 {
+				t.Errorf("%s drawing: %s", tc.shape, svg)
+			}
+			svg = render(t, "digraph { a [shape="+tc.shape+" style=invis] }", write)
+			if strings.Contains(svg, `class="node"`) || strings.Contains(svg, "<polyline ") || strings.Contains(svg, "<text ") {
+				t.Errorf("invisible %s: %s", tc.shape, svg)
+			}
+		}
+	}
+}
+
 func TestDoubleCircleSVG(t *testing.T) {
 	for _, write := range []func(*layout.Result) []byte{SVG, SVGInline} {
 		for _, tc := range []struct{ attrs, fill, stroke string }{

@@ -83,6 +83,32 @@ func TestPNGDrawing(t *testing.T) {
 	}
 }
 
+func TestNoteFolderComponentPNG(t *testing.T) {
+	white := color.NRGBA{255, 255, 255, 255}
+	red := color.NRGBA{255, 0, 0, 255}
+	yellow := color.NRGBA{255, 255, 0, 255}
+	// The four points of padding hold the raised tab and both left tabs.
+	for _, tc := range []struct {
+		shape string
+		x, y  int
+		want  color.NRGBA
+	}{
+		{"note", 75, 7, white},
+		{"note", 69, 9, red},
+		{"folder", 53, 2, yellow},
+		{"folder", 35, 2, white},
+		{"component", 2, 13, yellow},
+		{"component", 10, 13, red},
+		{"component", 2, 25, white},
+		{"component", 2, 45, yellow},
+	} {
+		im := renderPNG(t, `digraph { a [shape=`+tc.shape+` label="" style=filled color=red fillcolor=yellow] }`)
+		if got := color.NRGBAModel.Convert(im.At(tc.x, tc.y)); got != tc.want {
+			t.Errorf("%s (%d,%d): got %v, want %v", tc.shape, tc.x, tc.y, got, tc.want)
+		}
+	}
+}
+
 func TestDoubleCirclePNG(t *testing.T) {
 	im := renderPNG(t, `digraph { a [shape=doublecircle label="" style=filled color=red fillcolor=yellow] }`)
 	// At 96 dpi the center is at 34.67 and the radii are 24 and 29.33 pixels.
@@ -161,6 +187,10 @@ func TestPNGQuality(t *testing.T) {
 	graph.WriteString(`tbl [label=<<TABLE><TR><TD WIDTH="12"></TD></TR></TABLE>>]; n0 -> n1 [style=dotted label="dotted"]; n1 -> tbl [penwidth=3 label="wide"] } }`)
 	for _, tc := range []struct{ name, src string }{
 		{"record", filledRecord},
+		{"note-folder-component", `digraph {
+			node [label=A style=filled color=red fillcolor=yellow]
+			a [shape=note]; b [shape=folder]; c [shape=component]
+		}`},
 		{"doublecircle", `digraph { a [shape=circle label=A]; b [shape=doublecircle label=A style=filled color=red fillcolor=yellow]; a -> b }`},
 		{"borderless", `digraph {
 			node [label=A color=red fillcolor=yellow]

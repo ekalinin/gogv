@@ -44,8 +44,9 @@ gogv supports:
 - the whole DOT grammar, read as the reference reads it
 - the layout of graphs without compass points and HTML-like labels other
   than table labels:
-  shapes `rect`, `box`, `rectangle`, `box3d`, `plaintext`, `none`, `plain`,
-  `point`, `ellipse`, `oval`, `circle`, `doublecircle`, `diamond`, `hexagon`, `octagon` and
+  shapes `rect`, `box`, `rectangle`, `box3d`, `note`, `folder`, `component`,
+  `plaintext`, `none`, `plain`, `point`, `ellipse`, `oval`, `circle`,
+  `doublecircle`, `diamond`, `hexagon`, `octagon` and
   `record` with plain-text fields and nested groups,
   `style=rounded` on rectangles, records, diamonds and borderless fills;
   plain-text labels; `width`, `height`, `fontname`,
