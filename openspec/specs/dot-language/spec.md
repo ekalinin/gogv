@@ -115,7 +115,7 @@ The system SHALL act on the following attributes and values:
 - graphs: `nodesep`, `ranksep`, `rankdir` (`TB`, `BT`, `LR`, `RL`), `splines` (`spline`, `polyline`), `remincross`, `searchsize`
 - clusters: `style` (`solid`, `dashed`, `dotted`, `bold`, `invis`, `filled`), `color`, `fillcolor`, `penwidth`
 - subgraphs: `rank` (`same`, `min`, `max`, `source`, `sink`)
-- nodes: `label`, `xlabel`, `fontname`, `fontsize`, `fontcolor`, `shape` (`rect` and its synonyms `box` and `rectangle`, `box3d`, `plaintext`, `none`, `plain`, `point`, `ellipse` and its synonym `oval`, `circle`, `diamond`, `hexagon`, `octagon`, `record`), `width`, `height`, `color`, `fillcolor`, `penwidth`, `style` (`solid`, `dashed`, `dotted`, `bold`, `invis`, `filled`, and `rounded` except on `hexagon` and `octagon`), `tooltip`, `id`
+- nodes: `label`, `xlabel`, `fontname`, `fontsize`, `fontcolor`, `shape` (`rect` and its synonyms `box` and `rectangle`, `box3d`, `plaintext`, `none`, `plain`, `point`, `ellipse` and its synonym `oval`, `circle`, `doublecircle`, `diamond`, `hexagon`, `octagon`, `record`), `width`, `height`, `color`, `fillcolor`, `penwidth`, `style` (`solid`, `dashed`, `dotted`, `bold`, `invis`, `filled`, and `rounded` except on `hexagon` and `octagon`), `tooltip`, `id`
 - edges: `label`, `xlabel`, `headlabel`, `taillabel`, `fontname`, `fontsize`, `fontcolor`, `sametail`, `tailport` and `headport` (the `PORT` of a table cell of the node), `minlen`, `color`, `style` (`solid`, `dashed`, `dotted`, `bold`, `invis`), `penwidth` (a number of points, at least 0), `weight` (a whole number, at least 0), `constraint`, `arrowhead` and `arrowtail` (`none`, `empty`, `normal`), `dir` (`forward`, `back`, `both`, `none`), `arrowsize`, `tooltip`, `labeltooltip`
 
 `style` SHALL also be accepted as a comma-separated list of the values above, such as `filled,rounded`; a list with a value that is not supported is not supported.
@@ -187,6 +187,11 @@ DOT color attributes SHALL accept `#rrggbb` in either letter case and the name `
 
 - **WHEN** `dot -Nshape=plain -Tplain` reads `digraph { node [shape=box]; a -> b; b [shape=none] }`
 - **THEN** the node lines name `plain` for `a` and `none` for `b`, standard error is empty and the exit status is 0
+
+#### Scenario: Double circle in DOT and command-line defaults
+
+- **WHEN** `digraph { node [shape=doublecircle]; a -> b; b [shape=circle] }` is rendered in `plain`, or `dot -Nshape=doublecircle -Tplain` reads `digraph { a -> b; b [shape=circle] }`
+- **THEN** the node lines report `doublecircle` for `a` and `circle` for `b` with no warnings
 
 ### Requirement: Graphviz features that are not supported yet
 
