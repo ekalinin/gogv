@@ -163,6 +163,31 @@ func TestJSONScenarios(t *testing.T) {
 	}
 }
 
+func TestDoubleCircleJSON(t *testing.T) {
+	const pen = `{"color":"#ff0000","grad":"none","op":"c"}`
+	const fill = `{"color":"#ffff00","grad":"none","op":"C"}`
+	const inner = `{"op":"e","rect":[22,22,18,18]}`
+	const filled = `{"op":"E","rect":[22,22,18,18]}`
+	const outer = `{"op":"e","rect":[22,22,22,22]}`
+	const width = `{"op":"S","style":"setlinewidth(3)"}`
+	const dash = `{"op":"S","style":"dashed"}`
+	for _, tc := range []struct {
+		attrs string
+		ops   []string
+	}{
+		{"", []string{pen, inner, pen, outer}},
+		{"style=filled", []string{pen, fill, filled, pen, outer}},
+		{`style="dashed,filled" penwidth=3`, []string{width, dash, pen, fill, filled, dash, pen, outer}},
+	} {
+		src := `digraph { a [shape=doublecircle label="" color=red fillcolor=yellow ` + tc.attrs + `] }`
+		node := decode(t, render(t, src, jsonDraw))["objects"].([]any)[0].(map[string]any)
+		got, _ := json.Marshal(node["_draw_"])
+		if want := "[" + strings.Join(tc.ops, ",") + "]"; string(got) != want {
+			t.Errorf("%s: got %s, want %s", tc.attrs, got, want)
+		}
+	}
+}
+
 func TestBorderlessJSON(t *testing.T) {
 	for _, shape := range []string{"plain", "none", "plaintext"} {
 		for _, tc := range []struct {

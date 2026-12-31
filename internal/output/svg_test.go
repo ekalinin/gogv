@@ -201,6 +201,31 @@ func TestSVGEdgeTitleWithPorts(t *testing.T) {
 	}
 }
 
+func TestDoubleCircleSVG(t *testing.T) {
+	for _, write := range []func(*layout.Result) []byte{SVG, SVGInline} {
+		for _, tc := range []struct{ attrs, fill, stroke string }{
+			{"", "none", `stroke="black"`},
+			{"style=filled", "lightgrey", `stroke="black"`},
+			{"style=filled color=red", "red", `stroke="red"`},
+			{"style=filled color=red fillcolor=yellow", "yellow", `stroke="red"`},
+			{`style="dashed,filled" penwidth=3 color=red fillcolor=yellow`, "yellow", `stroke="red" stroke-width="3" stroke-dasharray="5,2"`},
+			{"style=bold", "none", `stroke="black" stroke-width="2"`},
+		} {
+			svg := render(t, "digraph { a [shape=doublecircle label=A "+tc.attrs+"] }", write)
+			want := `<ellipse fill="` + tc.fill + `" ` + tc.stroke + ` cx="22.01" cy="-22.01" rx="18.01" ry="18.01"/>
+<ellipse fill="none" ` + tc.stroke + ` cx="22.01" cy="-22.01" rx="22.01" ry="22.01"/>
+<text `
+			if !strings.Contains(svg, want) || strings.Count(svg, "<ellipse ") != 2 || strings.Count(svg, ">A</text>") != 1 {
+				t.Errorf("doublecircle %s: %s", tc.attrs, svg)
+			}
+		}
+		svg := render(t, "digraph { a [shape=doublecircle style=invis] }", write)
+		if strings.Contains(svg, "<ellipse ") || strings.Contains(svg, "<text ") {
+			t.Errorf("invisible doublecircle: %s", svg)
+		}
+	}
+}
+
 func TestBorderlessSVG(t *testing.T) {
 	for _, write := range []func(*layout.Result) []byte{SVG, SVGInline} {
 		for _, shape := range []string{"plain", "none", "plaintext"} {

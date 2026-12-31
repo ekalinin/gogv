@@ -312,6 +312,32 @@ func TestDoubleCircleDefaults(t *testing.T) {
 	}
 }
 
+func TestDoubleCircleDimensions(t *testing.T) {
+	const src = `digraph { a [shape=doublecircle label="" width=1] }`
+	for _, tc := range []struct {
+		formats string
+		want    []string
+	}{
+		{"canon", []string{"shape=doublecircle", "width=1]"}},
+		{"dot_json xdot_json", []string{`"shape": "doublecircle"`, `"width": "1"`}},
+		{"plain plain-ext", []string{`1.1111 1.1111 "" solid doublecircle `}},
+		{"dot gv xdot xdot1.2 xdot1.4", []string{"shape=doublecircle", "width=1.1111", "height=1.1111"}},
+		{"json json0", []string{`"shape": "doublecircle"`, `"width": "1.1111"`, `"height": "1.1111"`}},
+	} {
+		for format := range strings.FieldsSeq(tc.formats) {
+			out, errs, status := run(t, src, "-T"+format)
+			if status != 0 || errs != "" {
+				t.Fatalf("%s: status %d, stderr %q", format, status, errs)
+			}
+			for _, want := range tc.want {
+				if !strings.Contains(out, want) {
+					t.Errorf("%s lacks %q: %s", format, want, out)
+				}
+			}
+		}
+	}
+}
+
 func TestMessagesAndStatus(t *testing.T) {
 	out, errs, status := run(t, "digraph { a [shape=Mrecord] }", "-Tsvg")
 	if status != 0 || !strings.Contains(out, "<svg ") || errs != "Warning: node a: shape=Mrecord is not supported yet, using ellipse\n" {

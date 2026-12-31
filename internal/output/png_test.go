@@ -83,6 +83,24 @@ func TestPNGDrawing(t *testing.T) {
 	}
 }
 
+func TestDoubleCirclePNG(t *testing.T) {
+	im := renderPNG(t, `digraph { a [shape=doublecircle label="" style=filled color=red fillcolor=yellow] }`)
+	// At 96 dpi the center is at 34.67 and the radii are 24 and 29.33 pixels.
+	for _, tc := range []struct {
+		x    int
+		want color.NRGBA
+	}{
+		{34, color.NRGBA{255, 255, 0, 255}},
+		{58, color.NRGBA{255, 0, 0, 255}},
+		{61, color.NRGBA{255, 255, 255, 255}},
+		{5, color.NRGBA{255, 0, 0, 255}},
+	} {
+		if got := color.NRGBAModel.Convert(im.At(tc.x, 34)); got != tc.want {
+			t.Errorf("x=%d: got %v, want %v", tc.x, got, tc.want)
+		}
+	}
+}
+
 func TestBorderlessPNG(t *testing.T) {
 	im := renderPNG(t, `digraph { a [shape=none label="" style=filled color=red fillcolor=yellow penwidth=6] }`)
 	// A six-point stroke would cover both sides of the left edge at x = 5.33.
@@ -143,6 +161,7 @@ func TestPNGQuality(t *testing.T) {
 	graph.WriteString(`tbl [label=<<TABLE><TR><TD WIDTH="12"></TD></TR></TABLE>>]; n0 -> n1 [style=dotted label="dotted"]; n1 -> tbl [penwidth=3 label="wide"] } }`)
 	for _, tc := range []struct{ name, src string }{
 		{"record", filledRecord},
+		{"doublecircle", `digraph { a [shape=circle label=A]; b [shape=doublecircle label=A style=filled color=red fillcolor=yellow]; a -> b }`},
 		{"borderless", `digraph {
 			node [label=A color=red fillcolor=yellow]
 			a [shape=plain style="rounded,filled"]

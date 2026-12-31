@@ -184,13 +184,21 @@ func writeNode(b *bytes.Buffer, n *layout.NodeResult, id int, g *graph.Graph) {
 	color := svgColor(n.Color)
 	fill := svgFill(&n.DrawingStyle)
 	switch n.Shape {
-	case "ellipse", "oval", "circle", "point":
-		if n.Shape == "point" {
+	case "ellipse", "oval", "circle", "doublecircle", "point":
+		ellipse := func(rx, ry float64, fill string) {
+			fmt.Fprintf(b, "<ellipse fill=\"%s\" stroke=\"%s\"%s cx=\"%s\" cy=\"%s\" rx=\"%s\" ry=\"%s\"/>\n",
+				fill, color, strokeAttrs(&n.DrawingStyle), svgNumber(n.X), y(n.Y), svgNumber(rx), svgNumber(ry))
+		}
+		switch n.Shape {
+		case "point":
 			// A point is always filled with its fillcolor or its color.
 			fill = svgColor(cmp.Or(n.FillColor, n.Color))
+		case "doublecircle":
+			r := n.W/2 - layout.DoubleCircleGap
+			ellipse(r, r, fill)
+			fill = "none"
 		}
-		fmt.Fprintf(b, "<ellipse fill=\"%s\" stroke=\"%s\"%s cx=\"%s\" cy=\"%s\" rx=\"%s\" ry=\"%s\"/>\n",
-			fill, color, strokeAttrs(&n.DrawingStyle), svgNumber(n.X), y(n.Y), svgNumber(n.W/2), svgNumber(n.H/2))
+		ellipse(n.W/2, n.H/2, fill)
 	case "box3d":
 		writePolygon(b, n, color, fill)
 		for _, l := range layout.Box3DLines(n.W, n.H) {
