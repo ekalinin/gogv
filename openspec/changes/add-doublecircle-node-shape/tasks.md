@@ -12,11 +12,11 @@
 - [x] 2.2 Emit the inner and outer ellipse operations in xdot. Check the three versions and JSON with drawing operations for the unfilled, filled and dashed sequences. Verify that the width is set only once and the outer pen and dash style are repeated.
 - [x] 2.3 Check the original width and shape in `canon`, `dot_json` and `xdot_json` and the outer dimensions in `plain`, `plain-ext`, attributed DOT and layout JSON on the one-inch example. Compare the mixed graph with the pinned reference without any unsupported-shape warning.
 - [x] 2.4 Test the center, gap and outlines in an empty-label PNG with contrasting colors. Add a double circle to `TestPNGQuality` and run it with the pinned resvg and fonts. Require it to execute without skips and meet the existing threshold.
-- [ ] 2.5 Run `make conformance-full` on the original 611 cases and save the report for comparison. Add the mixed `output-formats` case from the design and record all its reference formats with `tools/refgen` and `gogv-reference`. Verify that the existing corpus files are unchanged.
+- [x] 2.5 Run `make conformance-full` on the original 611 cases and save the report for comparison. Add the mixed `output-formats` case from the design and record all its reference formats with `tools/refgen` and `gogv-reference`. Verify that the existing corpus files are unchanged.
 
 ## 3. Integration checks
 
-- [ ] 3.1 Run `make conformance-full` with the new case and commit the report. Check that the new case passes in all 15 formats, the original outcomes agree with main and the gopuml proxy stays at or above 290 of 296. Investigate any regression without relaxing thresholds.
+- [x] 3.1 Run `make conformance-full` with the new case and commit the report. Check that the new case passes in all 15 formats, the original outcomes agree with main and the gopuml proxy stays at or above 290 of 296. Investigate any regression without relaxing thresholds.
 - [ ] 3.2 Run `make lint test provenance`, `go test -race ./...`, `make determinism`, `make perf BASE=main` and `openspec validate add-doublecircle-node-shape --no-interactive`. Review the diff and compare benchmark timings before publication.
 
 ## Workflow follow-up
